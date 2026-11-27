@@ -208,6 +208,8 @@ export default function App() {
   const [selectedRecord, setSelectedRecord] = useState<ClinicalRecordRow | null>(null);
   const [verifyResult, setVerifyResult] = useState<CrossCloudVerifyResponse | null>(null);
   const [verifyingId, setVerifyingId] = useState<number | null>(null);
+  const [tamperedIds, setTamperedIds] = useState<Record<number, boolean>>({});
+  const [tamperingId, setTamperingId] = useState<number | null>(null);
 
   // --- Estado Pestaña 3: Multi-Cloud & Chaos ---
   const [cloudStatus, setCloudStatus] = useState<CloudStatusResponse | null>(null);
@@ -525,6 +527,25 @@ export default function App() {
       }
     } finally {
       setVerifyingId(null);
+    }
+  };
+
+  const handleToggleTamperDemo = async (recordId: number) => {
+    setTamperingId(recordId);
+    const isCurrentlyTampered = Boolean(tamperedIds[recordId]);
+    const endpoint = isCurrentlyTampered ? 'restore-tamper' : 'simulate-tamper';
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/clinical-records/${recordId}/${endpoint}`, {
+        method: 'POST',
+        headers: buildAuthHeaders(),
+      });
+      if (res.ok) {
+        setTamperedIds((prev) => ({ ...prev, [recordId]: !isCurrentlyTampered }));
+        await fetchHistory();
+        await handleVerifyRecord(recordId);
+      }
+    } finally {
+      setTamperingId(null);
     }
   };
 
@@ -1237,6 +1258,73 @@ export default function App() {
                   )
                 )}
 
+                {/* WATERFALL DE LATENCIAS POR AGENTE + COSTO (SOLO VISTA TÉCNICA) */}
+                {techMode &&
+                  result.adk_metadata.agent_timeline &&
+                  result.adk_metadata.agent_timeline.length > 0 && (
+                    <div className="section-card no-print">
+                      <div className="section-header">
+                        <h3 className="section-title">
+                          <Activity size={15} color="#0f766e" />
+                          Telemetría de Latencias por Etapa (Waterfall Multi-Cloud)
+                        </h3>
+                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                          <span className="status-badge status-info">
+                            Total: {(result.adk_metadata.total_latency_ms / 1000).toFixed(2)} s
+                          </span>
+                          <span className="status-badge status-ok">
+                            Costo estimado: ${(result.adk_metadata.estimated_query_cost_usd ?? 0).toFixed(4)} USD
+                          </span>
+                        </div>
+                      </div>
+                      <div className="section-pad waterfall-list">
+                        {result.adk_metadata.agent_timeline.map((span, idx) => {
+                          const maxMs = Math.max(result.adk_metadata.total_latency_ms, 1);
+                          const pct = Math.max(3, Math.min(100, (span.latency_ms / maxMs) * 100));
+                          const timeLabel =
+                            span.latency_ms >= 1000
+                              ? `${(span.latency_ms / 1000).toFixed(2)} s`
+                              : `${Math.round(span.latency_ms)} ms`;
+                          return (
+                            <div key={`${span.agent}-${idx}`} className="waterfall-row">
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600, color: '#0f172a' }}>
+                                <span
+                                  style={{
+                                    width: '8px',
+                                    height: '8px',
+                                    borderRadius: '50%',
+                                    flexShrink: 0,
+                                    backgroundColor:
+                                      span.cloud === 'edge'
+                                        ? '#0f766e'
+                                        : span.cloud === 'azure'
+                                          ? '#0284c7'
+                                          : '#16a34a',
+                                  }}
+                                />
+                                <span>{span.stage}</span>
+                              </div>
+                              <div className="waterfall-track">
+                                <div
+                                  className={`waterfall-bar cloud-${span.cloud}`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <div className="mono" style={{ textAlign: 'right', fontWeight: 700, color: '#334155' }}>
+                                {timeLabel}
+                              </div>
+                            </div>
+                          );
+                        })}
+                        <div style={{ display: 'flex', gap: '1rem', fontSize: '0.73rem', color: '#64748b', marginTop: '0.25rem', flexWrap: 'wrap' }}>
+                          <span>● Verde azulado: Edge Local ($0)</span>
+                          <span>● Azul: Microsoft Azure</span>
+                          <span>● Verde: Google Cloud (Vertex / Santiago)</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                 {/* NORMALIZED ANAMNESIS CARD */}
                 {result.anamnesis &&
                   (result.anamnesis.chilean_expressions_normalized.length > 0 ||
@@ -1698,6 +1786,26 @@ export default function App() {
                                 <ShieldCheck size={13} />
                                 {verifyingId === rec.id ? '...' : techMode ? 'Verificar SHA-256' : 'Verificar Integridad'}
                               </button>
+                              {techMode && (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  style={{
+                                    borderColor: tamperedIds[rec.id] ? '#16a34a' : '#fca5a5',
+                                    color: tamperedIds[rec.id] ? '#166534' : '#b91c1c',
+                                  }}
+                                  disabled={tamperingId === rec.id}
+                                  onClick={() => void handleToggleTamperDemo(rec.id)}
+                                  title="Simula alteración ilícita en SQLite local para probar detección SHA-256 contra GCP Santiago"
+                                >
+                                  <ShieldAlert size={13} />
+                                  {tamperingId === rec.id
+                                    ? '...'
+                                    : tamperedIds[rec.id]
+                                      ? 'Restaurar'
+                                      : 'Simular Alteración'}
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"

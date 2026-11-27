@@ -75,6 +75,7 @@ if not logger.handlers:
     logger.addHandler(sh)
 
 RECENT_TRACES: List[Dict[str, Any]] = []
+_TAMPER_BACKUPS: Dict[int, str] = {}
 
 
 def _get_db_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
@@ -446,6 +447,93 @@ async def verify_clinical_record_cross_cloud(
     return {
         **local_check,
         "gcp_cross_cloud": gcp_check,
+    }
+
+
+def simulate_local_record_tamper(
+    record_id: int,
+    db_path: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """
+    Modo Demo Chaos/Forense: altera temporalmente clinical_report_full en SQLite local
+    sin tocar GCP Firestore Santiago, permitiendo demostrar en vivo la detección SHA-256.
+    Guarda copia en RAM para restauración exacta en 1 clic.
+    """
+    rec = get_clinical_record_by_id(record_id, db_path=db_path)
+    if not rec:
+        return None
+
+    if record_id not in _TAMPER_BACKUPS:
+        _TAMPER_BACKUPS[record_id] = str(rec.get("clinical_report_full") or "")
+
+    tampered_text = (
+        "### [REGISTRO ALTERADO LOCALMENTE — DEMO FORENSE]\n\n"
+        "- Evaluación manipulada ilícitamente en el nodo local: lesión clasificada falsamente "
+        "como benigna sin necesidad de biopsia ni seguimiento."
+    )
+    with _get_db_connection(db_path) as conn:
+        conn.execute(
+            "UPDATE clinical_evaluations SET clinical_report_full = ? WHERE id = ?",
+            (tampered_text, record_id),
+        )
+        conn.commit()
+
+    emit_agent_log(
+        str(rec["trace_id"]),
+        "ADK-L3",
+        "Audit_Security_Worker",
+        "simulate_local_tamper_demo",
+        1.0,
+        "CHAOS_SIMULATED",
+        f"record_id={record_id} altered_in_sqlite_only=True",
+    )
+    return {
+        "record_id": record_id,
+        "trace_id": rec["trace_id"],
+        "tampered": True,
+        "can_restore": True,
+        "detail": "Alteración local simulada en SQLite. Ejecute Verificación SHA-256 para detectar discrepancia con GCP Santiago.",
+    }
+
+
+def restore_local_record_tamper(
+    record_id: int,
+    db_path: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Restaura el texto original respaldado en RAM tras la demo de tamper detection."""
+    rec = get_clinical_record_by_id(record_id, db_path=db_path)
+    if not rec:
+        return None
+    if record_id not in _TAMPER_BACKUPS:
+        return {
+            "record_id": record_id,
+            "trace_id": rec["trace_id"],
+            "restored": False,
+            "detail": "No existe una alteración simulada pendiente de restaurar para este registro.",
+        }
+
+    original_text = _TAMPER_BACKUPS.pop(record_id)
+    with _get_db_connection(db_path) as conn:
+        conn.execute(
+            "UPDATE clinical_evaluations SET clinical_report_full = ? WHERE id = ?",
+            (original_text, record_id),
+        )
+        conn.commit()
+
+    emit_agent_log(
+        str(rec["trace_id"]),
+        "ADK-L3",
+        "Audit_Security_Worker",
+        "restore_local_tamper_demo",
+        1.0,
+        "OK",
+        f"record_id={record_id} integrity_restored=True",
+    )
+    return {
+        "record_id": record_id,
+        "trace_id": rec["trace_id"],
+        "restored": True,
+        "detail": "Registro local restaurado a su estado íntegro original.",
     }
 
 
@@ -1370,6 +1458,44 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         )
         pipeline_logs.append(root_log)
 
+        # Construye waterfall limpio de etapas operativas y costo estimado real de esta consulta
+        stage_meta_map = {
+            "Vision_Coordinator": ("Edge OpenCV (DullRazor + ABCDE)", "edge"),
+            "Guidelines_KB_Agent": ("Azure AI Search KB1 (Guías)", "azure"),
+            "Triage_Protocol_Agent": ("Triage Determinista + KB2", "azure"),
+            "Prompt_Synthesis_Worker": (
+                f"Inferencia LLM ({llm_result.provider})",
+                "azure" if llm_result.provider == "azure_gpt4o" else ("gcp" if llm_result.provider == "gcp_gemini" else "edge"),
+            ),
+            "Cross_Cloud_Clinical_Auditor": ("GCP Doble Lectura (N1 Rojo)", "gcp"),
+            "Audit_Security_Worker": ("SQLite SHA-256 + GCP Santiago WORM", "gcp"),
+        }
+        agent_timeline: List[Dict[str, Any]] = []
+        for lg in pipeline_logs:
+            ag = str(lg.get("agent", ""))
+            if ag in stage_meta_map:
+                label, cloud_zone = stage_meta_map[ag]
+                agent_timeline.append(
+                    {
+                        "stage": label,
+                        "agent": ag,
+                        "action": lg.get("action", ""),
+                        "cloud": cloud_zone,
+                        "latency_ms": float(lg.get("latency_ms", 0.0)),
+                        "status": str(lg.get("status", "OK")),
+                    }
+                )
+
+        est_cost_usd = 0.0
+        if llm_result.provider == "azure_gpt4o":
+            est_cost_usd += 0.0065
+        elif llm_result.provider == "gcp_gemini":
+            est_cost_usd += 0.00145
+        if cross_audit.performed:
+            est_cost_usd += 0.00145
+        if gcp_audit.status in ("synced", "partial"):
+            est_cost_usd += 0.00005
+
         return {
             "control_1_image": vis_res["mask_1"],
             "control_2_image": vis_res["mask_2"],
@@ -1390,6 +1516,8 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
                 "llm_attempts": llm_result.attempts,
                 "chaos_mode_used": simulate_outage,
                 "total_latency_ms": round(total_ms, 2),
+                "estimated_query_cost_usd": round(est_cost_usd, 5),
+                "agent_timeline": agent_timeline,
                 "database_record": db_res["db_record"],
                 "agents_executed": len(pipeline_logs),
                 "hierarchy_depth": 3,

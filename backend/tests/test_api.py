@@ -179,6 +179,8 @@ async def test_end_to_end_plan_c_double_read_gcp_sync_verify_and_fhir(isolated_d
         assert data["cross_cloud_audit"]["concordance_score"] == 98
         assert data["gcp_audit"]["status"] == "synced"
         assert data["gcp_audit"]["gcp_region"] == "southamerica-west1"
+        assert len(data["adk_metadata"]["agent_timeline"]) >= 4
+        assert data["adk_metadata"]["estimated_query_cost_usd"] > 0
 
         record_id = data["adk_metadata"]["database_record"]["record_id"]
 
@@ -188,6 +190,23 @@ async def test_end_to_end_plan_c_double_read_gcp_sync_verify_and_fhir(isolated_d
         v_body = r_verify.json()
         assert v_body["valid"] is True
         assert v_body["gcp_cross_cloud"]["cross_cloud_match"] is True
+
+        # Simular manipulación local -> debe fallar verificación SHA-256; luego restaurar -> vuelve a pasar
+        r_tamper = await client.post(f"/api/clinical-records/{record_id}/simulate-tamper")
+        assert r_tamper.status_code == 200
+        assert r_tamper.json()["tampered"] is True
+
+        r_verify_bad = await client.get(f"/api/clinical-records/{record_id}/verify")
+        assert r_verify_bad.status_code == 200
+        assert r_verify_bad.json()["valid"] is False
+
+        r_restore = await client.post(f"/api/clinical-records/{record_id}/restore-tamper")
+        assert r_restore.status_code == 200
+        assert r_restore.json()["restored"] is True
+
+        r_verify_restored = await client.get(f"/api/clinical-records/{record_id}/verify")
+        assert r_verify_restored.status_code == 200
+        assert r_verify_restored.json()["valid"] is True
 
         # Exportar HL7 FHIR R4 DiagnosticReport
         r_fhir = await client.get(f"/api/clinical-records/{record_id}/fhir")

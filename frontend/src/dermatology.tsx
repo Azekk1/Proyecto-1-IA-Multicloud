@@ -96,6 +96,15 @@ export interface GCPAuditSync {
   detail: string;
 }
 
+export interface AgentTimelineSpan {
+  stage: string;
+  agent: string;
+  action: string;
+  cloud: 'edge' | 'azure' | 'gcp';
+  latency_ms: number;
+  status: string;
+}
+
 export interface ADKMetadata {
   trace_id: string;
   triage_level: string;
@@ -104,6 +113,8 @@ export interface ADKMetadata {
   llm_attempts: number;
   chaos_mode_used?: string;
   total_latency_ms: number;
+  estimated_query_cost_usd?: number;
+  agent_timeline?: AgentTimelineSpan[];
   database_record: DatabaseRecordMeta;
   agents_executed: number;
   hierarchy_depth: number;

@@ -23,6 +23,8 @@ from adk_agents import (
     list_clinical_records,
     list_observability_traces,
     orchestrator_agent,
+    restore_local_record_tamper,
+    simulate_local_record_tamper,
     verify_clinical_record_cross_cloud,
 )
 from config import get_cloud_readiness, get_settings, resolve_azure_api_key
@@ -250,6 +252,28 @@ async def verify_record(record_id: int):
     if verification is None:
         raise HTTPException(status_code=404, detail=f"Registro clínico ID={record_id} no encontrado.")
     return verification
+
+
+@app.post("/api/clinical-records/{record_id}/simulate-tamper", dependencies=[Depends(verify_api_key)])
+async def simulate_record_tamper(record_id: int):
+    """Demo Chaos/Forense: altera temporalmente el informe en SQLite para probar detección SHA-256 contra GCP."""
+    if not get_settings().enable_chaos_mode:
+        raise HTTPException(status_code=403, detail="Chaos/Tamper demo deshabilitado en producción.")
+    res = simulate_local_record_tamper(record_id)
+    if res is None:
+        raise HTTPException(status_code=404, detail=f"Registro clínico ID={record_id} no encontrado.")
+    return res
+
+
+@app.post("/api/clinical-records/{record_id}/restore-tamper", dependencies=[Depends(verify_api_key)])
+async def restore_record_tamper(record_id: int):
+    """Restaura el informe original en SQLite tras la demostración de tamper detection."""
+    if not get_settings().enable_chaos_mode:
+        raise HTTPException(status_code=403, detail="Chaos/Tamper demo deshabilitado en producción.")
+    res = restore_local_record_tamper(record_id)
+    if res is None:
+        raise HTTPException(status_code=404, detail=f"Registro clínico ID={record_id} no encontrado.")
+    return res
 
 
 @app.get("/api/clinical-records/{record_id}/fhir", dependencies=[Depends(verify_api_key)])

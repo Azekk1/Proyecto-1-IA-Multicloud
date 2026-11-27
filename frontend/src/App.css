@@ -955,6 +955,48 @@
   overflow-y: auto;
 }
 
+/* OpenTelemetry-style Latency Waterfall (Tech Mode) */
+.waterfall-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.waterfall-row {
+  display: grid;
+  grid-template-columns: 230px 1fr 90px;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+}
+
+.waterfall-track {
+  height: 16px;
+  background-color: #f1f5f9;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+
+.waterfall-bar {
+  height: 100%;
+  border-radius: 999px;
+  min-width: 6px;
+  transition: width 0.3s ease;
+}
+
+.waterfall-bar.cloud-edge {
+  background: linear-gradient(90deg, #0f766e, #14b8a6);
+}
+
+.waterfall-bar.cloud-azure {
+  background: linear-gradient(90deg, #0369a1, #38bdf8);
+}
+
+.waterfall-bar.cloud-gcp {
+  background: linear-gradient(90deg, #15803d, #4ade80);
+}
+
 /* Formal Medical Signature Block (Visible ONLY when printing / PDF export) */
 .print-signature-block {
   display: none;
