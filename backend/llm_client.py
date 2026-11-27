@@ -43,6 +43,17 @@ class CrossCloudAuditResult(BaseModel):
     summary: str = "Doble lectura no requerida (solo activa en Nivel 1 Rojo)."
 
 
+def _clean_guidelines_for_clinical_prompt(raw: str) -> str:
+    """Reemplaza prefijos técnicos internos (KB1/KB2/Azure AI Search) por citas clínicas limpias."""
+    cleaned = re.sub(
+        r"\[(?:KB[12]:\s*)?([^|\]]+?)(?:\s*\|\s*Azure AI Search)?\]:",
+        r"[\1]:",
+        raw,
+    )
+    cleaned = cleaned.replace("PROT-DERMA-2026-V2 (Ficha Triage)", "Protocolo Clínico de Derivación Dermatológica")
+    return cleaned
+
+
 def build_clinical_prompt(
     metrics: Dict[str, Any],
     guidelines_context: str,
@@ -59,12 +70,12 @@ def build_clinical_prompt(
     scale_note = ""
     if metrics.get("scale_warning"):
         scale_note = (
-            f"\n- **ADVERTENCIA DE ESCALA:** {metrics.get('scale_note', 'Disparidad de resolución entre imágenes.')}"
+            f"\n- **Limitación técnica de escala:** {metrics.get('scale_note', 'Disparidad de resolución entre imágenes.')}"
         )
 
     quality_notes = metrics.get("quality_warnings") or []
     quality_block = (
-        "\n- **Alertas de Calidad Fotográfica:** " + "; ".join(str(q) for q in quality_notes)
+        "\n- **Observaciones de calidad fotográfica:** " + "; ".join(str(q) for q in quality_notes)
         if quality_notes
         else ""
     )
@@ -72,47 +83,54 @@ def build_clinical_prompt(
     anamnesis_lines = []
     if anamnesis and anamnesis.chilean_expressions_normalized:
         anamnesis_lines.append(
-            "- Hallazgos de anamnesis normalizados (APS/dialecto local): "
+            "- Hallazgos clínicos referidos en anamnesis: "
             + "; ".join(anamnesis.chilean_expressions_normalized)
         )
     if anamnesis and anamnesis.high_risk_context_flags:
         anamnesis_lines.append(
-            "- Factores de riesgo contextuales: " + "; ".join(anamnesis.high_risk_context_flags)
+            "- Factores de riesgo y antecedentes: " + "; ".join(anamnesis.high_risk_context_flags)
         )
     anamnesis_block = "\n".join(anamnesis_lines) if anamnesis_lines else "- Sin síntomas adicionales referidos."
 
-    rules_str = "; ".join(triage_obj.triggered_rules) if triage_obj.triggered_rules else "Sin alertas mayores"
+    rules_str = "; ".join(triage_obj.triggered_rules) if triage_obj.triggered_rules else "Sin criterios de alarma"
+    clean_guidelines = _clean_guidelines_for_clinical_prompt(guidelines_context)
+    hair_note = (
+        "Se aplicó filtrado previo de artefactos pilosos en las fotografías."
+        if (metrics.get("hair_removed_c1_percent", 0.0) or metrics.get("hair_removed_c2_percent", 0.0))
+        else "Sin interferencia pilosa significativa."
+    )
 
-    prompt = f"""Eres un asistente de apoyo al diagnóstico dermatológico clínico. Analiza la evolución entre dos controles fotográficos basándote estrictamente en las métricas morfométricas ABCDE, la anamnesis normalizada y la literatura clínica recuperada.
+    prompt = f"""Eres un dermatólogo especialista en dermatoscopia digital y oncología cutánea. Redacta un informe clínico comparativo claro y accionable entre dos controles fotográficos basándote estrictamente en la morfometría ABCDE, la anamnesis y las guías clínicas MINSAL / Consenso Chileno de Melanoma.
 
-### Contexto de la Consulta (Anonimizado):
-- Código de Estudio: {study_code}
+### Antecedentes de la Consulta:
+- Código de Ficha: {study_code}
 - Localización Anatómica: {anatomical_site}
 - Intervalo entre Controles: {control_interval}
 {anamnesis_block}
 
-### Datos Cuantitativos ABCDE (Edge OpenCV DullRazor + CIE LAB ΔE76):
-- Evolución de Área (Δ Área): {metrics.get('delta_area_percent')}% (Basal: {metrics.get('control_1_area')} px² | Actual: {metrics.get('control_2_area')} px²)
-- Bordes / Circularidad: Basal {metrics.get('control_1_circularity')} | Actual {metrics.get('control_2_circularity')} (Δ {metrics.get('delta_circularity')})
-- Asimetría Axial (0-1): Basal {metrics.get('control_1_asymmetry', 0.0)} | Actual {metrics.get('control_2_asymmetry', 0.0)} (Δ {metrics.get('delta_asymmetry', 0.0)})
-- Color / Policromía CIE LAB: Dispersión actual {metrics.get('control_2_color_dispersion', 0.0)} (Alerta policromía: {metrics.get('polychromy_warning', False)})
-- Preprocesamiento DullRazor (vello removido): Control 1: {metrics.get('hair_removed_c1_percent', 0.0)}% | Control 2: {metrics.get('hair_removed_c2_percent', 0.0)}%{scale_note}{quality_block}
+### Morfometría Comparativa ABCDE (Control Basal vs. Control Actual):
+- Variación de Superficie (Δ Área): {metrics.get('delta_area_percent')}% (Basal: {metrics.get('control_1_area')} px² | Actual: {metrics.get('control_2_area')} px²)
+- Regularidad de Bordes (Índice de circularidad 0–1): Basal {metrics.get('control_1_circularity')} | Actual {metrics.get('control_2_circularity')} (Δ {metrics.get('delta_circularity')})
+- Asimetría Axial (0–1): Basal {metrics.get('control_1_asymmetry', 0.0)} | Actual {metrics.get('control_2_asymmetry', 0.0)} (Δ {metrics.get('delta_asymmetry', 0.0)})
+- Coloración / Heterogeneidad Cromática: Índice actual {metrics.get('control_2_color_dispersion', 0.0)} (Policromía sospechosa: {metrics.get('polychromy_warning', False)})
+- Artefactos pilosos: {hair_note}{scale_note}{quality_block}
 
-### Clasificación Determinista Obligatoria ({triage_obj.protocol_version}):
-- Nivel de Triage: {triage_obj.priority_label}
-- Puntuación Escala de 7 Puntos de Glasgow: {triage_obj.glasgow_score} puntos (umbral urgencia >= 3)
-- Plazo Máximo de Atención: {triage_obj.max_response_time}
-- Reglas Disparadas: {rules_str}
+### Clasificación de Prioridad Clínica Obligatoria:
+- Nivel de Prioridad: {triage_obj.priority_label}
+- Puntaje Escala de 7 Puntos de Glasgow: {triage_obj.glasgow_score} puntos (umbral de derivación urgente >= 3)
+- Plazo Máximo de Atención Especializada: {triage_obj.max_response_time}
+- Criterios Clínicos Activados: {rules_str}
 
-### Literatura Clínica Recuperada (KB1 + KB2 RAG):
-{guidelines_context}
+### Referencias Clínicas Oficiales (MINSAL / Consenso Melanoma / Derivación Dermatológica):
+{clean_guidelines}
 
-### Instrucciones:
-1. Resume la evolución ABCDE detectada integrando localización anatómica ({anatomical_site}), intervalo ({control_interval}) y síntomas de la anamnesis.
-2. Contrasta los deltas y valores absolutos (no confundas Δ Circularidad con circularidad actual) frente a las guías clínicas, la Escala de Glasgow ({triage_obj.glasgow_score} pts) y {triage_obj.protocol_version}.
-3. Emite una conclusión técnica preliminar estrictamente coherente con {triage_obj.level_code} y plazo {triage_obj.max_response_time} (nunca disminuyas la urgencia determinista).
-4. Si existen advertencias de escala, desenfoque o exposición, menciónalas como limitaciones técnicas a validar presencialmente.
-5. Usa formato Markdown limpio con secciones y viñetas, tono médico profesional y sin emojis.
+### Instrucciones de Redacción Médica:
+1. Resume la evolución clínica ABCDE integrando localización anatómica ({anatomical_site}), intervalo ({control_interval}) y síntomas de la anamnesis.
+2. Contrasta los cambios y valores absolutos (no confundas la variación Δ de circularidad con el índice actual) frente a las guías clínicas MINSAL, el Consenso de Melanoma y la Escala de 7 Puntos de Glasgow ({triage_obj.glasgow_score} pts).
+3. Emite una conclusión clínica preliminar y conducta sugerida estrictamente coherente con {triage_obj.level_code} y el plazo {triage_obj.max_response_time} (nunca disminuyas el nivel de prioridad asignado).
+4. Si existen observaciones de escala, desenfoque o exposición, menciónalas brevemente como limitaciones fotográficas a validar en dermatoscopia presencial.
+5. Usa formato Markdown limpio con secciones numeradas y viñetas, tono médico formal y sin emojis.
+6. IMPORTANTE — Lenguaje puramente clínico: NO menciones software, algoritmos ni arquitectura informática en el informe (evita palabras como OpenCV, DullRazor, CIE LAB, RAG, KB1, KB2, Edge, LLM, Azure, GCP o códigos internos de sistema).
 """
 
     return {
@@ -120,8 +138,9 @@ def build_clinical_prompt(
             {
                 "role": "system",
                 "content": (
-                    "Eres un asistente clínico experto en dermatología cuantitativa, "
-                    "morfometría dermatoscópica y triage oncológico cutáneo."
+                    "Eres un médico dermatólogo experto en dermatoscopia digital, "
+                    "morfometría lesional ABCDE y oncología cutánea. Redactas informes clínicos "
+                    "formales exclusivamente en terminología médica, sin jerga informática."
                 ),
             },
             {"role": "user", "content": prompt},

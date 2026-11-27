@@ -148,14 +148,21 @@ export interface ClinicalRecordRow {
   study_code: string;
   anatomical_site: string;
   control_interval: string;
+  control_1_area?: number;
+  control_2_area?: number;
   delta_area_percent: number;
+  control_1_circularity?: number;
   control_2_circularity: number;
+  delta_circularity?: number;
   triage_level: string;
   glasgow_score: number;
+  patient_notes_sanitized?: string;
   llm_provider: string;
   concordance_score: number | null;
   gcp_audit_status: string;
   gcp_forensic_uri: string | null;
+  clinical_report_excerpt?: string;
+  clinical_report_full?: string;
   integrity_sha256: string;
 }
 

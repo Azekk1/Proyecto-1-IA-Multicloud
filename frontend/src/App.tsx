@@ -25,6 +25,7 @@ import {
   Cpu,
   Database,
   Download,
+  Eye,
   FileText,
   History,
   Lock,
@@ -32,10 +33,12 @@ import {
   RefreshCw,
   RotateCcw,
   ScanLine,
+  Search,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   Upload,
+  X,
   Zap,
 } from 'lucide-react';
 
@@ -126,6 +129,27 @@ function formatClinicalGuidelines(raw: string): string {
     .trim();
 }
 
+const CLINICAL_PROGRESS_STEPS = [
+  {
+    title: 'Control de calidad y vello',
+    subtitle: 'Verificando nitidez, iluminación y artefactos pilosos',
+  },
+  {
+    title: 'Morfometría ABCDE y Glasgow',
+    subtitle: 'Calculando evolución de superficie, bordes y síntomas',
+  },
+  {
+    title: 'Revisión de guías MINSAL',
+    subtitle: 'Contrastando hallazgos con Consenso de Melanoma',
+  },
+  {
+    title: 'Informe y segunda revisión',
+    subtitle: 'Emitiendo informe clínico y validación de prioridad',
+  },
+];
+
+type PriorityFilter = 'all' | 'nivel1' | 'nivel2' | 'nivel3' | 'nivel4';
+
 function getInitialTechMode(): boolean {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
@@ -164,6 +188,7 @@ export default function App() {
 
   const [demoCases, setDemoCases] = useState<DemoCaseItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [progressStep, setProgressStep] = useState<number>(0);
   const [result, setResult] = useState<DermatologyAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -178,6 +203,9 @@ export default function App() {
   // --- Estado Pestaña 2: Historial & Auditoría Forense ---
   const [records, setRecords] = useState<ClinicalRecordRow[]>([]);
   const [recordsLoading, setRecordsLoading] = useState<boolean>(false);
+  const [historySearch, setHistorySearch] = useState<string>('');
+  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all');
+  const [selectedRecord, setSelectedRecord] = useState<ClinicalRecordRow | null>(null);
   const [verifyResult, setVerifyResult] = useState<CrossCloudVerifyResponse | null>(null);
   const [verifyingId, setVerifyingId] = useState<number | null>(null);
 
@@ -208,6 +236,19 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Stepper clínico progresivo durante los ~15-20s de evaluación
+  useEffect(() => {
+    if (!loading) return;
+    const t1 = window.setTimeout(() => setProgressStep(1), 1600);
+    const t2 = window.setTimeout(() => setProgressStep(2), 4500);
+    const t3 = window.setTimeout(() => setProgressStep(3), 8500);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [loading]);
 
   // Cargar casos demo de 1 clic al iniciar
   useEffect(() => {
@@ -406,6 +447,7 @@ export default function App() {
 
   const handleAnalyze = async () => {
     if (!file1 || !file2) return;
+    setProgressStep(0);
     setLoading(true);
     setError(null);
 
@@ -488,6 +530,30 @@ export default function App() {
 
   const triage = result?.triage ?? null;
   const triageTheme = triage ? TRIAGE_THEME[triage.color] ?? TRIAGE_THEME.green : null;
+
+  const filteredRecords = records.filter((rec) => {
+    const matchesPriority =
+      priorityFilter === 'all' ||
+      (priorityFilter === 'nivel1' && rec.triage_level.includes('Nivel 1')) ||
+      (priorityFilter === 'nivel2' && rec.triage_level.includes('Nivel 2')) ||
+      (priorityFilter === 'nivel3' && rec.triage_level.includes('Nivel 3')) ||
+      (priorityFilter === 'nivel4' && rec.triage_level.includes('Nivel 4'));
+    const q = historySearch.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      rec.study_code.toLowerCase().includes(q) ||
+      rec.anatomical_site.toLowerCase().includes(q) ||
+      rec.triage_level.toLowerCase().includes(q);
+    return matchesPriority && matchesQuery;
+  });
+
+  const priorityCounts = {
+    all: records.length,
+    nivel1: records.filter((r) => r.triage_level.includes('Nivel 1')).length,
+    nivel2: records.filter((r) => r.triage_level.includes('Nivel 2')).length,
+    nivel3: records.filter((r) => r.triage_level.includes('Nivel 3')).length,
+    nivel4: records.filter((r) => r.triage_level.includes('Nivel 4')).length,
+  };
 
   return (
     <div className="app-shell">
@@ -910,6 +976,38 @@ export default function App() {
                   : 'Generar Evaluación Comparativa'}
               </button>
             </section>
+
+            {loading && (
+              <section className="clinical-stepper no-print" aria-live="polite">
+                <div className="stepper-header">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>
+                    <Activity size={16} color="#0f766e" />
+                    Evaluación dermatoscópica en curso — Paso {progressStep + 1} de {CLINICAL_PROGRESS_STEPS.length}
+                  </div>
+                  <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                    Por favor espere unos segundos mientras se emite el informe clínico
+                  </span>
+                </div>
+                <div className="stepper-grid">
+                  {CLINICAL_PROGRESS_STEPS.map((st, idx) => {
+                    const state = idx < progressStep ? 'done' : idx === progressStep ? 'active' : '';
+                    return (
+                      <div key={st.title} className={`stepper-item ${state}`}>
+                        <span className="stepper-dot">
+                          {idx < progressStep ? '✓' : idx + 1}
+                        </span>
+                        <div>
+                          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a' }}>{st.title}</div>
+                          <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '0.12rem', lineHeight: 1.35 }}>
+                            {st.subtitle}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             {error && (
               <div
@@ -1354,6 +1452,31 @@ export default function App() {
                     </span>
                   </div>
                 </div>
+
+                {/* BLOQUE FORMAL DE VALIDACIÓN MÉDICA (SOLO IMPRESIÓN / PDF) */}
+                <div className="print-signature-block">
+                  <div className="print-signature-title">
+                    Validación Médica e Interconsulta Clínica — Ficha {result.clinical_context.study_code}
+                  </div>
+                  <div className="print-signature-grid">
+                    <div>
+                      <div className="print-sig-line" />
+                      <strong>Médico Evaluador</strong> (Nombre completo)
+                    </div>
+                    <div>
+                      <div className="print-sig-line" />
+                      <strong>RUT / Registro SIS · Especialidad</strong>
+                    </div>
+                    <div>
+                      <div className="print-sig-line" />
+                      <strong>Establecimiento / Servicio de Salud</strong>
+                    </div>
+                    <div>
+                      <div className="print-sig-line" />
+                      <strong>Firma, Timbre y Fecha de Validación</strong> ({new Date().toLocaleDateString('es-CL')})
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
           </>
@@ -1437,7 +1560,7 @@ export default function App() {
               </div>
             )}
 
-            <div className="section-card">
+            <div className={`section-card ${selectedRecord ? 'no-print' : ''}`}>
               <div className="section-header">
                 <h3 className="section-title">
                   <Database size={16} color="#0f766e" />
@@ -1448,6 +1571,41 @@ export default function App() {
                   {recordsLoading ? 'Actualizando...' : 'Actualizar'}
                 </button>
               </div>
+
+              {/* BUSCADOR POR FICHA Y FILTRO POR PRIORIDAD */}
+              <div className="history-toolbar no-print">
+                <div className="search-input-wrap">
+                  <Search size={14} />
+                  <input
+                    type="text"
+                    aria-label="Buscar por código de ficha o localización"
+                    placeholder="Buscar por código de ficha o localización..."
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                  />
+                </div>
+                <div className="filter-pills">
+                  {(
+                    [
+                      ['all', `Todos (${priorityCounts.all})`],
+                      ['nivel1', `Nivel 1 Rojo (${priorityCounts.nivel1})`],
+                      ['nivel2', `Nivel 2 (${priorityCounts.nivel2})`],
+                      ['nivel3', `Nivel 3 (${priorityCounts.nivel3})`],
+                      ['nivel4', `Nivel 4 (${priorityCounts.nivel4})`],
+                    ] as Array<[PriorityFilter, string]>
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`filter-pill ${priorityFilter === key ? 'active' : ''}`}
+                      onClick={() => setPriorityFilter(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="table-scroll">
                 <table className="clinical-table">
                   <thead>
@@ -1472,14 +1630,16 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {records.length === 0 ? (
+                    {filteredRecords.length === 0 ? (
                       <tr>
                         <td colSpan={8} style={{ textAlign: 'center', color: '#64748b', padding: '2rem' }}>
-                          No hay evaluaciones registradas aún. Realice una evaluación en la primera pestaña.
+                          {records.length === 0
+                            ? 'No hay evaluaciones registradas aún. Realice una evaluación en la primera pestaña.'
+                            : 'No se encontraron fichas con los filtros seleccionados.'}
                         </td>
                       </tr>
                     ) : (
-                      records.map((rec) => (
+                      filteredRecords.map((rec) => (
                         <tr key={rec.id}>
                           <td className="mono">#{rec.id}</td>
                           <td style={{ fontWeight: 600 }}>{rec.study_code}</td>
@@ -1520,7 +1680,15 @@ export default function App() {
                             </>
                           )}
                           <td>
-                            <div style={{ display: 'flex', gap: '0.4rem' }}>
+                            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() => setSelectedRecord(rec)}
+                              >
+                                <Eye size={13} />
+                                Ver Informe
+                              </button>
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
@@ -1547,6 +1715,132 @@ export default function App() {
                 </table>
               </div>
             </div>
+
+            {/* VISOR DE INFORME CLÍNICO GUARDADO (MODAL + IMPRIMIBLE) */}
+            {selectedRecord && (
+              <div
+                className="report-modal-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Informe clínico ${selectedRecord.study_code}`}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setSelectedRecord(null);
+                }}
+              >
+                <div className="report-modal">
+                  <div className="section-header">
+                    <div>
+                      <h3 className="section-title">
+                        <FileText size={16} color="#0f766e" />
+                        Informe Clínico — Ficha {selectedRecord.study_code}
+                      </h3>
+                      <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '0.2rem' }}>
+                        {selectedRecord.anatomical_site} • {selectedRecord.control_interval} •{' '}
+                        {new Date(selectedRecord.created_at).toLocaleDateString('es-CL')}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }} className="no-print">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => void handleDownloadFhir(selectedRecord.id, selectedRecord.trace_id)}
+                      >
+                        <Download size={13} />
+                        Exportar Ficha
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => window.print()}
+                      >
+                        <Printer size={13} />
+                        Imprimir / PDF
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        aria-label="Cerrar informe"
+                        onClick={() => setSelectedRecord(null)}
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="report-modal-body">
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '0.75rem',
+                        flexWrap: 'wrap',
+                        padding: '0.75rem 1rem',
+                        backgroundColor: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '8px',
+                        marginBottom: '1rem',
+                        fontSize: '0.8rem',
+                      }}
+                    >
+                      <span><strong>Prioridad:</strong> {selectedRecord.triage_level}</span>
+                      <span>•</span>
+                      <span><strong>Δ Área:</strong> {selectedRecord.delta_area_percent}%</span>
+                      <span>•</span>
+                      <span><strong>Circularidad:</strong> {selectedRecord.control_2_circularity}</span>
+                      <span>•</span>
+                      <span><strong>Escala Glasgow:</strong> {selectedRecord.glasgow_score ?? 0} pts</span>
+                    </div>
+
+                    {selectedRecord.patient_notes_sanitized && (
+                      <div
+                        style={{
+                          padding: '0.65rem 0.95rem',
+                          backgroundColor: '#f0fdfa',
+                          border: '1px solid #99f6e4',
+                          borderRadius: '8px',
+                          marginBottom: '1rem',
+                          fontSize: '0.82rem',
+                          color: '#134e4a',
+                        }}
+                      >
+                        <strong>Antecedentes / Anamnesis registrada:</strong> {selectedRecord.patient_notes_sanitized}
+                      </div>
+                    )}
+
+                    <div className="markdown-body">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {selectedRecord.clinical_report_full ||
+                          selectedRecord.clinical_report_excerpt ||
+                          'Sin contenido clínico disponible para este registro.'}
+                      </ReactMarkdown>
+                    </div>
+
+                    <div className="print-signature-block">
+                      <div className="print-signature-title">
+                        Validación Médica e Interconsulta Clínica — Ficha {selectedRecord.study_code}
+                      </div>
+                      <div className="print-signature-grid">
+                        <div>
+                          <div className="print-sig-line" />
+                          <strong>Médico Evaluador</strong> (Nombre completo)
+                        </div>
+                        <div>
+                          <div className="print-sig-line" />
+                          <strong>RUT / Registro SIS · Especialidad</strong>
+                        </div>
+                        <div>
+                          <div className="print-sig-line" />
+                          <strong>Establecimiento / Servicio de Salud</strong>
+                        </div>
+                        <div>
+                          <div className="print-sig-line" />
+                          <strong>Firma, Timbre y Fecha de Validación</strong> ({new Date().toLocaleDateString('es-CL')})
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

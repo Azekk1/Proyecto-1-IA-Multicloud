@@ -775,11 +775,254 @@
   font-family: var(--font-mono);
 }
 
+/* Clinical 4-Step Progress Stepper */
+.clinical-stepper {
+  background-color: var(--bg-card);
+  border: 1px solid #99f6e4;
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-md);
+  padding: 1.15rem 1.35rem;
+  margin-bottom: 1.4rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.stepper-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.stepper-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.stepper-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-app);
+  transition: all 0.25s ease;
+}
+
+.stepper-item.active {
+  border-color: var(--primary);
+  background-color: var(--primary-light);
+}
+
+.stepper-item.done {
+  border-color: #86efac;
+  background-color: #f0fdf4;
+}
+
+.stepper-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background-color: #e2e8f0;
+  color: #475569;
+}
+
+.stepper-item.active .stepper-dot {
+  background-color: var(--primary);
+  color: #ffffff;
+  animation: pulseStep 1.3s ease-in-out infinite;
+}
+
+.stepper-item.done .stepper-dot {
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+@keyframes pulseStep {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(15, 118, 110, 0); }
+}
+
+/* History Filter Toolbar */
+.history-toolbar {
+  padding: 0.85rem 1.2rem;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-app);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.search-input-wrap svg {
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-input-wrap input {
+  width: 100%;
+  padding: 0.42rem 0.75rem 0.42rem 2.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  background-color: #ffffff;
+  color: var(--text-main);
+}
+
+.search-input-wrap input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  padding: 0.32rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background-color: #ffffff;
+  color: var(--text-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--primary);
+}
+
+.filter-pill.active {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+/* Clinical Report Modal Viewer */
+.report-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.48);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.report-modal {
+  background-color: #ffffff;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  width: 100%;
+  max-width: 860px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.report-modal-body {
+  padding: 1.35rem 1.65rem;
+  overflow-y: auto;
+}
+
+/* Formal Medical Signature Block (Visible ONLY when printing / PDF export) */
+.print-signature-block {
+  display: none;
+}
+
+@media print {
+  .print-signature-block {
+    display: block;
+    margin-top: 1.6rem;
+    padding: 1.1rem 1.4rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    page-break-inside: avoid;
+    background-color: #ffffff;
+  }
+
+  .print-signature-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #0f172a;
+    margin-bottom: 0.9rem;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 0.35rem;
+  }
+
+  .print-signature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.4rem 2rem;
+    font-size: 0.78rem;
+    color: #334155;
+  }
+
+  .print-sig-line {
+    border-bottom: 1px solid #64748b;
+    height: 28px;
+    margin-bottom: 0.3rem;
+  }
+
+  .report-modal-backdrop {
+    position: static;
+    background: transparent;
+    padding: 0;
+    display: block;
+  }
+
+  .report-modal {
+    box-shadow: none;
+    border: none;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .report-modal-body {
+    overflow: visible;
+    padding: 0.5rem 0;
+  }
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1024px) {
   .demo-grid,
   .kpi-grid-4,
-  .chaos-grid {
+  .chaos-grid,
+  .stepper-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .capture-grid,
