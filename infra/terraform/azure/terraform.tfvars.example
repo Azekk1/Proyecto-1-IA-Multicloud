@@ -1,0 +1,13 @@
+azure_subscription_id     = "tu-subscription-id-azure"
+azure_tenant_id           = "tu-tenant-id-entra"
+azure_resource_group_name = "rg-dermaguard-multicloud"
+azure_location            = "eastus2"
+ai_foundry_account_name   = "dermaguard-foundry-uai26"
+gpt_deployment_name       = "gpt-5.5"
+gpt_model_name            = "gpt-5.5"
+gpt_model_version         = "2026-04-24"
+gpt_capacity_ktpm         = 50
+search_service_name       = "dermaguard-search-uai26"
+search_location           = "southcentralus"
+storage_account_name      = "dermaguardkbuai26"
+clinic_allowed_cidr       = "192.168.10.0/24"

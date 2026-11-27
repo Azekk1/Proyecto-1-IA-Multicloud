@@ -1,0 +1,5 @@
+gcp_project_id          = "tu-proyecto-gcp-aqui"
+gcp_region              = "southamerica-west1"
+firestore_database_name = "(default)"
+worm_retention_seconds  = 86400
+lock_worm_retention     = false

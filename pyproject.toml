@@ -14,7 +14,20 @@ select = ["E", "F", "W", "I"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["adk_agents", "config", "llm_client", "main", "rag", "triage", "vision"]
+known-first-party = [
+  "adk_agents",
+  "clinical_nlp",
+  "config",
+  "demo_cases",
+  "fhir_exporter",
+  "gcp_audit",
+  "guardrails",
+  "llm_client",
+  "main",
+  "rag",
+  "triage",
+  "vision",
+]
 
 [tool.pyright]
 venvPath = "backend"

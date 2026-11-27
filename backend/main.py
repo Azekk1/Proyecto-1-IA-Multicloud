@@ -1,31 +1,34 @@
 """
-API REST Segura — DermaGuard AI (FastAPI)
-- Inicialización RAG y warm-up mediante lifespan (no bloquea imports).
-- CORS restrictivo configurable por entorno.
-- Autenticación opcional por header X-API-Key (cuando DERMAGUARD_API_KEY está configurada).
-- Validación estricta de uploads (tamaño máximo, MIME y magic bytes) y ROI (Pydantic).
-- Rate limiting por IP en endpoint de análisis clínico.
+API REST Segura Multi-Cloud (Plan C) — DermaGuard AI (FastAPI)
+- Edge Local: visión OpenCV CIE LAB ΔE76 (Zero Biometric Leakage) + SQLite + LM Studio.
+- Microsoft Azure: inferencia clínica primaria stateless (gpt-4o) + Key Vault.
+- Google Cloud (southamerica-west1, Santiago): Firestore + GCS WORM (KMS) + Vertex AI Gemini.
 """
 
 import json
-import time
 import logging
+import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from typing import Optional, Dict, Deque
+from typing import Deque, Dict, Optional
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, Header, Request, Query
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from config import get_settings, resolve_azure_api_key
-from rag import populate_initial_guidelines, warmup_rag_models
 from adk_agents import (
-    orchestrator_agent,
+    VALID_CHAOS_MODES,
+    get_clinical_record_by_id,
     list_clinical_records,
     list_observability_traces,
-    verify_clinical_record_integrity,
+    orchestrator_agent,
+    verify_clinical_record_cross_cloud,
 )
+from config import get_cloud_readiness, get_settings, resolve_azure_api_key
+from demo_cases import get_demo_cases
+from fhir_exporter import build_hl7_fhir_diagnostic_report
+from rag import populate_initial_guidelines, warmup_rag_models
 
 logger = logging.getLogger("DermaGuard.API")
 
@@ -37,7 +40,6 @@ ALLOWED_IMAGE_MIMES = {
     "image/webp",
 }
 
-# Sliding window de rate limiting por IP (en memoria)
 _RATE_BUCKETS: Dict[str, Deque[float]] = defaultdict(deque)
 
 
@@ -52,13 +54,13 @@ def _has_valid_image_magic(data: bytes) -> bool:
     """Verifica firma de cabecera (magic bytes) para JPEG, PNG, TIFF o WEBP."""
     if len(data) < 12:
         return False
-    if data.startswith(b"\xff\xd8\xff"):  # JPEG
+    if data.startswith(b"\xff\xd8\xff"):
         return True
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):  # PNG
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return True
-    if data.startswith((b"II*\x00", b"MM\x00*")):  # TIFF
+    if data.startswith((b"II*\x00", b"MM\x00*")):
         return True
-    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":  # WEBP
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
         return True
     return False
 
@@ -103,10 +105,6 @@ def _parse_roi_box(raw_roi: Optional[str], label: str) -> Optional[Dict[str, flo
 
 
 def verify_api_key(x_api_key: Optional[str] = Header(default=None, alias="X-API-Key")) -> None:
-    """
-    Si DERMAGUARD_API_KEY está configurada en entorno, exige coincidencia exacta en X-API-Key.
-    Si no está configurada (entorno de desarrollo local), permite el acceso.
-    """
     expected_key = get_settings().dermaguard_api_key
     if expected_key and expected_key.strip():
         if not x_api_key or x_api_key.strip() != expected_key.strip():
@@ -144,11 +142,11 @@ async def lifespan(_app: FastAPI):
 settings = get_settings()
 
 app = FastAPI(
-    title="DermaGuard AI - Multi-Agent Clinical API",
-    version="2.1.0",
+    title="DermaGuard AI - Multi-Cloud Clinical API (Plan C)",
+    version="3.0.0",
     description=(
-        "API de Orquestación Multi-Agente (3 Niveles), 2 Knowledge Bases RAG, "
-        "Triage PROT-DERMA-2026-V2 y Persistencia Clínica con Integridad SHA-256."
+        "API Clínica Multi-Cloud (Edge + Microsoft Azure + Google Cloud Santiago southamerica-west1), "
+        "Triage PROT-DERMA-2026-V2, Doble Lectura Oncológica, HL7 FHIR R4 e Integridad SHA-256."
     ),
     lifespan=lifespan,
 )
@@ -174,6 +172,12 @@ async def health_check():
     }
 
 
+@app.get("/api/cloud-status", dependencies=[Depends(verify_api_key)])
+async def cloud_status():
+    """Expone el estado en vivo de todas las capas Multi-Cloud (Edge, Azure, GCP Santiago)."""
+    return get_cloud_readiness()
+
+
 @app.post(
     "/api/dermatology-analyze",
     dependencies=[Depends(verify_api_key), Depends(enforce_rate_limit)],
@@ -186,16 +190,27 @@ async def analyze_dermatology(
     study_code: str = Form("NO-ESPECIFICADO"),
     anatomical_site: str = Form("No especificada"),
     control_interval: str = Form("6 meses (Estándar)"),
+    patient_notes: str = Form(""),
+    apply_dullrazor: bool = Form(True),
+    simulate_outage: str = Form("none"),
 ):
     bytes_1 = await _read_and_validate_image(file_control_1, "Control 1")
     bytes_2 = await _read_and_validate_image(file_control_2, "Control 2")
     box_1 = _parse_roi_box(roi_1, "roi_1")
     box_2 = _parse_roi_box(roi_2, "roi_2")
 
+    chaos_mode = simulate_outage.strip().lower()
+    if chaos_mode not in VALID_CHAOS_MODES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Modo simulate_outage inválido ({simulate_outage}). Valores: {sorted(VALID_CHAOS_MODES)}.",
+        )
+
     clinical_context = {
         "study_code": study_code.strip()[:80] or "NO-ESPECIFICADO",
         "anatomical_site": anatomical_site.strip()[:120] or "No especificada",
         "control_interval": control_interval.strip()[:80] or "6 meses (Estándar)",
+        "patient_notes": patient_notes,
     }
 
     try:
@@ -205,6 +220,8 @@ async def analyze_dermatology(
             box_1=box_1,
             box_2=box_2,
             clinical_context=clinical_context,
+            apply_dullrazor=apply_dullrazor,
+            simulate_outage=chaos_mode,
         )
     except ValueError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))
@@ -218,7 +235,7 @@ async def analyze_dermatology(
 
 @app.get("/api/clinical-records", dependencies=[Depends(verify_api_key)])
 async def get_clinical_records(limit: int = Query(default=25, ge=1, le=100)):
-    """Devuelve los registros clínicos persistidos en la base de datos propia con su hash SHA-256."""
+    """Devuelve los registros clínicos persistidos con su hash SHA-256 y estado de replicación GCP."""
     records = list_clinical_records(limit)
     return {
         "count": len(records),
@@ -228,16 +245,32 @@ async def get_clinical_records(limit: int = Query(default=25, ge=1, le=100)):
 
 @app.get("/api/clinical-records/{record_id}/verify", dependencies=[Depends(verify_api_key)])
 async def verify_record(record_id: int):
-    """Recalcula y valida la firma SHA-256 integral de un registro clínico almacenado."""
-    verification = verify_clinical_record_integrity(record_id)
+    """Valida firma SHA-256 local y la cruza contra el registro forense en GCP Firestore Santiago."""
+    verification = await verify_clinical_record_cross_cloud(record_id)
     if verification is None:
         raise HTTPException(status_code=404, detail=f"Registro clínico ID={record_id} no encontrado.")
     return verification
 
 
+@app.get("/api/clinical-records/{record_id}/fhir", dependencies=[Depends(verify_api_key)])
+async def export_record_fhir(record_id: int):
+    """Exporta la evaluación en formato estándar interoperable HL7 FHIR R4 (DiagnosticReport)."""
+    record = get_clinical_record_by_id(record_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Registro clínico ID={record_id} no encontrado.")
+    fhir_doc = build_hl7_fhir_diagnostic_report(record)
+    return JSONResponse(
+        content=fhir_doc,
+        media_type="application/fhir+json",
+        headers={
+            "Content-Disposition": f'attachment; filename="fhir-{record["trace_id"]}.json"'
+        },
+    )
+
+
 @app.get("/api/observability-logs", dependencies=[Depends(verify_api_key)])
 async def get_observability_logs(limit: int = Query(default=50, ge=1, le=250)):
-    """Devuelve trazas persistentes de observabilidad, latencias por agente y eventos de resiliencia."""
+    """Devuelve trazas persistentes de observabilidad, latencias por agente y eventos Multi-Cloud."""
     traces = list_observability_traces(limit)
     return {
         "total_events": len(traces),
@@ -247,5 +280,26 @@ async def get_observability_logs(limit: int = Query(default=50, ge=1, le=250)):
 
 @app.get("/api/adk-topology", dependencies=[Depends(verify_api_key)])
 async def get_adk_topology():
-    """Expone la jerarquía activa de 3 niveles de profundidad (9 nodos) del orquestador."""
+    """Expone la jerarquía activa de 3 niveles de profundidad (10 nodos — Plan C Multi-Cloud)."""
     return orchestrator_agent.get_topology()
+
+
+@app.get("/api/demo-cases", dependencies=[Depends(verify_api_key)])
+async def list_demo_cases():
+    """Entrega los 4 casos clínicos curados de 1 clic para demostración en vivo."""
+    return {"cases": get_demo_cases()}
+
+
+@app.get("/api/evaluation-summary", dependencies=[Depends(verify_api_key)])
+async def get_evaluation_summary():
+    """Retorna los resultados reales del evaluador Multi-Cloud (100 casos + LLM-as-a-Judge cruzado)."""
+    import os
+
+    summary_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "eval_summary.json")
+    if not os.path.exists(summary_path):
+        raise HTTPException(
+            status_code=404,
+            detail="Aún no se ha ejecutado scripts/evaluar_multicloud.py (eval_summary.json no encontrado).",
+        )
+    with open(summary_path, "r", encoding="utf-8") as f:
+        return json.load(f)

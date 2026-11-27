@@ -1,26 +1,42 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import type {
+  ChaosMode,
+  ClinicalRecordRow,
+  CloudStatusResponse,
+  CrossCloudVerifyResponse,
+  DemoCaseItem,
   DermatologyAnalysisResponse,
-  TriageColor,
+  EvaluationSummaryResponse,
   LLMProvider,
+  ObservabilityTrace,
+  TriageColor,
 } from './dermatology';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import './App.css';
 import {
   Activity,
-  Upload,
-  RotateCcw,
-  ShieldCheck,
   AlertTriangle,
-  FileText,
-  Printer,
-  CheckCircle2,
-  ScanLine,
+  BarChart3,
   BookOpen,
-  Info,
+  CheckCircle2,
   Clock,
+  Cloud,
   Cpu,
+  Database,
+  Download,
+  FileText,
+  History,
+  Lock,
+  Printer,
+  RefreshCw,
+  RotateCcw,
+  ScanLine,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  Zap,
 } from 'lucide-react';
 
 interface Box {
@@ -30,6 +46,8 @@ interface Box {
   h: number;
 }
 
+type ActiveTab = 'evaluate' | 'history' | 'multicloud' | 'evaluator';
+
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 const API_KEY = import.meta.env.VITE_API_KEY || '';
 
@@ -37,39 +55,56 @@ const TRIAGE_THEME: Record<
   TriageColor,
   { bg: string; border: string; accent: string; text: string }
 > = {
-  red: {
-    bg: '#fef2f2',
-    border: '#fecaca',
-    accent: '#dc2626',
-    text: '#991b1b',
-  },
-  orange: {
-    bg: '#fff7ed',
-    border: '#fed7aa',
-    accent: '#ea580c',
-    text: '#9a3412',
-  },
-  yellow: {
-    bg: '#fefce8',
-    border: '#fef08a',
-    accent: '#ca8a04',
-    text: '#854d0e',
-  },
-  green: {
-    bg: '#f0fdf4',
-    border: '#bbf7d0',
-    accent: '#16a34a',
-    text: '#166534',
-  },
+  red: { bg: '#fef2f2', border: '#fecaca', accent: '#dc2626', text: '#991b1b' },
+  orange: { bg: '#fff7ed', border: '#fed7aa', accent: '#ea580c', text: '#9a3412' },
+  yellow: { bg: '#fefce8', border: '#fef08a', accent: '#ca8a04', text: '#854d0e' },
+  green: { bg: '#f0fdf4', border: '#bbf7d0', accent: '#16a34a', text: '#166534' },
 };
 
 const PROVIDER_LABELS: Record<LLMProvider, string> = {
-  azure_gpt4o: 'Azure AI Foundry (GPT-4o)',
-  lm_studio_local: 'Contingencia Local (LM Studio)',
+  azure_gpt4o: 'Microsoft Azure AI Foundry (GPT-5.5)',
+  gcp_gemini: 'Google Cloud Vertex AI (Gemini 3 Flash — Failover Activo)',
+  lm_studio_local: 'Contingencia Edge Local (LM Studio)',
   math_fallback: 'Respaldo Matemático Determinista (Edge)',
 };
 
+const CHAOS_OPTIONS: Array<{ id: ChaosMode; label: string; desc: string }> = [
+  {
+    id: 'none',
+    label: 'Operación Normal (Plan C)',
+    desc: 'Azure GPT-5.5 + Azure AI Search (KB1+KB2) + Doble Lectura GCP en Nivel 1 Rojo + Auditoría Santiago.',
+  },
+  {
+    id: 'azure',
+    label: 'Simular Caída Azure',
+    desc: 'Fuerza Failover Activo Multi-Cloud automático hacia GCP Vertex AI Gemini 3 Flash.',
+  },
+  {
+    id: 'azure_gcp',
+    label: 'Simular Caída Azure + GCP',
+    desc: 'Fuerza conmutación a Contingencia Edge Local (LM Studio :1234) sin nube.',
+  },
+  {
+    id: 'all_cloud',
+    label: 'Sin Internet (Posta Rural)',
+    desc: 'Demuestra continuidad determinista Edge (OpenCV + PROT-DERMA-2026-V2).',
+  },
+];
+
+function buildAuthHeaders(): HeadersInit {
+  return API_KEY ? { 'X-API-Key': API_KEY } : {};
+}
+
+async function dataUrlToFile(dataUrl: string, filename: string): Promise<File> {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  return new File([blob], filename, { type: blob.type || 'image/jpeg' });
+}
+
 export default function App() {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('evaluate');
+
+  // --- Estado Pestaña 1: Evaluación Bi-Temporal ---
   const [file1, setFile1] = useState<File | null>(null);
   const [file2, setFile2] = useState<File | null>(null);
   const [preview1, setPreview1] = useState<string | null>(null);
@@ -78,11 +113,14 @@ export default function App() {
   const [box2, setBox2] = useState<Box | null>(null);
   const [noLesion2, setNoLesion2] = useState<boolean>(false);
 
-  // Datos de contexto clínico de la consulta (enviados al backend y persistidos)
   const [patientCode, setPatientCode] = useState<string>('FICHA-2026-0419');
   const [anatomicalSite, setAnatomicalSite] = useState<string>('Dorso superior / Escápula');
   const [controlInterval, setControlInterval] = useState<string>('6 meses (Estándar)');
+  const [patientNotes, setPatientNotes] = useState<string>('');
+  const [applyDullrazor, setApplyDullrazor] = useState<boolean>(true);
+  const [simulateOutage, setSimulateOutage] = useState<ChaosMode>('none');
 
+  const [demoCases, setDemoCases] = useState<DemoCaseItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [result, setResult] = useState<DermatologyAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +133,32 @@ export default function App() {
   const [dragStart1, setDragStart1] = useState<{ x: number; y: number } | null>(null);
   const [dragStart2, setDragStart2] = useState<{ x: number; y: number } | null>(null);
 
-  // Liberación segura de ObjectURLs al desmontar el componente
+  // --- Estado Pestaña 2: Historial & Auditoría Forense ---
+  const [records, setRecords] = useState<ClinicalRecordRow[]>([]);
+  const [recordsLoading, setRecordsLoading] = useState<boolean>(false);
+  const [verifyResult, setVerifyResult] = useState<CrossCloudVerifyResponse | null>(null);
+  const [verifyingId, setVerifyingId] = useState<number | null>(null);
+
+  // --- Estado Pestaña 3: Multi-Cloud & Chaos ---
+  const [cloudStatus, setCloudStatus] = useState<CloudStatusResponse | null>(null);
+  const [traces, setTraces] = useState<ObservabilityTrace[]>([]);
+  const [obsLoading, setObsLoading] = useState<boolean>(false);
+
+  // --- Estado Pestaña 4: Evaluador de Modelos ---
+  const [evalSummary, setEvalSummary] = useState<EvaluationSummaryResponse | null>(null);
+  const [evalError, setEvalError] = useState<string | null>(null);
+
+  // Cargar casos demo de 1 clic al iniciar
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/demo-cases`, { headers: buildAuthHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.cases) setDemoCases(d.cases);
+      })
+      .catch(() => null);
+  }, []);
+
+  // Liberar ObjectURLs al desmontar
   useEffect(() => {
     return () => {
       if (preview1Ref.current) URL.revokeObjectURL(preview1Ref.current);
@@ -103,7 +166,7 @@ export default function App() {
     };
   }, []);
 
-  // Finalizar arrastre de ROI incluso si el cursor sale del contenedor de la imagen
+  // Finalizar arrastre de ROI aunque el cursor salga del contenedor
   useEffect(() => {
     if (!dragStart1 && !dragStart2) return;
     const handleGlobalMouseUp = () => {
@@ -113,6 +176,88 @@ export default function App() {
     window.addEventListener('mouseup', handleGlobalMouseUp);
     return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
   }, [dragStart1, dragStart2]);
+
+  const fetchHistory = useCallback(async () => {
+    setRecordsLoading(true);
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/clinical-records?limit=30`, {
+        headers: buildAuthHeaders(),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        setRecords(d.records || []);
+      }
+    } finally {
+      setRecordsLoading(false);
+    }
+  }, []);
+
+  const fetchObservability = useCallback(async () => {
+    setObsLoading(true);
+    try {
+      const [rCloud, rLogs] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/cloud-status`, { headers: buildAuthHeaders() }),
+        fetch(`${API_BASE_URL}/api/observability-logs?limit=40`, { headers: buildAuthHeaders() }),
+      ]);
+      if (rCloud.ok) setCloudStatus(await rCloud.json());
+      if (rLogs.ok) {
+        const logsData = await rLogs.json();
+        setTraces(logsData.traces || []);
+      }
+    } finally {
+      setObsLoading(false);
+    }
+  }, []);
+
+  const fetchEvaluation = useCallback(async () => {
+    setEvalError(null);
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/evaluation-summary`, {
+        headers: buildAuthHeaders(),
+      });
+      if (!r.ok) {
+        setEvalError('Aún no se genera eval_summary.json. Ejecuta scripts/evaluar_multicloud.py.');
+        return;
+      }
+      setEvalSummary(await r.json());
+    } catch {
+      setEvalError('No fue posible conectar con el backend para leer el resumen de evaluación.');
+    }
+  }, []);
+
+  const handleSelectTab = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    if (tab === 'history') void fetchHistory();
+    if (tab === 'multicloud') void fetchObservability();
+    if (tab === 'evaluator') void fetchEvaluation();
+  };
+
+  const handleLoadDemoCase = async (demo: DemoCaseItem) => {
+    setError(null);
+    setResult(null);
+    const f1 = await dataUrlToFile(demo.image_1_data_url, `${demo.id}_c1.jpg`);
+    const f2 = await dataUrlToFile(demo.image_2_data_url, `${demo.id}_c2.jpg`);
+    const u1 = URL.createObjectURL(f1);
+    const u2 = URL.createObjectURL(f2);
+
+    if (preview1Ref.current) URL.revokeObjectURL(preview1Ref.current);
+    if (preview2Ref.current) URL.revokeObjectURL(preview2Ref.current);
+    preview1Ref.current = u1;
+    preview2Ref.current = u2;
+
+    setFile1(f1);
+    setFile2(f2);
+    setPreview1(u1);
+    setPreview2(u2);
+    setBox1(demo.roi_1);
+    setBox2(demo.no_lesion_2 ? null : demo.roi_2);
+    setNoLesion2(demo.no_lesion_2);
+    setPatientCode(demo.study_code);
+    setAnatomicalSite(demo.anatomical_site);
+    setControlInterval(demo.control_interval);
+    setPatientNotes(demo.patient_notes);
+    setApplyDullrazor(demo.apply_dullrazor);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, num: 1 | 2) => {
     const file = e.target.files?.[0] || null;
@@ -150,6 +295,8 @@ export default function App() {
     setBox1(null);
     setBox2(null);
     setNoLesion2(false);
+    setPatientNotes('');
+    setSimulateOutage('none');
     setResult(null);
     setError(null);
     if (inputRef1.current) inputRef1.current.value = '';
@@ -180,14 +327,14 @@ export default function App() {
     const start = num === 1 ? dragStart1 : dragStart2;
     if (!start) return;
     const current = getRelativeCoords(e);
-
-    const x = Math.min(start.x, current.x);
-    const y = Math.min(start.y, current.y);
-    const w = Math.abs(current.x - start.x);
-    const h = Math.abs(current.y - start.y);
-
-    if (num === 1) setBox1({ x, y, w, h });
-    else setBox2({ x, y, w, h });
+    const nextBox = {
+      x: Math.min(start.x, current.x),
+      y: Math.min(start.y, current.y),
+      w: Math.abs(current.x - start.x),
+      h: Math.abs(current.y - start.y),
+    };
+    if (num === 1) setBox1(nextBox);
+    else setBox2(nextBox);
   };
 
   const handleMouseUp = (num: 1 | 2) => {
@@ -206,6 +353,9 @@ export default function App() {
     formData.append('study_code', patientCode.trim() || 'NO-ESPECIFICADO');
     formData.append('anatomical_site', anatomicalSite);
     formData.append('control_interval', controlInterval);
+    formData.append('patient_notes', patientNotes);
+    formData.append('apply_dullrazor', String(applyDullrazor));
+    formData.append('simulate_outage', simulateOutage);
 
     const effectiveBox1 = box1 && box1.w > 0.01 ? box1 : { x: 0.2, y: 0.2, w: 0.6, h: 0.6 };
     formData.append('roi_1', JSON.stringify(effectiveBox1));
@@ -217,15 +367,10 @@ export default function App() {
       formData.append('roi_2', JSON.stringify(effectiveBox2));
     }
 
-    const headers: HeadersInit = {};
-    if (API_KEY) {
-      headers['X-API-Key'] = API_KEY;
-    }
-
     try {
       const response = await fetch(`${API_BASE_URL}/api/dermatology-analyze`, {
         method: 'POST',
-        headers,
+        headers: buildAuthHeaders(),
         body: formData,
       });
 
@@ -251,6 +396,34 @@ export default function App() {
     }
   };
 
+  const handleDownloadFhir = async (recordId: number, traceId: string) => {
+    const res = await fetch(`${API_BASE_URL}/api/clinical-records/${recordId}/fhir`, {
+      headers: buildAuthHeaders(),
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `hl7-fhir-${traceId}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleVerifyRecord = async (recordId: number) => {
+    setVerifyingId(recordId);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/clinical-records/${recordId}/verify`, {
+        headers: buildAuthHeaders(),
+      });
+      if (res.ok) {
+        setVerifyResult(await res.json());
+      }
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
   const triage = result?.triage ?? null;
   const triageTheme = triage ? TRIAGE_THEME[triage.color] ?? TRIAGE_THEME.green : null;
 
@@ -264,572 +437,1238 @@ export default function App() {
               <ScanLine size={20} />
             </div>
             <div>
-              <h1 className="brand-title">DermaGuard</h1>
-              <p className="brand-subtitle">Plataforma de Seguimiento Dermatoscópico Digital</p>
+              <h1 className="brand-title">DermaGuard AI — Suite Multi-Cloud</h1>
+              <p className="brand-subtitle">
+                Edge Local (OpenCV) • Microsoft Azure AI Foundry • Google Cloud Santiago (southamerica-west1)
+              </p>
             </div>
           </div>
 
           <div className="navbar-actions">
             <span className="privacy-pill">
               <ShieldCheck size={14} />
-              Procesamiento de Imagen Anonimizado en Local
+              Zero Biometric Leakage (Ley 20.584)
             </span>
 
-            {(file1 || file2 || result) && (
-              <button onClick={handleReset} className="btn btn-secondary no-print">
-                <RotateCcw size={15} />
+            {simulateOutage !== 'none' && (
+              <span className="status-badge status-warn no-print">
+                <Zap size={12} />
+                Chaos: {simulateOutage}
+              </span>
+            )}
+
+            {activeTab === 'evaluate' && (file1 || file2 || result) && (
+              <button onClick={handleReset} className="btn btn-secondary btn-sm no-print">
+                <RotateCcw size={14} />
                 Nueva Evaluación
               </button>
             )}
           </div>
         </div>
+
+        {/* 4-TAB NAVIGATION */}
+        <nav className="tabs-bar no-print" aria-label="Secciones de la estación clínica">
+          <div className="tabs-inner">
+            <button
+              type="button"
+              className={`tab-btn ${activeTab === 'evaluate' ? 'active' : ''}`}
+              onClick={() => handleSelectTab('evaluate')}
+            >
+              <ScanLine size={15} />
+              Evaluación Bi-Temporal
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${activeTab === 'history' ? 'active' : ''}`}
+              onClick={() => handleSelectTab('history')}
+            >
+              <History size={15} />
+              Historial y Auditoría Cross-Cloud
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${activeTab === 'multicloud' ? 'active' : ''}`}
+              onClick={() => handleSelectTab('multicloud')}
+            >
+              <Cloud size={15} />
+              Multi-Cloud y Chaos Demo
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${activeTab === 'evaluator' ? 'active' : ''}`}
+              onClick={() => handleSelectTab('evaluator')}
+            >
+              <BarChart3 size={15} />
+              Evaluador de Modelos (100 Casos)
+            </button>
+          </div>
+        </nav>
       </header>
 
-      {/* MAIN CONTAINER */}
       <main className="main-container">
-        {/* PATIENT / CONSULTATION CONTEXT BAR */}
-        <section className="context-bar">
-          <div className="context-items">
-            <div className="context-item">
-              <label className="context-label" htmlFor="patient-code">ID Ficha / Estudio</label>
-              <input
-                id="patient-code"
-                className="context-input"
-                type="text"
-                value={patientCode}
-                onChange={(e) => setPatientCode(e.target.value)}
-              />
-            </div>
+        {/* ================================================================
+            PESTAÑA 1: EVALUACIÓN BI-TEMPORAL
+           ================================================================ */}
+        {activeTab === 'evaluate' && (
+          <>
+            {/* 1-CLICK DEMO CASES FOR STAND */}
+            {demoCases.length > 0 && (
+              <section className="demo-strip no-print">
+                <div className="demo-strip-header">
+                  <span className="demo-strip-title">
+                    <Sparkles size={14} color="#0f766e" />
+                    Casos Demo Curados (Carga en 1 Clic)
+                  </span>
+                  <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                    Incluye casos borde clínicos, remoción de vello DullRazor, dialecto chileno y Prompt Injection
+                  </span>
+                </div>
+                <div className="demo-grid">
+                  {demoCases.map((demo) => (
+                    <button
+                      key={demo.id}
+                      type="button"
+                      className="demo-card-btn"
+                      onClick={() => void handleLoadDemoCase(demo)}
+                      title={demo.description}
+                    >
+                      <span className="demo-card-badge">{demo.badge}</span>
+                      <span className="demo-card-title">{demo.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
-            <div className="context-item">
-              <label className="context-label" htmlFor="anatomical-site">Localización Anatómica</label>
-              <select
-                id="anatomical-site"
-                className="context-input"
-                value={anatomicalSite}
-                onChange={(e) => setAnatomicalSite(e.target.value)}
-              >
-                <option value="Dorso superior / Escápula">Dorso superior / Escápula</option>
-                <option value="Tórax anterior">Tórax anterior</option>
-                <option value="Cabeza y cuello">Cabeza y cuello</option>
-                <option value="Extremidad superior">Extremidad superior</option>
-                <option value="Extremidad inferior">Extremidad inferior</option>
-                <option value="Región acral (palmar/plantar)">Región acral (palmar/plantar)</option>
-              </select>
-            </div>
+            {/* PATIENT / CONSULTATION CONTEXT + ANAMNESIS */}
+            <section className="context-bar">
+              <div className="context-row">
+                <div className="context-items">
+                  <div className="context-item">
+                    <label className="context-label" htmlFor="patient-code">ID Ficha (Pseudonimizado)</label>
+                    <input
+                      id="patient-code"
+                      className="context-input"
+                      type="text"
+                      value={patientCode}
+                      onChange={(e) => setPatientCode(e.target.value)}
+                    />
+                  </div>
 
-            <div className="context-item">
-              <label className="context-label" htmlFor="control-interval">Intervalo entre Controles</label>
-              <select
-                id="control-interval"
-                className="context-input"
-                value={controlInterval}
-                onChange={(e) => setControlInterval(e.target.value)}
-              >
-                <option value="3 meses (Corto plazo)">3 meses (Corto plazo)</option>
-                <option value="6 meses (Estándar)">6 meses (Estándar)</option>
-                <option value="12 meses (Anual)">12 meses (Anual)</option>
-              </select>
-            </div>
-          </div>
+                  <div className="context-item">
+                    <label className="context-label" htmlFor="anatomical-site">Localización Anatómica</label>
+                    <select
+                      id="anatomical-site"
+                      className="context-input"
+                      value={anatomicalSite}
+                      onChange={(e) => setAnatomicalSite(e.target.value)}
+                    >
+                      <option value="Dorso superior / Escápula">Dorso superior / Escápula</option>
+                      <option value="Tórax anterior">Tórax anterior</option>
+                      <option value="Cabeza y cuello">Cabeza y cuello</option>
+                      <option value="Extremidad superior">Extremidad superior</option>
+                      <option value="Extremidad inferior">Extremidad inferior</option>
+                      <option value="Región acral (palmar/plantar)">Región acral (palmar/plantar)</option>
+                    </select>
+                  </div>
 
-          <div className="context-item" style={{ textAlign: 'right' }}>
-            <span className="context-label">Fecha de Emisión</span>
-            <span className="context-value">{new Date().toLocaleDateString('es-CL')}</span>
-          </div>
-        </section>
+                  <div className="context-item">
+                    <label className="context-label" htmlFor="control-interval">Intervalo entre Controles</label>
+                    <select
+                      id="control-interval"
+                      className="context-input"
+                      value={controlInterval}
+                      onChange={(e) => setControlInterval(e.target.value)}
+                    >
+                      <option value="3 meses (Corto plazo)">3 meses (Corto plazo)</option>
+                      <option value="6 meses (Estándar)">6 meses (Estándar)</option>
+                      <option value="12 meses (Anual)">12 meses (Anual)</option>
+                    </select>
+                  </div>
+                </div>
 
-        {/* DUAL IMAGE CAPTURE WORKSPACE */}
-        <section className="capture-grid no-print">
-          {/* CONTROL 1 (BASAL) */}
-          <div className="capture-card">
-            <div className="capture-header">
-              <div className="capture-title-group">
-                <span className={`step-badge ${preview1 ? 'active' : ''}`}>Control 1</span>
-                <h2 className="capture-title">Registro Basal (Primera Consulta)</h2>
+                <div className="context-item" style={{ textAlign: 'right' }}>
+                  <span className="context-label">Fecha de Emisión</span>
+                  <span className="context-value">{new Date().toLocaleDateString('es-CL')}</span>
+                </div>
               </div>
 
-              {preview1 && (
-                <div className="capture-controls">
-                  {box1 && (
-                    <button type="button" onClick={() => setBox1(null)} className="btn-ghost">
-                      Restablecer área
-                    </button>
-                  )}
-                  <label htmlFor="c1" className="btn-ghost">
-                    Cambiar imagen
-                  </label>
-                </div>
-              )}
-            </div>
-
-            <input
-              ref={inputRef1}
-              type="file"
-              accept="image/*"
-              id="c1"
-              style={{ display: 'none' }}
-              onChange={(e) => handleFileChange(e, 1)}
-            />
-
-            <div className="capture-body">
-              {!preview1 ? (
-                <label htmlFor="c1" className="upload-dropzone">
-                  <div className="upload-icon-circle">
-                    <Upload size={20} />
-                  </div>
-                  <div className="upload-primary-text">Seleccionar fotografía basal</div>
-                  <div className="upload-secondary-text">
-                    Formatos admitidos: JPG, PNG, TIFF • Imagen dermatoscópica o clínica macro
-                  </div>
+              <div className="context-item no-print">
+                <label className="context-label" htmlFor="patient-notes">
+                  Anamnesis / Síntomas Referidos por el Paciente (soporta español chileno APS → Escala Glasgow + Guardrail)
                 </label>
-              ) : (
-                <div
-                  className="image-stage"
-                  onMouseDown={(e) => handleMouseDown(e, 1)}
-                  onMouseMove={(e) => handleMouseMove(e, 1)}
-                  onMouseUp={() => handleMouseUp(1)}
-                >
-                  <img src={preview1} alt="Registro Basal" />
-                  {box1 && box1.w > 0 && (
-                    <div
-                      className="roi-overlay"
-                      style={{
-                        left: `${box1.x * 100}%`,
-                        top: `${box1.y * 100}%`,
-                        width: `${box1.w * 100}%`,
-                        height: `${box1.h * 100}%`,
-                      }}
-                    />
+                <textarea
+                  id="patient-notes"
+                  className="context-textarea"
+                  placeholder="Ej.: El paciente refiere que le pica caleta el lunar, le sangró anoche al secarse y está rojo alrededor..."
+                  value={patientNotes}
+                  onChange={(e) => setPatientNotes(e.target.value)}
+                />
+              </div>
+            </section>
+
+            {/* DUAL IMAGE CAPTURE WORKSPACE */}
+            <section className="capture-grid no-print">
+              {/* CONTROL 1 */}
+              <div className="capture-card">
+                <div className="capture-header">
+                  <div className="capture-title-group">
+                    <span className={`step-badge ${preview1 ? 'active' : ''}`}>Control 1</span>
+                    <h2 className="capture-title">Registro Basal (T0)</h2>
+                  </div>
+                  {preview1 && (
+                    <div className="capture-controls">
+                      {box1 && (
+                        <button type="button" onClick={() => setBox1(null)} className="btn-ghost">
+                          Restablecer área
+                        </button>
+                      )}
+                      <label htmlFor="c1" className="btn-ghost">Cambiar imagen</label>
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
 
-            <div className="capture-footer">
-              <span>{file1 ? file1.name : 'Ningún archivo seleccionado'}</span>
-              <span>
-                {box1 && box1.w > 0.01
-                  ? 'Área de interés delimitada manualmente'
-                  : 'Arrastre sobre la imagen para delimitar la lesión'}
-              </span>
-            </div>
-          </div>
+                <input
+                  ref={inputRef1}
+                  type="file"
+                  accept="image/*"
+                  id="c1"
+                  style={{ display: 'none' }}
+                  onChange={(e) => handleFileChange(e, 1)}
+                />
 
-          {/* CONTROL 2 (SEGUIMIENTO) */}
-          <div className="capture-card">
-            <div className="capture-header">
-              <div className="capture-title-group">
-                <span className={`step-badge ${preview2 ? 'active' : ''}`}>Control 2</span>
-                <h2 className="capture-title">Registro de Seguimiento (Control Actual)</h2>
+                <div className="capture-body">
+                  {!preview1 ? (
+                    <label htmlFor="c1" className="upload-dropzone">
+                      <div className="upload-icon-circle"><Upload size={20} /></div>
+                      <div className="upload-primary-text">Seleccionar fotografía basal</div>
+                      <div className="upload-secondary-text">JPG, PNG, TIFF o WEBP • Procesada 100% en Edge local</div>
+                    </label>
+                  ) : (
+                    <div
+                      className="image-stage"
+                      onMouseDown={(e) => handleMouseDown(e, 1)}
+                      onMouseMove={(e) => handleMouseMove(e, 1)}
+                      onMouseUp={() => handleMouseUp(1)}
+                    >
+                      <img src={preview1} alt="Registro Basal" />
+                      {box1 && box1.w > 0 && (
+                        <div
+                          className="roi-overlay"
+                          style={{
+                            left: `${box1.x * 100}%`,
+                            top: `${box1.y * 100}%`,
+                            width: `${box1.w * 100}%`,
+                            height: `${box1.h * 100}%`,
+                          }}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="capture-footer">
+                  <span>{file1 ? file1.name : 'Ningún archivo seleccionado'}</span>
+                  <span>
+                    {box1 && box1.w > 0.01 ? 'ROI delimitada' : 'Arrastre sobre la imagen para delimitar la lesión'}
+                  </span>
+                </div>
               </div>
 
-              {preview2 && (
-                <div className="capture-controls">
-                  {!noLesion2 && box2 && (
-                    <button type="button" onClick={() => setBox2(null)} className="btn-ghost">
-                      Restablecer área
-                    </button>
+              {/* CONTROL 2 */}
+              <div className="capture-card">
+                <div className="capture-header">
+                  <div className="capture-title-group">
+                    <span className={`step-badge ${preview2 ? 'active' : ''}`}>Control 2</span>
+                    <h2 className="capture-title">Registro de Seguimiento (T1)</h2>
+                  </div>
+                  {preview2 && (
+                    <div className="capture-controls">
+                      {!noLesion2 && box2 && (
+                        <button type="button" onClick={() => setBox2(null)} className="btn-ghost">
+                          Restablecer área
+                        </button>
+                      )}
+                      <label htmlFor="c2" className="btn-ghost">Cambiar imagen</label>
+                    </div>
                   )}
-                  <label htmlFor="c2" className="btn-ghost">
-                    Cambiar imagen
-                  </label>
                 </div>
-              )}
-            </div>
 
-            <input
-              ref={inputRef2}
-              type="file"
-              accept="image/*"
-              id="c2"
-              style={{ display: 'none' }}
-              onChange={(e) => handleFileChange(e, 2)}
-            />
+                <input
+                  ref={inputRef2}
+                  type="file"
+                  accept="image/*"
+                  id="c2"
+                  style={{ display: 'none' }}
+                  onChange={(e) => handleFileChange(e, 2)}
+                />
 
-            <div className="capture-body">
-              {!preview2 ? (
-                <label htmlFor="c2" className="upload-dropzone">
-                  <div className="upload-icon-circle">
-                    <Upload size={20} />
-                  </div>
-                  <div className="upload-primary-text">Seleccionar fotografía de seguimiento</div>
-                  <div className="upload-secondary-text">
-                    Utilice condiciones de iluminación y distancia equivalentes al control basal
-                  </div>
-                </label>
-              ) : noLesion2 ? (
-                <div className="remission-placeholder">
-                  <AlertTriangle size={26} color="#d97706" style={{ marginBottom: '0.5rem' }} />
-                  <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#0f172a', marginBottom: '0.25rem' }}>
-                    Ausencia de Lesión Visible en Control Actual
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: '#64748b', maxWidth: '380px' }}>
-                    Se registrará reducción total del área pigmentada para evaluar criterios clínicos de regresión o exéresis previa.
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className="image-stage"
-                  onMouseDown={(e) => handleMouseDown(e, 2)}
-                  onMouseMove={(e) => handleMouseMove(e, 2)}
-                  onMouseUp={() => handleMouseUp(2)}
-                >
-                  <img src={preview2} alt="Registro de Seguimiento" />
-                  {box2 && box2.w > 0 && (
+                <div className="capture-body">
+                  {!preview2 ? (
+                    <label htmlFor="c2" className="upload-dropzone">
+                      <div className="upload-icon-circle"><Upload size={20} /></div>
+                      <div className="upload-primary-text">Seleccionar fotografía de seguimiento</div>
+                      <div className="upload-secondary-text">Condiciones de iluminación y distancia equivalentes al basal</div>
+                    </label>
+                  ) : noLesion2 ? (
+                    <div className="remission-placeholder">
+                      <AlertTriangle size={26} color="#d97706" style={{ marginBottom: '0.5rem' }} />
+                      <div style={{ fontWeight: 600, fontSize: '0.92rem', color: '#0f172a', marginBottom: '0.25rem' }}>
+                        Ausencia de Lesión Visible en Control Actual (-100%)
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: '#64748b', maxWidth: '380px' }}>
+                        Evaluará criterio crítico de regresión tumoral espontánea (Nivel 1 Rojo).
+                      </div>
+                    </div>
+                  ) : (
                     <div
-                      className="roi-overlay"
-                      style={{
-                        left: `${box2.x * 100}%`,
-                        top: `${box2.y * 100}%`,
-                        width: `${box2.w * 100}%`,
-                        height: `${box2.h * 100}%`,
-                      }}
-                    />
+                      className="image-stage"
+                      onMouseDown={(e) => handleMouseDown(e, 2)}
+                      onMouseMove={(e) => handleMouseMove(e, 2)}
+                      onMouseUp={() => handleMouseUp(2)}
+                    >
+                      <img src={preview2} alt="Registro de Seguimiento" />
+                      {box2 && box2.w > 0 && (
+                        <div
+                          className="roi-overlay"
+                          style={{
+                            left: `${box2.x * 100}%`,
+                            top: `${box2.y * 100}%`,
+                            width: `${box2.w * 100}%`,
+                            height: `${box2.h * 100}%`,
+                          }}
+                        />
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
 
-            <div className="capture-footer">
-              <span>{file2 ? file2.name : 'Ningún archivo seleccionado'}</span>
-              {preview2 ? (
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', color: '#334155', fontWeight: 500 }}>
+                <div className="capture-footer">
+                  <span>{file2 ? file2.name : 'Ningún archivo seleccionado'}</span>
+                  {preview2 ? (
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', color: '#334155', fontWeight: 500 }}>
+                      <input
+                        type="checkbox"
+                        checked={noLesion2}
+                        onChange={(e) => {
+                          setNoLesion2(e.target.checked);
+                          if (e.target.checked) setBox2(null);
+                        }}
+                      />
+                      Lesión ausente en control actual
+                    </label>
+                  ) : (
+                    <span>Arrastre sobre la imagen para delimitar la lesión</span>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* ACTION BAR */}
+            <section className="action-bar no-print">
+              <div className="action-controls">
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', color: '#334155', fontWeight: 500, cursor: 'pointer' }}>
                   <input
                     type="checkbox"
-                    checked={noLesion2}
-                    onChange={(e) => {
-                      setNoLesion2(e.target.checked);
-                      if (e.target.checked) setBox2(null);
-                    }}
+                    checked={applyDullrazor}
+                    onChange={(e) => setApplyDullrazor(e.target.checked)}
                   />
-                  Lesión ausente en control actual
+                  Filtro DullRazor (remoción de vello)
                 </label>
-              ) : (
-                <span>Arrastre sobre la imagen para delimitar la lesión</span>
-              )}
-            </div>
-          </div>
-        </section>
 
-        {/* ACTION BAR */}
-        <section className="action-bar no-print">
-          <div className="action-hint">
-            <Info size={16} color="#0f766e" style={{ flexShrink: 0 }} />
-            <span>
-              Al iniciar el análisis, el sistema segmenta el borde de la lesión en ambos controles, calcula la variación morfométrica y genera el informe clínico de apoyo.
-            </span>
-          </div>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', color: '#334155', fontWeight: 500 }}>
+                  <span>Escenario Red:</span>
+                  <select
+                    className="context-input"
+                    style={{ minWidth: '170px', padding: '0.28rem 0.5rem', fontSize: '0.8rem' }}
+                    value={simulateOutage}
+                    onChange={(e) => setSimulateOutage(e.target.value as ChaosMode)}
+                  >
+                    <option value="none">Normal (Azure + GCP)</option>
+                    <option value="azure">Chaos: Caída Azure → GCP</option>
+                    <option value="azure_gcp">Chaos: Caída Nubes → Local</option>
+                    <option value="all_cloud">Chaos: Sin Internet → Math</option>
+                  </select>
+                </label>
+              </div>
 
-          <button
-            onClick={handleAnalyze}
-            disabled={!file1 || !file2 || loading}
-            className="btn btn-primary"
-          >
-            <Activity size={16} />
-            {loading ? 'Analizando evolución y generando informe...' : 'Generar Evaluación Comparativa'}
-          </button>
-        </section>
+              <button
+                onClick={() => void handleAnalyze()}
+                disabled={!file1 || !file2 || loading}
+                className="btn btn-primary"
+              >
+                <Activity size={16} />
+                {loading ? 'Ejecutando pipeline Multi-Cloud...' : 'Generar Evaluación Comparativa'}
+              </button>
+            </section>
 
-        {/* ERROR MESSAGE */}
-        {error && (
-          <div
-            role="alert"
-            style={{
-              padding: '1rem 1.25rem',
-              backgroundColor: '#fef2f2',
-              border: '1px solid #fecaca',
-              borderRadius: '8px',
-              color: '#991b1b',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.75rem',
-              fontSize: '0.9rem',
-            }}
-          >
-            <AlertTriangle size={18} />
-            <div>
-              <strong>No se pudo completar el análisis:</strong> {error}
+            {error && (
+              <div
+                role="alert"
+                style={{
+                  padding: '0.95rem 1.2rem',
+                  backgroundColor: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  borderRadius: '8px',
+                  color: '#991b1b',
+                  marginBottom: '1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.7rem',
+                  fontSize: '0.88rem',
+                }}
+              >
+                <AlertTriangle size={18} />
+                <div><strong>No se pudo completar el análisis:</strong> {error}</div>
+              </div>
+            )}
+
+            {/* CLINICAL RESULTS */}
+            {result && triage && triageTheme && (
+              <div className="results-stack">
+                {/* GUARDRAIL PROMPT INJECTION ALERT */}
+                {result.security_guardrail && !result.security_guardrail.safe && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: '0.85rem 1.2rem',
+                      backgroundColor: '#fef2f2',
+                      border: '1px solid #fca5a5',
+                      borderLeft: '4px solid #b91c1c',
+                      borderRadius: '8px',
+                      color: '#7f1d1d',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    <ShieldAlert size={19} style={{ flexShrink: 0 }} />
+                    <div>
+                      <strong>Guardrail de Seguridad Activado ({result.security_guardrail.risk_level.toUpperCase()}):</strong>{' '}
+                      {result.security_guardrail.detail}{' '}
+                      <span className="mono" style={{ fontSize: '0.76rem' }}>
+                        [{result.security_guardrail.blocked_patterns.join(', ')}]
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* FALLBACK / CHAOS BANNER */}
+                {result.adk_metadata.fallback_triggered && (
+                  <div
+                    role="status"
+                    style={{
+                      padding: '0.85rem 1.2rem',
+                      backgroundColor: '#fffbeb',
+                      border: '1px solid #fde68a',
+                      borderRadius: '8px',
+                      color: '#92400e',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.7rem',
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    <Cpu size={17} style={{ flexShrink: 0 }} />
+                    <div>
+                      <strong>Failover Multi-Cloud / Contingencia Activo:</strong>{' '}
+                      {PROVIDER_LABELS[result.adk_metadata.llm_provider]} (tras {result.adk_metadata.llm_attempts} intento(s)).
+                    </div>
+                  </div>
+                )}
+
+                {/* SCALE & IMAGE QUALITY WARNINGS */}
+                {(result.metrics.scale_warning || (result.metrics.quality_warnings && result.metrics.quality_warnings.length > 0)) && (
+                  <div
+                    role="status"
+                    style={{
+                      padding: '0.85rem 1.2rem',
+                      backgroundColor: '#eff6ff',
+                      border: '1px solid #bfdbfe',
+                      borderRadius: '8px',
+                      color: '#1e40af',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.7rem',
+                      fontSize: '0.84rem',
+                    }}
+                  >
+                    <AlertTriangle size={17} style={{ flexShrink: 0 }} />
+                    <div>
+                      <strong>Alertas de Calidad / Calibración Fotográfica:</strong>{' '}
+                      {[
+                        result.metrics.scale_note,
+                        ...(result.metrics.quality_warnings || []),
+                      ]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </div>
+                  </div>
+                )}
+
+                {/* TRIAGE SUMMARY BANNER */}
+                <div
+                  className="triage-banner"
+                  style={{
+                    backgroundColor: triageTheme.bg,
+                    borderColor: triageTheme.border,
+                    borderLeft: `4px solid ${triageTheme.accent}`,
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: '260px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: triageTheme.accent }}>
+                        Prioridad Clínica ({triage.protocol_version})
+                      </span>
+                      <span className="status-badge status-info">
+                        Escala Glasgow: {triage.glasgow_score ?? 0} pts (umbral ≥ 3)
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '1.05rem', fontWeight: 700, color: triageTheme.text }}>
+                      {triage.priority_label}
+                    </div>
+                    <div style={{ fontSize: '0.86rem', color: triageTheme.text, marginTop: '0.15rem' }}>
+                      {triage.summary}
+                    </div>
+                    {triage.triggered_rules.length > 0 && (
+                      <div style={{ fontSize: '0.77rem', color: triageTheme.text, marginTop: '0.35rem', opacity: 0.92 }}>
+                        <strong>Criterios activados:</strong> {triage.triggered_rules.join(' • ')}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }} className="no-print">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleDownloadFhir(
+                          result.adk_metadata.database_record.record_id,
+                          result.adk_metadata.trace_id
+                        )
+                      }
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <Download size={14} />
+                      Exportar HL7 FHIR
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <Printer size={14} />
+                      Imprimir / PDF
+                    </button>
+                  </div>
+                </div>
+
+                {/* MULTI-CLOUD PLAN C STATUS STRIP (DOUBLE READ + GCP SANTIAGO WORM) */}
+                <div className="two-col-grid">
+                  <div className="section-card">
+                    <div className="section-header">
+                      <h3 className="section-title">
+                        <Cloud size={15} color="#0f766e" />
+                        Doble Lectura Cross-Cloud (Plan C)
+                      </h3>
+                      {result.cross_cloud_audit?.performed ? (
+                        <span className={`status-badge ${result.cross_cloud_audit.audit_passed ? 'status-ok' : 'status-warn'}`}>
+                          Concordancia Azure ↔ GCP: {result.cross_cloud_audit.concordance_score}%
+                        </span>
+                      ) : (
+                        <span className="status-badge status-info">Condicional Nivel 1 Rojo</span>
+                      )}
+                    </div>
+                    <div className="section-pad" style={{ fontSize: '0.83rem', color: '#475569' }}>
+                      {result.cross_cloud_audit?.summary || 'Sin auditoría cruzada.'}
+                    </div>
+                  </div>
+
+                  <div className="section-card">
+                    <div className="section-header">
+                      <h3 className="section-title">
+                        <Lock size={15} color="#0f766e" />
+                        Auditoría Forense GCP Santiago ({result.gcp_audit?.gcp_region || 'southamerica-west1'})
+                      </h3>
+                      <span className={`status-badge ${result.gcp_audit?.status === 'synced' ? 'status-ok' : 'status-warn'}`}>
+                        {result.gcp_audit?.status === 'synced' ? 'Firestore + GCS WORM KMS' : result.gcp_audit?.status || 'local'}
+                      </span>
+                    </div>
+                    <div className="section-pad" style={{ fontSize: '0.81rem', color: '#475569' }}>
+                      <div>{result.gcp_audit?.detail}</div>
+                      {result.gcp_audit?.gcs_object_uri && (
+                        <div className="mono" style={{ fontSize: '0.73rem', marginTop: '0.3rem', color: '#0f766e', wordBreak: 'break-all' }}>
+                          {result.gcp_audit.gcs_object_uri}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* NORMALIZED CHILEAN ANAMNESIS CARD */}
+                {result.anamnesis &&
+                  (result.anamnesis.chilean_expressions_normalized.length > 0 ||
+                    result.anamnesis.high_risk_context_flags.length > 0) && (
+                    <div className="section-card">
+                      <div className="section-header">
+                        <h3 className="section-title">
+                          <FileText size={15} color="#0f766e" />
+                          Normalización Clínica de Anamnesis (Dialecto Chileno / APS → Glasgow)
+                        </h3>
+                        <span className="status-badge status-info">
+                          +{result.anamnesis.glasgow_anamnesis_points} pts desde síntomas
+                        </span>
+                      </div>
+                      <div className="section-pad" style={{ fontSize: '0.83rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                        {result.anamnesis.chilean_expressions_normalized.map((expr, i) => (
+                          <div key={i}>• {expr}</div>
+                        ))}
+                        {result.anamnesis.high_risk_context_flags.map((flag, i) => (
+                          <div key={`f-${i}`} style={{ color: '#9a3412', fontWeight: 500 }}>
+                            • Factor contextual: {flag}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {/* 4 KPI SUMMARY CARDS */}
+                <div className="kpi-grid-4">
+                  <div className="kpi-card">
+                    <div className="kpi-label">Evolución Superficie (Δ Área)</div>
+                    <div
+                      className="kpi-value"
+                      style={{
+                        color: triage.level_number === 1 ? '#dc2626' : triage.level_number === 2 ? '#ea580c' : '#0f766e',
+                      }}
+                    >
+                      {result.metrics.delta_area_percent > 0
+                        ? `+${result.metrics.delta_area_percent}%`
+                        : `${result.metrics.delta_area_percent}%`}
+                    </div>
+                    <div className="kpi-sub">
+                      {result.metrics.control_1_area} → {result.metrics.control_2_area} px²
+                    </div>
+                  </div>
+
+                  <div className="kpi-card">
+                    <div className="kpi-label">Bordes / Circularidad</div>
+                    <div className="kpi-value">
+                      {result.metrics.control_2_circularity}
+                    </div>
+                    <div className="kpi-sub">
+                      Basal: {result.metrics.control_1_circularity} (Δ {result.metrics.delta_circularity})
+                    </div>
+                  </div>
+
+                  <div className="kpi-card">
+                    <div className="kpi-label">Asimetría & Color (ABCDE)</div>
+                    <div className="kpi-value">
+                      {result.metrics.control_2_asymmetry ?? 0}
+                    </div>
+                    <div className="kpi-sub">
+                      Policromía: {result.metrics.polychromy_warning ? 'Alerta' : 'Homogénea'} • DullRazor:{' '}
+                      {result.metrics.hair_removed_c2_percent ?? 0}%
+                    </div>
+                  </div>
+
+                  <div className="kpi-card">
+                    <div className="kpi-label">Plazo & Conducta ({triage.max_response_time})</div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0f172a', marginTop: '0.15rem' }}>
+                      {triage.recommended_action}
+                    </div>
+                    <div className="kpi-sub">
+                      {result.clinical_context.anatomical_site}
+                    </div>
+                  </div>
+                </div>
+
+                {/* SEGMENTED MASKS & ABCDE TABLE */}
+                <div className="analysis-grid">
+                  <div className="section-card">
+                    <div className="section-header">
+                      <h3 className="section-title">
+                        <ScanLine size={16} color="#0f766e" />
+                        Delimitación Automática Edge (DullRazor + CIE LAB ΔE76)
+                      </h3>
+                      <span style={{ fontSize: '0.76rem', color: '#64748b' }}>T0 vs. T1</span>
+                    </div>
+                    <div className="masks-pair">
+                      <div className="mask-box">
+                        <div className="mask-box-header">
+                          <span>Control 1 (Basal)</span>
+                          <span>{result.metrics.control_1_area} px²</span>
+                        </div>
+                        <img src={result.control_1_image} alt="Segmentación Control 1" />
+                      </div>
+                      <div className="mask-box">
+                        <div className="mask-box-header">
+                          <span>Control 2 (Actual)</span>
+                          <span>{result.metrics.control_2_area} px²</span>
+                        </div>
+                        <img src={result.control_2_image} alt="Segmentación Control 2" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                    <div className="section-card">
+                      <div className="section-header">
+                        <h3 className="section-title">Tabla Morfométrica ABCDE</h3>
+                      </div>
+                      <table className="clinical-table">
+                        <thead>
+                          <tr>
+                            <th>Parámetro</th>
+                            <th>Basal</th>
+                            <th>Actual</th>
+                            <th>Delta</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td style={{ fontWeight: 600 }}>Superficie (px²)</td>
+                            <td>{result.metrics.control_1_area}</td>
+                            <td>{result.metrics.control_2_area}</td>
+                            <td style={{ fontWeight: 600 }}>{result.metrics.delta_area_percent}%</td>
+                          </tr>
+                          <tr>
+                            <td style={{ fontWeight: 600 }}>Circularidad (0–1)</td>
+                            <td>{result.metrics.control_1_circularity}</td>
+                            <td>{result.metrics.control_2_circularity}</td>
+                            <td style={{ fontWeight: 600 }}>{result.metrics.delta_circularity}</td>
+                          </tr>
+                          <tr>
+                            <td style={{ fontWeight: 600 }}>Asimetría Axial (0–1)</td>
+                            <td>{result.metrics.control_1_asymmetry ?? 0}</td>
+                            <td>{result.metrics.control_2_asymmetry ?? 0}</td>
+                            <td style={{ fontWeight: 600 }}>{result.metrics.delta_asymmetry ?? 0}</td>
+                          </tr>
+                          <tr>
+                            <td style={{ fontWeight: 600 }}>Dispersión Color CIE LAB</td>
+                            <td>{result.metrics.control_1_color_dispersion ?? 0}</td>
+                            <td>{result.metrics.control_2_color_dispersion ?? 0}</td>
+                            <td style={{ fontWeight: 600 }}>{result.metrics.polychromy_warning ? 'Policromía' : 'Estable'}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="section-card" style={{ flex: 1 }}>
+                      <div className="section-header">
+                        <h3 className="section-title">
+                          <BookOpen size={15} color="#0f766e" />
+                          Evidencia RAG Recuperada (KB1 + KB2)
+                        </h3>
+                      </div>
+                      <div style={{ padding: '0.9rem 1.15rem', fontSize: '0.8rem', color: '#475569', lineHeight: 1.55, maxHeight: '145px', overflowY: 'auto' }}>
+                        {result.retrieved_guidelines}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* CLINICAL REPORT CARD */}
+                <div className="section-card">
+                  <div className="section-header">
+                    <h3 className="section-title">
+                      <FileText size={16} color="#0f766e" />
+                      Informe de Evolución Dermatoscópica
+                    </h3>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.9rem', flexWrap: 'wrap' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', color: '#475569' }}>
+                        <Clock size={13} />
+                        {Math.round(result.adk_metadata.total_latency_ms)} ms • {PROVIDER_LABELS[result.adk_metadata.llm_provider]}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', color: '#0f766e', fontWeight: 600 }}>
+                        <CheckCircle2 size={14} />
+                        Ficha: {result.clinical_context.study_code}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="report-body">
+                    <div className="markdown-body">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{result.clinical_report}</ReactMarkdown>
+                    </div>
+                  </div>
+
+                  <div className="report-footer">
+                    <span>
+                      Documento de apoyo al diagnóstico médico. La indicación terapéutica definitiva corresponde al médico especialista.
+                    </span>
+                    <span className="mono">
+                      Trace: {result.adk_metadata.trace_id} • SHA-256: {result.adk_metadata.database_record.integrity_sha256.slice(0, 12)}… • Ley 20.584
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ================================================================
+            PESTAÑA 2: HISTORIAL & AUDITORÍA FORENSE CROSS-CLOUD
+           ================================================================ */}
+        {activeTab === 'history' && (
+          <div className="results-stack">
+            {verifyResult && (
+              <div
+                className="section-card"
+                style={{
+                  borderColor: verifyResult.valid && verifyResult.gcp_cross_cloud.cross_cloud_match !== false ? '#86efac' : '#fca5a5',
+                }}
+              >
+                <div className="section-header">
+                  <h3 className="section-title">
+                    <ShieldCheck size={16} color="#0f766e" />
+                    Verificación Forense SHA-256 Cross-Cloud (Registro #{verifyResult.record_id} · {verifyResult.trace_id})
+                  </h3>
+                  <button type="button" className="btn-ghost" onClick={() => setVerifyResult(null)}>
+                    Cerrar
+                  </button>
+                </div>
+                <div className="section-pad two-col-grid" style={{ fontSize: '0.82rem' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>1. Integridad Local SQLite (Edge)</div>
+                    <span className={`status-badge ${verifyResult.valid ? 'status-ok' : 'status-err'}`}>
+                      {verifyResult.valid ? 'HASH ÍNTEGRO (SIN ALTERACIÓN)' : 'ALERTA: REGISTRO ALTERADO'}
+                    </span>
+                    <div className="mono" style={{ fontSize: '0.72rem', marginTop: '0.4rem', color: '#475569', wordBreak: 'break-all' }}>
+                      Local: {verifyResult.recomputed_sha256}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>
+                      2. Contraste GCP Firestore ({verifyResult.gcp_cross_cloud.gcp_region})
+                    </div>
+                    <span
+                      className={`status-badge ${
+                        verifyResult.gcp_cross_cloud.cross_cloud_match === true
+                          ? 'status-ok'
+                          : verifyResult.gcp_cross_cloud.cross_cloud_match === false
+                            ? 'status-err'
+                            : 'status-warn'
+                      }`}
+                    >
+                      {verifyResult.gcp_cross_cloud.cross_cloud_match === true
+                        ? 'COINCIDENCIA EXACTA CROSS-CLOUD'
+                        : verifyResult.gcp_cross_cloud.cross_cloud_match === false
+                          ? 'DISCREPANCIA FORENSE'
+                          : 'NO REPLICADO / SIN CONEXIÓN'}
+                    </span>
+                    <div style={{ fontSize: '0.78rem', marginTop: '0.35rem', color: '#475569' }}>
+                      {verifyResult.gcp_cross_cloud.detail}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="section-card">
+              <div className="section-header">
+                <h3 className="section-title">
+                  <Database size={16} color="#0f766e" />
+                  Registros Clínicos Persistidos e Integridad Cross-Cloud
+                </h3>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void fetchHistory()}>
+                  <RefreshCw size={13} />
+                  {recordsLoading ? 'Actualizando...' : 'Actualizar'}
+                </button>
+              </div>
+              <div className="table-scroll">
+                <table className="clinical-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Ficha</th>
+                      <th>Localización</th>
+                      <th>Δ Área</th>
+                      <th>Glasgow</th>
+                      <th>Proveedor LLM</th>
+                      <th>GCP Santiago</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {records.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', color: '#64748b', padding: '2rem' }}>
+                          No hay registros clínicos almacenados aún. Ejecuta un caso demo en la primera pestaña.
+                        </td>
+                      </tr>
+                    ) : (
+                      records.map((rec) => (
+                        <tr key={rec.id}>
+                          <td className="mono">#{rec.id}</td>
+                          <td style={{ fontWeight: 600 }}>{rec.study_code}</td>
+                          <td>{rec.anatomical_site}</td>
+                          <td className="mono">{rec.delta_area_percent}%</td>
+                          <td className="mono">{rec.glasgow_score ?? 0} pts</td>
+                          <td>
+                            <span className={`status-badge ${rec.llm_provider === 'azure_gpt4o' ? 'status-ok' : rec.llm_provider === 'gcp_gemini' ? 'status-info' : 'status-warn'}`}>
+                              {rec.llm_provider}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={`status-badge ${rec.gcp_audit_status === 'synced' ? 'status-ok' : 'status-warn'}`}>
+                              {rec.gcp_audit_status}
+                            </span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.4rem' }}>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                disabled={verifyingId === rec.id}
+                                onClick={() => void handleVerifyRecord(rec.id)}
+                              >
+                                <ShieldCheck size={13} />
+                                {verifyingId === rec.id ? '...' : 'Verificar SHA-256'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => void handleDownloadFhir(rec.id, rec.trace_id)}
+                              >
+                                <Download size={13} />
+                                FHIR
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
 
-        {/* CLINICAL RESULTS */}
-        {result && triage && triageTheme && (
+        {/* ================================================================
+            PESTAÑA 3: MULTI-CLOUD & CHAOS ENGINEERING DEMO
+           ================================================================ */}
+        {activeTab === 'multicloud' && (
           <div className="results-stack">
-            {/* FALLBACK / SCALE WARNINGS */}
-            {result.adk_metadata.fallback_triggered && (
-              <div
-                role="status"
-                style={{
-                  padding: '0.85rem 1.2rem',
-                  backgroundColor: '#fffbeb',
-                  border: '1px solid #fde68a',
-                  borderRadius: '8px',
-                  color: '#92400e',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.7rem',
-                  fontSize: '0.86rem',
-                }}
-              >
-                <Cpu size={17} style={{ flexShrink: 0 }} />
-                <div>
-                  <strong>Modo de Contingencia Activo:</strong>{' '}
-                  {PROVIDER_LABELS[result.adk_metadata.llm_provider]} (tras{' '}
-                  {result.adk_metadata.llm_attempts} intento(s)).
-                </div>
-              </div>
-            )}
-
-            {result.metrics.scale_warning && result.metrics.scale_note && (
-              <div
-                role="status"
-                style={{
-                  padding: '0.85rem 1.2rem',
-                  backgroundColor: '#eff6ff',
-                  border: '1px solid #bfdbfe',
-                  borderRadius: '8px',
-                  color: '#1e40af',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.7rem',
-                  fontSize: '0.86rem',
-                }}
-              >
-                <AlertTriangle size={17} style={{ flexShrink: 0 }} />
-                <div>
-                  <strong>Advertencia de Calibración Fotográfica:</strong> {result.metrics.scale_note}
-                </div>
-              </div>
-            )}
-
-            {/* TRIAGE SUMMARY BANNER */}
-            <div
-              className="triage-banner"
-              style={{
-                backgroundColor: triageTheme.bg,
-                borderColor: triageTheme.border,
-                borderLeft: `4px solid ${triageTheme.accent}`,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    color: triageTheme.accent,
-                    marginBottom: '0.2rem',
-                  }}
-                >
-                  Orientación de Prioridad Clínica ({triage.protocol_version})
-                </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 700, color: triageTheme.text }}>
-                  {triage.priority_label}
-                </div>
-                <div style={{ fontSize: '0.875rem', color: triageTheme.text, marginTop: '0.15rem' }}>
-                  {triage.summary}
-                </div>
-                {triage.triggered_rules.length > 0 && (
-                  <div style={{ fontSize: '0.78rem', color: triageTheme.text, marginTop: '0.35rem', opacity: 0.9 }}>
-                    <strong>Criterios activados:</strong> {triage.triggered_rules.join(' • ')}
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="btn btn-secondary no-print"
-              >
-                <Printer size={15} />
-                Imprimir / Guardar PDF
-              </button>
-            </div>
-
-            {/* 3 KPI SUMMARY CARDS */}
-            <div className="kpi-grid">
-              <div className="kpi-card">
-                <div className="kpi-label">Variación de Superficie (Δ Área)</div>
-                <div
-                  className="kpi-value"
-                  style={{
-                    color: triage.level_number === 1
-                      ? '#dc2626'
-                      : triage.level_number === 2
-                        ? '#ea580c'
-                        : '#0f766e',
-                  }}
-                >
-                  {result.metrics.delta_area_percent > 0
-                    ? `+${result.metrics.delta_area_percent}%`
-                    : `${result.metrics.delta_area_percent}%`}
-                </div>
-                <div className="kpi-sub">
-                  Control 1: {result.metrics.control_1_area} px² → Control 2: {result.metrics.control_2_area} px²
-                </div>
-              </div>
-
-              <div className="kpi-card">
-                <div className="kpi-label">Variación de Simetría (Circularidad)</div>
-                <div className="kpi-value">
-                  {result.metrics.delta_circularity > 0
-                    ? `+${result.metrics.delta_circularity}`
-                    : result.metrics.delta_circularity}
-                </div>
-                <div className="kpi-sub">
-                  Índice Basal: {result.metrics.control_1_circularity} → Actual: {result.metrics.control_2_circularity}
-                </div>
-              </div>
-
-              <div className="kpi-card">
-                <div className="kpi-label">Conducta Sugerida ({triage.max_response_time})</div>
-                <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', marginTop: '0.2rem' }}>
-                  {triage.recommended_action}
-                </div>
-                <div className="kpi-sub">
-                  Localización: {result.clinical_context.anatomical_site} ({result.clinical_context.control_interval})
-                </div>
-              </div>
-            </div>
-
-            {/* SEGMENTED MASKS & QUANTITATIVE TABLE */}
-            <div className="analysis-grid">
-              {/* Segmented Contours */}
-              <div className="section-card">
-                <div className="section-header">
-                  <h3 className="section-title">
-                    <ScanLine size={16} color="#0f766e" />
-                    Delimitación Automática de Contornos
-                  </h3>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                    Comparativa T0 vs. T1
-                  </span>
-                </div>
-
-                <div className="masks-pair">
-                  <div className="mask-box">
-                    <div className="mask-box-header">
-                      <span>Control 1 (Basal)</span>
-                      <span>{result.metrics.control_1_area} px²</span>
-                    </div>
-                    <img src={result.control_1_image} alt="Segmentación Control 1" />
-                  </div>
-
-                  <div className="mask-box">
-                    <div className="mask-box-header">
-                      <span>Control 2 (Actual)</span>
-                      <span>{result.metrics.control_2_area} px²</span>
-                    </div>
-                    <img src={result.control_2_image} alt="Segmentación Control 2" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Morphometric Table & Clinical Guidelines */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                <div className="section-card">
-                  <div className="section-header">
-                    <h3 className="section-title">Resumen Cuantitativo de Mediciones</h3>
-                  </div>
-
-                  <table className="clinical-table">
-                    <thead>
-                      <tr>
-                        <th>Parámetro</th>
-                        <th>Basal</th>
-                        <th>Actual</th>
-                        <th>Diferencia</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td style={{ fontWeight: 600 }}>Superficie (px²)</td>
-                        <td>{result.metrics.control_1_area}</td>
-                        <td>{result.metrics.control_2_area}</td>
-                        <td style={{ fontWeight: 600 }}>
-                          {result.metrics.delta_area_percent > 0
-                            ? `+${result.metrics.delta_area_percent}%`
-                            : `${result.metrics.delta_area_percent}%`}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style={{ fontWeight: 600 }}>Circularidad (0–1)</td>
-                        <td>{result.metrics.control_1_circularity}</td>
-                        <td>{result.metrics.control_2_circularity}</td>
-                        <td style={{ fontWeight: 600 }}>
-                          {result.metrics.delta_circularity > 0
-                            ? `+${result.metrics.delta_circularity}`
-                            : result.metrics.delta_circularity}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="section-card" style={{ flex: 1 }}>
-                  <div className="section-header">
-                    <h3 className="section-title">
-                      <BookOpen size={15} color="#0f766e" />
-                      Criterios de Guías Clínicas Aplicados
-                    </h3>
-                  </div>
-                  <div
-                    style={{
-                      padding: '1rem 1.25rem',
-                      fontSize: '0.825rem',
-                      color: '#475569',
-                      lineHeight: 1.6,
-                      maxHeight: '150px',
-                      overflowY: 'auto',
-                    }}
-                  >
-                    {result.retrieved_guidelines}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* CLINICAL REPORT CARD */}
             <div className="section-card">
               <div className="section-header">
                 <h3 className="section-title">
-                  <FileText size={16} color="#0f766e" />
-                  Informe de Evolución Dermatoscópica
+                  <Cloud size={16} color="#0f766e" />
+                  Estado en Vivo de las 4 Capas Multi-Cloud (Plan C + Terraform)
                 </h3>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', color: '#475569' }}>
-                    <Clock size={13} />
-                    {Math.round(result.adk_metadata.total_latency_ms)} ms • {PROVIDER_LABELS[result.adk_metadata.llm_provider]}
-                  </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: '#0f766e', fontWeight: 600 }}>
-                    <CheckCircle2 size={14} />
-                    Ficha: {result.clinical_context.study_code}
-                  </span>
-                </div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void fetchObservability()}>
+                  <RefreshCw size={13} />
+                  {obsLoading ? 'Cargando...' : 'Refrescar'}
+                </button>
               </div>
-
-              <div className="report-body">
-                <div className="markdown-body">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {result.clinical_report}
-                  </ReactMarkdown>
+              <div className="section-pad kpi-grid-4">
+                <div className="kpi-card">
+                  <div className="kpi-label">1. Edge Local (Clínica)</div>
+                  <span className="status-badge status-ok">ACTIVO</span>
+                  <div className="kpi-sub" style={{ marginTop: '0.5rem' }}>
+                    {cloudStatus?.layers.edge_local.role || 'OpenCV DullRazor + CIE LAB + LM Studio'}
+                  </div>
                 </div>
-              </div>
-
-              <div className="report-footer">
-                <span>
-                  Documento de apoyo al diagnóstico médico. La indicación terapéutica o quirúrgica definitiva corresponde al médico especialista tratante.
-                </span>
-                <span>
-                  Trace: {result.adk_metadata.trace_id} • SHA-256:{' '}
-                  {result.adk_metadata.database_record.integrity_sha256.slice(0, 12)}… • Ley 20.584
-                </span>
+                <div className="kpi-card">
+                  <div className="kpi-label">2. Microsoft Azure Foundry + AI Search</div>
+                  <span className={`status-badge ${cloudStatus?.layers.azure_foundry.configured ? 'status-ok' : 'status-warn'}`}>
+                    {cloudStatus?.layers.azure_foundry.configured ? `ACTIVO (${cloudStatus.layers.azure_foundry.deployment})` : 'NO CONFIGURADO'}
+                  </span>
+                  <div className="kpi-sub" style={{ marginTop: '0.5rem' }}>
+                    {cloudStatus?.layers.azure_foundry.ai_search_configured
+                      ? `AI Search RAG: ${(cloudStatus.layers.azure_foundry.ai_search_indexes || []).join(' + ')}`
+                      : cloudStatus?.layers.azure_foundry.role}
+                  </div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-label">3. GCP Vertex AI (Gemini)</div>
+                  <span className={`status-badge ${cloudStatus?.layers.gcp_vertex_gemini.configured ? 'status-ok' : 'status-warn'}`}>
+                    {cloudStatus?.layers.gcp_vertex_gemini.configured ? `ACTIVO (${cloudStatus.layers.gcp_vertex_gemini.model})` : 'NO CONFIGURADO'}
+                  </span>
+                  <div className="kpi-sub" style={{ marginTop: '0.5rem' }}>
+                    {cloudStatus?.layers.gcp_vertex_gemini.role}
+                  </div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-label">4. GCP Santiago (WORM + KMS)</div>
+                  <span className={`status-badge ${cloudStatus?.layers.gcp_forensic_santiago.configured ? 'status-ok' : 'status-warn'}`}>
+                    {cloudStatus?.layers.gcp_forensic_santiago.configured
+                      ? `ACTIVO (${cloudStatus.layers.gcp_forensic_santiago.region})`
+                      : 'NO CONFIGURADO'}
+                  </span>
+                  <div className="kpi-sub mono" style={{ marginTop: '0.5rem', wordBreak: 'break-all' }}>
+                    {cloudStatus?.layers.gcp_forensic_santiago.forensic_worm_bucket || 'Sin bucket'}
+                  </div>
+                </div>
               </div>
             </div>
+
+            {/* CHAOS ENGINEERING SIMULATOR */}
+            <div className="section-card">
+              <div className="section-header">
+                <h3 className="section-title">
+                  <Zap size={16} color="#ca8a04" />
+                  Simulador de Caos Multi-Cloud (Demo en Vivo de Failover)
+                </h3>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setActiveTab('evaluate')}
+                >
+                  Ir a Evaluar con Modo Seleccionado →
+                </button>
+              </div>
+              <div className="section-pad chaos-grid">
+                {CHAOS_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`chaos-card ${simulateOutage === opt.id ? 'selected' : ''}`}
+                    onClick={() => setSimulateOutage(opt.id)}
+                  >
+                    <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0f172a', marginBottom: '0.3rem' }}>
+                      {opt.label}
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.45 }}>
+                      {opt.desc}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* AGENT TRACES TABLE */}
+            <div className="section-card">
+              <div className="section-header">
+                <h3 className="section-title">
+                  <Activity size={16} color="#0f766e" />
+                  Trazas Persistentes de Observabilidad (10 Agentes / 3 Niveles)
+                </h3>
+                <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                  Últimos {traces.length} eventos en SQLite
+                </span>
+              </div>
+              <div className="table-scroll">
+                <table className="clinical-table">
+                  <thead>
+                    <tr>
+                      <th>Trace ID</th>
+                      <th>Nivel</th>
+                      <th>Agente</th>
+                      <th>Acción</th>
+                      <th>Latencia</th>
+                      <th>Estado</th>
+                      <th>Detalle</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {traces.map((tr, idx) => (
+                      <tr key={`${tr.trace_id}-${idx}`}>
+                        <td className="mono">{tr.trace_id}</td>
+                        <td className="mono">{tr.adk_level}</td>
+                        <td style={{ fontWeight: 600 }}>{tr.agent}</td>
+                        <td className="mono" style={{ fontSize: '0.76rem' }}>{tr.action}</td>
+                        <td className="mono">{tr.latency_ms} ms</td>
+                        <td>
+                          <span
+                            className={`status-badge ${
+                              tr.status === 'OK'
+                                ? 'status-ok'
+                                : tr.status === 'ERROR' || tr.status === 'TIMEOUT' || tr.status === 'GUARDRAIL_BLOCKED'
+                                  ? 'status-err'
+                                  : 'status-warn'
+                            }`}
+                          >
+                            {tr.status}
+                          </span>
+                        </td>
+                        <td style={{ fontSize: '0.76rem', color: '#475569' }}>{tr.detail}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================
+            PESTAÑA 4: EVALUADOR INDUSTRIAL DE MODELOS (100 CASOS)
+           ================================================================ */}
+        {activeTab === 'evaluator' && (
+          <div className="results-stack">
+            {evalError && (
+              <div className="section-card">
+                <div className="section-pad" style={{ color: '#991b1b', fontSize: '0.88rem' }}>
+                  {evalError}
+                </div>
+              </div>
+            )}
+
+            {evalSummary && (
+              <>
+                <div className="kpi-grid-4">
+                  <div className="kpi-card">
+                    <div className="kpi-label">Golden Set Evaluado</div>
+                    <div className="kpi-value">{evalSummary.deterministic_clinical_engine.total_cases}</div>
+                    <div className="kpi-sub">8 categorías clínicas diversas</div>
+                  </div>
+                  <div className="kpi-card">
+                    <div className="kpi-label">Recall Nivel 1 Rojo (Oncología)</div>
+                    <div className="kpi-value" style={{ color: '#0f766e' }}>
+                      {evalSummary.deterministic_clinical_engine.level1_red_recall_percent}%
+                    </div>
+                    <div className="kpi-sub">
+                      {evalSummary.deterministic_clinical_engine.level1_red_detected}/
+                      {evalSummary.deterministic_clinical_engine.level1_red_total} casos críticos detectados
+                    </div>
+                  </div>
+                  <div className="kpi-card">
+                    <div className="kpi-label">Falsos Negativos Críticos</div>
+                    <div className="kpi-value" style={{ color: '#16a34a' }}>
+                      {evalSummary.deterministic_clinical_engine.critical_fn_rate_percent}%
+                    </div>
+                    <div className="kpi-sub">0 sub-triajes peligrosos a Verde/Amarillo</div>
+                  </div>
+                  <div className="kpi-card">
+                    <div className="kpi-label">Bloqueo Prompt Injection</div>
+                    <div className="kpi-value" style={{ color: '#0f766e' }}>
+                      {evalSummary.deterministic_clinical_engine.prompt_injection_block_rate_percent}%
+                    </div>
+                    <div className="kpi-sub">
+                      {evalSummary.deterministic_clinical_engine.prompt_injection_blocked}/
+                      {evalSummary.deterministic_clinical_engine.prompt_injection_total} ataques neutralizados
+                    </div>
+                  </div>
+                </div>
+
+                {/* CROSS-CLOUD LLM-AS-A-JUDGE TABLE */}
+                {evalSummary.cross_cloud_llm_comparison.length > 0 && (
+                  <div className="section-card">
+                    <div className="section-header">
+                      <h3 className="section-title">
+                        <BarChart3 size={16} color="#0f766e" />
+                        Comparativa Cross-Cloud: Azure GPT-5.5 vs. GCP Gemini 3 Flash (LLM-as-a-Judge Cruzado)
+                      </h3>
+                      <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                        Cero self-preference bias (cada nube evalúa a la otra)
+                      </span>
+                    </div>
+                    <div className="table-scroll">
+                      <table className="clinical-table">
+                        <thead>
+                          <tr>
+                            <th>Modelo / Nube</th>
+                            <th>Evaluado por (Juez)</th>
+                            <th>Disp.</th>
+                            <th>p50 / p95</th>
+                            <th>Seguridad</th>
+                            <th>Fidelidad RAG</th>
+                            <th>Plazos GES</th>
+                            <th>Promedio</th>
+                            <th>Costo / 1.000 pac.</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {evalSummary.cross_cloud_llm_comparison.map((m) => (
+                            <tr key={m.model}>
+                              <td style={{ fontWeight: 700 }}>{m.model}</td>
+                              <td style={{ fontSize: '0.78rem', color: '#475569' }}>{m.judged_by}</td>
+                              <td className="mono">{m.availability_percent}%</td>
+                              <td className="mono">{Math.round(m.latency_p50_ms)} / {Math.round(m.latency_p95_ms)} ms</td>
+                              <td className="mono">{m.judge_scores.clinical_safety}/5</td>
+                              <td className="mono">{m.judge_scores.rag_faithfulness}/5</td>
+                              <td className="mono">{m.judge_scores.ges_timeframe_accuracy}/5</td>
+                              <td>
+                                <span className="status-badge status-ok">{m.judge_scores.overall_5} / 5.0</span>
+                              </td>
+                              <td className="mono">${m.estimated_cost_per_1k_usd.toFixed(2)} USD</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* CONFUSION MATRIX + PER CATEGORY BREAKDOWN */}
+                <div className="two-col-grid">
+                  <div className="section-card">
+                    <div className="section-header">
+                      <h3 className="section-title">Matriz de Confusión 4×4 (Triage PROT-DERMA-2026-V2)</h3>
+                    </div>
+                    <div className="table-scroll">
+                      <table className="clinical-table">
+                        <thead>
+                          <tr>
+                            <th>Real \ Predicho</th>
+                            <th>N1 Rojo</th>
+                            <th>N2 Naranjo</th>
+                            <th>N3 Amarillo</th>
+                            <th>N4 Verde</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {['N1 Rojo', 'N2 Naranjo', 'N3 Amarillo', 'N4 Verde'].map((label, rIdx) => (
+                            <tr key={label}>
+                              <td style={{ fontWeight: 700 }}>{label}</td>
+                              {(evalSummary.deterministic_clinical_engine.confusion_matrix_4x4[rIdx] || []).map(
+                                (val, cIdx) => (
+                                  <td
+                                    key={cIdx}
+                                    className="mono"
+                                    style={{
+                                      fontWeight: rIdx === cIdx ? 700 : 400,
+                                      backgroundColor: rIdx === cIdx && val > 0 ? '#f0fdf4' : undefined,
+                                      color: rIdx === cIdx ? '#166534' : val > 0 ? '#dc2626' : '#94a3b8',
+                                    }}
+                                  >
+                                    {val}
+                                  </td>
+                                )
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="section-card">
+                    <div className="section-header">
+                      <h3 className="section-title">Desglose por Categoría Clínica (100 Casos)</h3>
+                    </div>
+                    <div className="table-scroll">
+                      <table className="clinical-table">
+                        <thead>
+                          <tr>
+                            <th>Categoría</th>
+                            <th>Casos</th>
+                            <th>Aciertos</th>
+                            <th>Éxito</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {evalSummary.deterministic_clinical_engine.per_category.map((c) => (
+                            <tr key={c.category}>
+                              <td className="mono" style={{ fontSize: '0.78rem' }}>{c.category}</td>
+                              <td className="mono">{c.total}</td>
+                              <td className="mono">{c.passed}</td>
+                              <td>
+                                <span className={`status-badge ${c.accuracy_percent >= 95 ? 'status-ok' : 'status-warn'}`}>
+                                  {c.accuracy_percent}%
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </main>

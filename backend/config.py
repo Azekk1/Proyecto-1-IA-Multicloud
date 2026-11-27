@@ -1,12 +1,16 @@
 """
-Configuración centralizada y gestión segura de secretos para DermaGuard AI.
-Soporta Azure Key Vault (opcional mediante DefaultAzureCredential) con fallback a .env local.
+Configuración centralizada y gestión segura de secretos para DermaGuard AI (Plan C Multi-Cloud).
+- Microsoft Azure (eastus2): AI Foundry (gpt-5.5 + text-embedding-3-small) + Azure AI Search (KB1 + KB2) + Key Vault opcional.
+- Google Cloud Platform (Santiago southamerica-west1): Firestore, GCS WORM (KMS), GCS KB Mirror, Vertex AI Gemini 3 Flash.
+- Edge Local: OpenCV (DullRazor + CIE LAB) + ChromaDB Mirror + LM Studio (contingencia offline).
 """
 
+import asyncio
+import importlib
 import logging
 import os
 from functools import lru_cache
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,31 +27,52 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # Azure AI Foundry / Azure OpenAI
+    # --- Nube 1: Microsoft Azure (Inferencia Primaria Stateless + AI Search RAG + Key Vault) ---
     azure_openai_endpoint: Optional[str] = None
     azure_openai_api_key: Optional[str] = None
-    azure_openai_deployment: str = "gpt-4o"
+    azure_openai_deployment: str = "gpt-5.5"
     azure_openai_embedding_deployment: str = "text-embedding-3-small"
-    azure_openai_api_version: str = "2024-08-01-preview"
-
-    # Azure Key Vault (opcional en producción cloud)
+    azure_openai_api_version: str = "2025-04-01-preview"
+    azure_search_endpoint: Optional[str] = None
+    azure_search_api_key: Optional[str] = None
+    azure_search_api_version: str = "2024-07-01"
+    azure_search_kb1_index: str = "kb-criterios-clinicos"
+    azure_search_kb2_index: str = "kb-protocolos-triage"
+    azure_kb_storage_account: Optional[str] = None
     azure_key_vault_url: Optional[str] = None
     azure_key_vault_secret_name: str = "AZURE-OPENAI-API-KEY"
 
-    # Contingencia local (LM Studio)
+    # --- Nube 2: Google Cloud Platform (Santiago southamerica-west1 + Vertex AI) ---
+    gcp_project_id: Optional[str] = None
+    gcp_location: str = "southamerica-west1"  # Santiago de Chile (Firestore / GCS / KMS)
+    gcp_vertex_location: str = "global"  # Endpoint Vertex AI Gemini 3 Flash
+    gcp_gemini_model: str = "gemini-3-flash-preview"
+    gemini_api_key: Optional[str] = None  # Opcional: Google AI Studio si no se usa Vertex ADC
+    gcp_firestore_database: str = "(default)"
+    gcp_forensic_bucket: Optional[str] = None
+    gcp_clinical_kb_bucket: Optional[str] = None
+    google_application_credentials: Optional[str] = None
+
+    # Plan C — Activadores Multi-Cloud y Chaos Mode (demo en vivo)
+    enable_cross_cloud_double_read: bool = True  # Doble lectura GCP solo en Nivel 1 Rojo
+    enable_cross_cloud_audit: bool = True  # Replicación forense SHA-256 + FHIR a Santiago
+    enable_chaos_mode: bool = True  # Permite simular caídas de nube en vivo
+
+    # --- Capa Edge: Contingencia Local (LM Studio) ---
     lm_studio_url: str = "http://127.0.0.1:1234/v1/chat/completions"
 
-    # RAG
+    # --- RAG ---
     rag_embedding_provider: str = "local"  # "local" | "azure"
 
-    # Seguridad API
+    # --- Seguridad API ---
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     dermaguard_api_key: Optional[str] = None
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB por imagen
     rate_limit_per_minute: int = 30
 
-    # Políticas de resiliencia y timeouts
+    # --- Políticas de resiliencia y timeouts ---
     azure_timeout_sec: float = 45.0
+    gcp_timeout_sec: float = 35.0
     lm_studio_timeout_sec: float = 30.0
     agent_timeout_sec: float = 15.0
     llm_max_retries: int = 3
@@ -55,7 +80,6 @@ class Settings(BaseSettings):
 
     def get_allowed_origins_list(self) -> List[str]:
         origins = [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
-        # Evitar wildcard inseguro si se habilitan credenciales
         return [o for o in origins if o != "*"] or ["http://localhost:5173"]
 
 
@@ -77,11 +101,6 @@ def resolve_azure_api_key(settings: Optional[Settings] = None) -> Tuple[Optional
     """
     Resuelve la API Key de Azure OpenAI priorizando Azure Key Vault si está configurado,
     con fallback controlado a variables de entorno / .env local.
-
-    Retorna: (api_key, secret_source) donde secret_source es:
-      - 'azure_key_vault'
-      - 'env_local'
-      - 'unconfigured'
     """
     global _KEY_VAULT_CACHE
     cfg = settings or get_settings()
@@ -91,8 +110,6 @@ def resolve_azure_api_key(settings: Optional[Settings] = None) -> Tuple[Optional
 
     if cfg.azure_key_vault_url:
         try:
-            import importlib
-
             azure_identity = importlib.import_module("azure.identity")
             azure_kv = importlib.import_module("azure.keyvault.secrets")
 
@@ -116,3 +133,89 @@ def resolve_azure_api_key(settings: Optional[Settings] = None) -> Tuple[Optional
 
     _KEY_VAULT_CACHE = (None, "unconfigured")
     return _KEY_VAULT_CACHE
+
+
+def _get_gcp_access_token_sync() -> Optional[str]:
+    """
+    Obtiene un token OAuth2 Bearer para GCP priorizando:
+    1) Service Account Least-Privilege (GOOGLE_APPLICATION_CREDENTIALS en .env o entorno).
+    2) Application Default Credentials (gcloud auth application-default login / Workload Identity).
+    """
+    try:
+        google_req = importlib.import_module("google.auth.transport.requests")
+        scopes = ["https://www.googleapis.com/auth/cloud-platform"]
+        cfg = get_settings()
+
+        sa_path = cfg.google_application_credentials or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+        if sa_path:
+            resolved = sa_path if os.path.isabs(sa_path) else os.path.abspath(os.path.join(BASE_DIR, sa_path))
+            if not os.path.exists(resolved):
+                resolved_root = os.path.abspath(os.path.join(BASE_DIR, "..", sa_path))
+                if os.path.exists(resolved_root):
+                    resolved = resolved_root
+            if os.path.exists(resolved):
+                sa_mod = importlib.import_module("google.oauth2.service_account")
+                credentials = sa_mod.Credentials.from_service_account_file(resolved, scopes=scopes)
+                if not credentials.valid or not credentials.token:
+                    credentials.refresh(google_req.Request())
+                return str(credentials.token) if credentials.token else None
+
+        google_auth = importlib.import_module("google.auth")
+        credentials, _ = google_auth.default(scopes=scopes)
+        if not credentials.valid or not credentials.token:
+            credentials.refresh(google_req.Request())
+        return str(credentials.token) if credentials.token else None
+    except Exception as exc:
+        logger.debug("GCP credenciales no disponibles en este entorno: %s", exc)
+        return None
+
+
+async def get_gcp_access_token() -> Optional[str]:
+    """Versión asíncrona no bloqueante para obtener token Bearer de GCP."""
+    return await asyncio.to_thread(_get_gcp_access_token_sync)
+
+
+def get_cloud_readiness(settings: Optional[Settings] = None) -> Dict[str, Any]:
+    """Resume el estado de configuración de cada capa Multi-Cloud + Edge (sin exponer secretos)."""
+    cfg = settings or get_settings()
+    azure_key, azure_secret_source = resolve_azure_api_key(cfg)
+    azure_ready = bool(cfg.azure_openai_endpoint and azure_key)
+    azure_search_ready = bool(cfg.azure_search_endpoint and cfg.azure_search_api_key)
+    gcp_gemini_ready = bool(cfg.gemini_api_key or cfg.gcp_project_id)
+    gcp_forensic_ready = bool(cfg.gcp_project_id and cfg.enable_cross_cloud_audit)
+
+    return {
+        "architecture_plan": "Plan C — Edge + Microsoft Azure + Google Cloud (Santiago southamerica-west1)",
+        "layers": {
+            "edge_local": {
+                "configured": True,
+                "role": "Visión CIE LAB ΔE76 (Zero Biometric Leakage) + ChromaDB Mirror + LM Studio",
+                "lm_studio_url": cfg.lm_studio_url,
+            },
+            "azure_foundry": {
+                "configured": azure_ready,
+                "deployment": cfg.azure_openai_deployment,
+                "secret_source": azure_secret_source,
+                "ai_search_configured": azure_search_ready,
+                "ai_search_indexes": [cfg.azure_search_kb1_index, cfg.azure_search_kb2_index],
+                "role": "Inferencia Clínica Primaria Stateless (GPT-5.5) + RAG Híbrido Azure AI Search (KB1 + KB2)",
+            },
+            "gcp_vertex_gemini": {
+                "configured": gcp_gemini_ready,
+                "model": cfg.gcp_gemini_model,
+                "auth_mode": "vertex_adc" if cfg.gcp_project_id and not cfg.gemini_api_key else ("gemini_api_key" if cfg.gemini_api_key else "unconfigured"),
+                "double_read_level1_enabled": cfg.enable_cross_cloud_double_read,
+                "role": "Failover Activo Multi-Cloud + Doble Lectura Independiente con KB1+KB2 en Nivel 1 Rojo",
+            },
+            "gcp_forensic_santiago": {
+                "configured": gcp_forensic_ready,
+                "project_id": cfg.gcp_project_id,
+                "region": cfg.gcp_location,
+                "firestore_database": cfg.gcp_firestore_database,
+                "forensic_worm_bucket": cfg.gcp_forensic_bucket,
+                "clinical_kb_mirror_bucket": cfg.gcp_clinical_kb_bucket,
+                "role": "Residencia de Datos en Chile (Firestore + GCS WORM cifrado con Cloud KMS + Espejo KB Clínicas)",
+            },
+        },
+        "chaos_mode_enabled": cfg.enable_chaos_mode,
+    }

@@ -1,29 +1,163 @@
 """
-Motor de Visión Computacional Perimetral (Edge) — DermaGuard AI.
-- Segmentación dermatológica local en espacio CIE LAB real (ΔE76 calibrado).
-- Muestreo de piel sana periférica con margen externo seguro para evitar contaminación en ROIs ajustados.
-- Detección de disparidad de resolución/escala entre Control 1 y Control 2.
+Motor de Visión Computacional Perimetral Avanzado (Edge) — DermaGuard AI.
+- Algoritmo DullRazor (Black-Hat morfológico + Inpainting Telea) para remoción de vello dermatoscópico.
+- Control de calidad fotográfica (detección de desenfoque y sobre/subexposición).
+- Segmentación en espacio CIE L*a*b* estándar (ΔE76 calibrado) adaptativa a fototipos Fitzpatrick I–VI.
+- Extracción ABCDE completa: Asimetría axial, Bordes/Circularidad, Policromía CIE LAB y Evolución bi-temporal.
 """
+
+import base64
+from typing import Any, Dict, Optional, Tuple
 
 import cv2
 import numpy as np
-import base64
-from typing import Tuple, Dict, Any, Optional
 
 
 def _bgr_to_cie_lab(bgr_img: np.ndarray) -> np.ndarray:
     """
-    Convierte una imagen BGR de OpenCV al espacio CIE L*a*b* estándar:
-      - L* en [0, 100]  (OpenCV entrega [0, 255])
-      - a* en [-128, 127] (OpenCV entrega [0, 255] con centro en 128)
-      - b* en [-128, 127] (OpenCV entrega [0, 255] con centro en 128)
-    Esto evita la sobreponderación de luminancia (~2.55x) al calcular distancia euclidiana ΔE76.
+    Convierte BGR de OpenCV al espacio CIE L*a*b* estándar:
+      - L* en [0, 100]
+      - a*, b* en [-128, 127]
     """
     lab = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2LAB).astype(np.float32)
     lab[:, :, 0] = lab[:, :, 0] * (100.0 / 255.0)
     lab[:, :, 1] = lab[:, :, 1] - 128.0
     lab[:, :, 2] = lab[:, :, 2] - 128.0
     return lab
+
+
+def _apply_dullrazor(crop_bgr: np.ndarray) -> Tuple[np.ndarray, float]:
+    """
+    Implementación clínica de DullRazor para eliminar vello oscuro sobre lesiones cutáneas:
+      1. Filtro morfológico Black-Hat sobre luminancia para detectar estructuras lineales finas oscuras.
+      2. Filtrado de contornos por elongación/grosor (preserva la masa pigmentada de la lesión).
+      3. Reconstrucción de piel/lesión mediante inpainting (algoritmo Telea).
+    Retorna: (imagen_limpia, porcentaje_area_vello_removido).
+    """
+    h, w, _ = crop_bgr.shape
+    if h < 16 or w < 16:
+        return crop_bgr, 0.0
+
+    gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
+    k_size = max(5, min(11, int(min(h, w) * 0.06) | 1))
+    kernel = cv2.getStructuringElement(cv2.MORPH_CROSS, (k_size, k_size))
+    blackhat = cv2.morphologyEx(gray, cv2.MORPH_BLACKHAT, kernel)
+
+    _, raw_mask = cv2.threshold(blackhat, 22, 255, cv2.THRESH_BINARY)
+
+    # Filtrar solo filamentos finos y alargados (evita borrar lesiones pequeñas redondas)
+    hair_mask = np.zeros_like(raw_mask)
+    contours, _ = cv2.findContours(raw_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    roi_area = float(h * w)
+
+    for cnt in contours:
+        area = float(cv2.contourArea(cnt))
+        if area < 6.0 or area > roi_area * 0.08:
+            continue
+        perimeter = float(cv2.arcLength(cnt, True))
+        if perimeter <= 0:
+            continue
+        compactness = (4.0 * np.pi * area) / (perimeter ** 2)
+        # Los cabellos son estructuras muy delgadas (baja compacidad < 0.28)
+        if compactness < 0.28:
+            cv2.drawContours(hair_mask, [cnt], -1, (255,), -1)
+
+    hair_pixels = int(np.count_nonzero(hair_mask))
+    hair_pct = round((hair_pixels / max(roi_area, 1.0)) * 100.0, 2)
+
+    if hair_pixels == 0:
+        return crop_bgr, 0.0
+
+    dil_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    hair_mask = cv2.dilate(hair_mask, dil_kernel, iterations=1)
+    inpainted = cv2.inpaint(crop_bgr, hair_mask, 3, cv2.INPAINT_TELEA)
+    return inpainted, hair_pct
+
+
+def _assess_image_quality(crop_bgr: np.ndarray, crop_lab: np.ndarray) -> Dict[str, Any]:
+    """
+    Evalúa nitidez (desenfoque por gradiente Laplaciano) e iluminación (luminancia media CIE L*).
+    """
+    gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
+    lap = cv2.Laplacian(gray, cv2.CV_64F)
+    # Evaluar nitidez en la cola superior de bordes para no penalizar fondos lisos o sintéticos
+    edge_strength = float(np.percentile(np.abs(lap), 98))
+    blur_warning = edge_strength < 12.0
+
+    mean_l = float(np.mean(crop_lab[:, :, 0]))
+    exposure_warning = mean_l < 15.0 or mean_l > 93.0
+    exposure_note = None
+    if mean_l < 15.0:
+        exposure_note = "Imagen muy subexpuesta (oscura); verificar iluminación."
+    elif mean_l > 93.0:
+        exposure_note = "Imagen sobreexpuesta (reflejo de flash); riesgo de perder pigmentación sutil."
+
+    return {
+        "sharpness_score": round(edge_strength, 2),
+        "blur_warning": blur_warning,
+        "exposure_warning": exposure_warning,
+        "exposure_note": exposure_note,
+    }
+
+
+def _compute_asymmetry_index(contour: np.ndarray, shape_hw: Tuple[int, int]) -> float:
+    """
+    Criterio A (ABCDE): Calcula el índice de asimetría axial por reflexión (0.0 = simétrico, 1.0 = asimétrico).
+    Alinea la máscara binaria al centroide y eje principal del contorno antes de reflejar en X e Y.
+    """
+    h, w = shape_hw
+    mask = np.zeros((h, w), dtype=np.uint8)
+    cv2.drawContours(mask, [contour], -1, (255,), -1)
+
+    m = cv2.moments(mask)
+    if m["m00"] <= 0:
+        return 0.0
+
+    cx = m["m10"] / m["m00"]
+    cy = m["m01"] / m["m00"]
+
+    angle = 0.0
+    if len(contour) >= 5:
+        try:
+            (_, _), (_, _), angle = cv2.fitEllipse(contour)
+        except cv2.error:
+            angle = 0.0
+
+    # Centrar y rotar al eje principal en un lienzo cuadrado
+    side = max(h, w)
+    rot = cv2.getRotationMatrix2D((cx, cy), angle, 1.0)
+    rot[0, 2] += (side / 2.0) - cx
+    rot[1, 2] += (side / 2.0) - cy
+
+    aligned = cv2.warpAffine(mask, rot, (side, side), flags=cv2.INTER_NEAREST)
+    binary = (aligned > 127).astype(np.uint8)
+    total_px = float(np.sum(binary))
+    if total_px <= 0:
+        return 0.0
+
+    flip_h = np.fliplr(binary)
+    flip_v = np.flipud(binary)
+    asym_h = float(np.sum(np.bitwise_xor(binary, flip_h))) / (2.0 * total_px)
+    asym_v = float(np.sum(np.bitwise_xor(binary, flip_v))) / (2.0 * total_px)
+    return round(min(1.0, max(0.0, 0.5 * (asym_h + asym_v))), 3)
+
+
+def _compute_color_polychromy(crop_lab: np.ndarray, contour: np.ndarray) -> Tuple[float, bool]:
+    """
+    Criterio C (ABCDE): Calcula dispersión cromática CIE LAB dentro de la lesión.
+    Lesiones con múltiples tonalidades (negro, café, azul-gris, rojo) presentan varianza alta.
+    """
+    h, w = crop_lab.shape[:2]
+    mask = np.zeros((h, w), dtype=np.uint8)
+    cv2.drawContours(mask, [contour], -1, (255,), -1)
+    lesion_pixels = crop_lab[mask > 0]
+    if lesion_pixels.shape[0] < 20:
+        return 0.0, False
+
+    std_lab = np.std(lesion_pixels, axis=0)
+    color_dispersion = float(np.linalg.norm(std_lab))
+    polychromy_warning = color_dispersion >= 14.5
+    return round(color_dispersion, 2), polychromy_warning
 
 
 def _sample_local_healthy_skin(
@@ -35,9 +169,8 @@ def _sample_local_healthy_skin(
     crop_lab: np.ndarray,
 ) -> np.ndarray:
     """
-    Muestrea píxeles de piel sana circundante.
-    Prioriza un anillo externo alrededor del ROI (cuando hay margen disponible en la imagen)
-    para evitar que un recuadro ajustado contamine la referencia con píxeles de la lesión.
+    Muestrea piel sana circundante de forma adaptativa a fototipos Fitzpatrick I–VI.
+    Prioriza anillo externo al ROI para evitar contaminación si el recuadro es ajustado.
     """
     h, w, _ = img.shape
     pad = max(4, int(min(rw, rh) * 0.12))
@@ -68,7 +201,6 @@ def _sample_local_healthy_skin(
         if all_outer.shape[0] >= 50:
             return np.median(all_outer, axis=0)
 
-    # Fallback: marco perimetral interno del propio recorte
     crop_h, crop_w, _ = crop_lab.shape
     b_thickness = max(2, int(min(crop_h, crop_w) * 0.10))
     border_pixels = np.concatenate([
@@ -83,12 +215,11 @@ def _sample_local_healthy_skin(
 def process_lesion_image(
     image_bytes: bytes,
     roi_box: Optional[Dict[str, float]] = None,
+    apply_dullrazor: bool = True,
 ) -> Tuple[Dict[str, Any], str]:
     """
-    Segmentación dermatológica local asistida por ROI:
-    - Aísla la región recortada para evitar ruido externo.
-    - Muestrea piel sana periférica en CIE L*a*b* estándar.
-    - Extrae el contorno principal mediante desviación cromática ΔE76 + Otsu.
+    Segmentación dermatológica local asistida por ROI con DullRazor, control de calidad
+    y métricas ABCDE completas (Asimetría, Bordes/Circularidad, Color/Policromía, Área).
     """
     nparr = np.frombuffer(image_bytes, np.uint8)
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
@@ -98,7 +229,7 @@ def process_lesion_image(
     h, w, _ = img.shape
     annotated = img.copy()
 
-    # 1. Caso: Remisión completa o usuario indicó ausencia de lesión
+    # 1. Caso: Remisión completa o ausencia de lesión visible
     if not roi_box or roi_box.get("w", 0) <= 0.01 or roi_box.get("h", 0) <= 0.01:
         cv2.putText(
             annotated,
@@ -115,6 +246,14 @@ def process_lesion_image(
         return {
             "area": 0.0,
             "circularity": 0.0,
+            "asymmetry": 0.0,
+            "color_dispersion": 0.0,
+            "polychromy_warning": False,
+            "hair_artifact_percent": 0.0,
+            "sharpness_score": 0.0,
+            "blur_warning": False,
+            "exposure_warning": False,
+            "exposure_note": None,
             "image_width": int(w),
             "image_height": int(h),
         }, b64_img
@@ -130,21 +269,29 @@ def process_lesion_image(
     rw = max(5, min(rw, w - rx))
     rh = max(5, min(rh, h - ry))
 
-    # 3. Recorte aislado y conversión a CIE LAB estándar
-    crop = img[ry:ry + rh, rx:rx + rw]
-    crop_smooth = cv2.GaussianBlur(crop, (5, 5), 0)
-    crop_lab = _bgr_to_cie_lab(crop_smooth)
+    # 3. Recorte aislado + DullRazor (remoción de vello) + evaluación de calidad
+    raw_crop = img[ry:ry + rh, rx:rx + rw]
+    hair_pct = 0.0
+    crop_clean = raw_crop
+    if apply_dullrazor:
+        crop_clean, hair_pct = _apply_dullrazor(raw_crop)
 
-    # 4. Referencia de piel sana local
+    crop_smooth = cv2.GaussianBlur(crop_clean, (5, 5), 0)
+    crop_lab = _bgr_to_cie_lab(crop_smooth)
+    quality = _assess_image_quality(raw_crop, crop_lab)
+
+    # 4. Referencia de piel sana adaptativa (Fitzpatrick I–VI)
     local_skin_median = _sample_local_healthy_skin(img, rx, ry, rw, rh, crop_lab)
 
     # 5. Distancia cromática CIE76 ΔE respecto a la piel circundante
     delta_e = np.linalg.norm(crop_lab - local_skin_median, axis=2)
 
-    # Umbral perceptual CIE76 (en L* [0..100], ΔE >= 6.0 indica contraste pigmentario clínico claro)
     max_contrast = float(np.percentile(delta_e, 95))
     selected_area = 0.0
     circularity = 0.0
+    asymmetry = 0.0
+    color_dispersion = 0.0
+    polychromy_warning = False
 
     if max_contrast >= 6.0:
         norm_dst = np.empty_like(delta_e, dtype=np.float32)
@@ -154,7 +301,6 @@ def process_lesion_image(
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
         thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel, iterations=2)
 
-        # Suprimir 2px del borde del recorte para evitar contornos pegados al marco
         thresh[:2, :] = 0
         thresh[-2:, :] = 0
         thresh[:, :2] = 0
@@ -171,6 +317,8 @@ def process_lesion_image(
                 perimeter = float(cv2.arcLength(main_cnt, True))
                 raw_circ = (4.0 * np.pi * selected_area) / (perimeter ** 2) if perimeter > 0 else 0.0
                 circularity = min(1.0, max(0.0, raw_circ))
+                asymmetry = _compute_asymmetry_index(main_cnt, (crop_clean.shape[0], crop_clean.shape[1]))
+                color_dispersion, polychromy_warning = _compute_color_polychromy(crop_lab, main_cnt)
 
                 global_cnt = main_cnt.copy()
                 global_cnt[:, :, 0] += rx
@@ -180,10 +328,10 @@ def process_lesion_image(
                 cv2.rectangle(annotated, (rx, ry), (rx + rw, ry + rh), (255, 120, 0), 2)
                 cv2.putText(
                     annotated,
-                    f"Area: {int(selected_area)} px | Circ: {round(circularity, 2)}",
+                    f"Area: {int(selected_area)} px | Circ: {round(circularity, 2)} | Asym: {round(asymmetry, 2)}",
                     (rx, max(25, ry - 8)),
                     cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
+                    0.52,
                     (255, 120, 0),
                     2,
                     cv2.LINE_AA,
@@ -208,6 +356,14 @@ def process_lesion_image(
     return {
         "area": round(selected_area, 2),
         "circularity": round(circularity, 3),
+        "asymmetry": round(asymmetry, 3),
+        "color_dispersion": color_dispersion,
+        "polychromy_warning": polychromy_warning,
+        "hair_artifact_percent": hair_pct,
+        "sharpness_score": quality["sharpness_score"],
+        "blur_warning": quality["blur_warning"],
+        "exposure_warning": quality["exposure_warning"],
+        "exposure_note": quality["exposure_note"],
         "image_width": int(w),
         "image_height": int(h),
     }, b64_img
@@ -221,6 +377,10 @@ def calculate_differential_metrics(
     a2 = float(metrics_2["area"])
     c1 = float(metrics_1["circularity"])
     c2 = float(metrics_2["circularity"])
+    asym1 = float(metrics_1.get("asymmetry", 0.0))
+    asym2 = float(metrics_2.get("asymmetry", 0.0))
+    col1 = float(metrics_1.get("color_dispersion", 0.0))
+    col2 = float(metrics_2.get("color_dispersion", 0.0))
 
     w1 = int(metrics_1.get("image_width", 0))
     h1 = int(metrics_1.get("image_height", 0))
@@ -246,6 +406,17 @@ def calculate_differential_metrics(
         delta_area_percent = 0.0 if a2 == 0 else 100.0
 
     delta_circ = round(c2 - c1, 3)
+    delta_asym = round(asym2 - asym1, 3)
+
+    quality_warnings = []
+    if metrics_1.get("blur_warning"):
+        quality_warnings.append("Control 1 presenta baja nitidez (desenfoque detectado).")
+    if metrics_2.get("blur_warning"):
+        quality_warnings.append("Control 2 presenta baja nitidez (desenfoque detectado).")
+    if metrics_1.get("exposure_note"):
+        quality_warnings.append(f"Control 1: {metrics_1['exposure_note']}")
+    if metrics_2.get("exposure_note"):
+        quality_warnings.append(f"Control 2: {metrics_2['exposure_note']}")
 
     return {
         "control_1_area": a1,
@@ -254,6 +425,15 @@ def calculate_differential_metrics(
         "control_1_circularity": c1,
         "control_2_circularity": c2,
         "delta_circularity": delta_circ,
+        "control_1_asymmetry": asym1,
+        "control_2_asymmetry": asym2,
+        "delta_asymmetry": delta_asym,
+        "control_1_color_dispersion": col1,
+        "control_2_color_dispersion": col2,
+        "polychromy_warning": bool(metrics_2.get("polychromy_warning", False)),
+        "hair_removed_c1_percent": float(metrics_1.get("hair_artifact_percent", 0.0)),
+        "hair_removed_c2_percent": float(metrics_2.get("hair_artifact_percent", 0.0)),
+        "quality_warnings": quality_warnings,
         "scale_warning": scale_warning,
         "scale_note": scale_note,
     }

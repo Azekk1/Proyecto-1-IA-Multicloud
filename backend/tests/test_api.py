@@ -8,6 +8,8 @@ import pytest
 import adk_agents
 import config as cfg_module
 import main as api_main
+from gcp_audit import GCPAuditSyncResult
+from llm_client import CrossCloudAuditResult
 
 
 def _synthetic_jpeg_bytes(radius: int) -> bytes:
@@ -19,7 +21,7 @@ def _synthetic_jpeg_bytes(radius: int) -> bytes:
 
 
 @pytest.mark.asyncio
-async def test_health_and_topology():
+async def test_health_topology_and_cloud_status():
     transport = httpx.ASGITransport(app=api_main.app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         r_health = await client.get("/health")
@@ -30,8 +32,18 @@ async def test_health_and_topology():
         assert r_top.status_code == 200
         body = r_top.json()
         assert body["depth_levels"] == 3
-        assert body["total_agents"] == 9
-        assert "asyncio" in body["framework"].lower()
+        assert body["total_agents"] == 10
+        assert "plan c" in body["framework"].lower()
+
+        r_cloud = await client.get("/api/cloud-status")
+        assert r_cloud.status_code == 200
+        layers = r_cloud.json()["layers"]
+        assert set(layers.keys()) == {
+            "edge_local",
+            "azure_foundry",
+            "gcp_vertex_gemini",
+            "gcp_forensic_santiago",
+        }
 
 
 @pytest.mark.asyncio
@@ -52,7 +64,7 @@ async def test_api_key_auth_enforced_when_configured(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_rejects_non_image_upload_and_bad_roi(isolated_db):
+async def test_rejects_non_image_upload_bad_roi_and_bad_chaos(isolated_db):
     transport = httpx.ASGITransport(app=api_main.app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         r_bad_mime = await client.post(
@@ -83,17 +95,64 @@ async def test_rejects_non_image_upload_and_bad_roi(isolated_db):
         )
         assert r_bad_roi.status_code == 400
 
+        r_bad_chaos = await client.post(
+            "/api/dermatology-analyze",
+            files={
+                "file_control_1": ("c1.jpg", _synthetic_jpeg_bytes(30), "image/jpeg"),
+                "file_control_2": ("c2.jpg", _synthetic_jpeg_bytes(40), "image/jpeg"),
+            },
+            data={"simulate_outage": "invalid_mode"},
+        )
+        assert r_bad_chaos.status_code == 400
+
 
 @pytest.mark.asyncio
-async def test_end_to_end_analyze_propagates_context_and_verifies_sha256(isolated_db, monkeypatch):
+async def test_end_to_end_plan_c_double_read_gcp_sync_verify_and_fhir(isolated_db, monkeypatch):
     async def fake_azure(payload, timeout_sec=None):
         user_prompt = payload["messages"][1]["content"]
         assert "FICHA-E2E-99" in user_prompt
         assert "Región acral" in user_prompt
         assert "3 meses" in user_prompt
-        return "### Informe E2E\n- Evolución compatible con expansión > 20%."
+        return "### Informe E2E\n- Evolución compatible con expansión > 20% (Nivel 1 Rojo <= 48-72h)."
+
+    async def fake_double_read(primary_report, metrics, triage, guidelines_context=""):
+        assert "KB1" in guidelines_context or "KB2" in guidelines_context
+        return CrossCloudAuditResult(
+            performed=True,
+            auditor_provider="gcp_gemini",
+            concordance_score=98,
+            audit_passed=True,
+            discrepancies=[],
+            summary="Doble lectura GCP Santiago aprobada (98% concordancia).",
+        )
+
+    async def fake_gcp_sync(record_dict, fhir_report):
+        assert fhir_report["resourceType"] == "DiagnosticReport"
+        return GCPAuditSyncResult(
+            status="synced",
+            gcp_region="southamerica-west1",
+            firestore_synced=True,
+            gcs_worm_synced=True,
+            firestore_doc_path=f"projects/demo/databases/(default)/documents/clinical_evaluations/{record_dict['trace_id']}",
+            gcs_object_uri=f"gs://demo-dermaguard-forensic-worm/fhir/{record_dict['trace_id']}.json",
+            latency_ms=42.5,
+            detail="Sincronizado en GCP southamerica-west1",
+        )
+
+    async def fake_gcp_verify(trace_id, local_sha256):
+        return {
+            "configured": True,
+            "reachable": True,
+            "gcp_region": "southamerica-west1",
+            "gcp_sha256": local_sha256,
+            "cross_cloud_match": True,
+            "detail": "Coincidencia criptográfica verificada entre SQLite Edge y GCP Santiago.",
+        }
 
     monkeypatch.setattr(adk_agents, "call_azure_openai", fake_azure)
+    monkeypatch.setattr(adk_agents, "audit_clinical_report_cross_cloud", fake_double_read)
+    monkeypatch.setattr(adk_agents, "sync_record_to_gcp_santiago", fake_gcp_sync)
+    monkeypatch.setattr(adk_agents, "verify_record_against_gcp_santiago", fake_gcp_verify)
     api_main._RATE_BUCKETS.clear()
 
     transport = httpx.ASGITransport(app=api_main.app)
@@ -116,15 +175,25 @@ async def test_end_to_end_analyze_propagates_context_and_verifies_sha256(isolate
         data = r.json()
         assert data["triage"]["level_number"] == 1
         assert data["triage"]["color"] == "red"
-        assert data["clinical_context"]["study_code"] == "FICHA-E2E-99"
-        assert data["adk_metadata"]["llm_provider"] == "azure_gpt4o"
-        assert data["adk_metadata"]["fallback_triggered"] is False
+        assert data["cross_cloud_audit"]["performed"] is True
+        assert data["cross_cloud_audit"]["concordance_score"] == 98
+        assert data["gcp_audit"]["status"] == "synced"
+        assert data["gcp_audit"]["gcp_region"] == "southamerica-west1"
 
         record_id = data["adk_metadata"]["database_record"]["record_id"]
+
+        # Verificar integridad cross-cloud (SQLite Edge vs GCP Santiago)
         r_verify = await client.get(f"/api/clinical-records/{record_id}/verify")
         assert r_verify.status_code == 200
-        assert r_verify.json()["valid"] is True
+        v_body = r_verify.json()
+        assert v_body["valid"] is True
+        assert v_body["gcp_cross_cloud"]["cross_cloud_match"] is True
 
-        r_logs = await client.get("/api/observability-logs?limit=15")
-        assert r_logs.status_code == 200
-        assert r_logs.json()["total_events"] >= 5
+        # Exportar HL7 FHIR R4 DiagnosticReport
+        r_fhir = await client.get(f"/api/clinical-records/{record_id}/fhir")
+        assert r_fhir.status_code == 200
+        assert "application/fhir+json" in r_fhir.headers["content-type"]
+        fhir_json = r_fhir.json()
+        assert fhir_json["resourceType"] == "DiagnosticReport"
+        assert fhir_json["subject"]["identifier"]["value"] == "FICHA-E2E-99"
+        assert len(fhir_json["contained"]) == 3

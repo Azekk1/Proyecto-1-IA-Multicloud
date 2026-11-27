@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 940" width="1480" height="940" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <defs>
+    <marker id="ar-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+    </marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <marker id="ar-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+    <marker id="ar-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <filter id="sh" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <!-- Light Background -->
+  <rect width="1480" height="940" fill="#f8fafc"/>
+
+  <!-- ==================== HEADER ==================== -->
+  <rect x="28" y="20" width="1424" height="76" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="28" y="20" width="10" height="76" rx="5" fill="#1d4ed8"/>
+  <text x="58" y="54" font-size="23" font-weight="800" fill="#0f172a">DermaGuard AI — Topología de Red Cloud, Subredes y Seguridad Zero-Trust</text>
+  <text x="58" y="79" font-size="13.5" fill="#475569">LAN Clínica (192.168.10.0/24)  •  Azure VNet (10.10.0.0/16)  •  GCP VPC Santiago (10.20.0.0/16)  •  Terraform IaC</text>
+  <rect x="1180" y="36" width="252" height="44" rx="22" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+  <text x="1306" y="63" text-anchor="middle" font-size="13" font-weight="800" fill="#1e40af">TLS 1.2+ · NSG · IAM · KMS</text>
+
+  <!-- ==================== LEFT: ON-PREMISE CLINIC LAN ==================== -->
+  <rect x="28" y="116" width="388" height="732" rx="18" fill="#ffffff" stroke="#0f766e" stroke-width="2.2" filter="url(#sh)"/>
+  <rect x="28" y="116" width="388" height="54" rx="16" fill="#ecfdf5"/>
+  <text x="48" y="141" font-size="15.5" font-weight="800" fill="#0f766e">RED CLÍNICA ON-PREMISE (EDGE)</text>
+  <text x="48" y="160" font-size="12" font-weight="700" fill="#0f766e">CIDR: 192.168.10.0/24 (CESFAM / Hospital)</text>
+
+  <!-- Subnet A: VLAN Médica -->
+  <rect x="48" y="188" width="348" height="122" rx="12" fill="#f8fafc" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <rect x="62" y="198" width="212" height="22" rx="6" fill="#ccfbf1"/>
+  <text x="72" y="213" font-size="11.5" font-weight="800" fill="#0f766e">VLAN Clínica · 192.168.10.0/26</text>
+  <rect x="62" y="232" width="320" height="64" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="78" y="256" font-size="14" font-weight="800" fill="#0f172a">Estación Web React (NGINX)</text>
+  <text x="78" y="279" font-size="12" fill="#475569">IP .10–.50  |  HTTP/S :80 / :5173  |  Fotos T0/T1</text>
+
+  <!-- Arrow VLAN A -> VLAN B -->
+  <line x1="222" y1="310" x2="222" y2="338" stroke="#0f766e" stroke-width="2.4" marker-end="url(#ar-teal)"/>
+  <text x="234" y="329" font-size="11" font-weight="700" fill="#0f766e">LAN Interna :8000</text>
+
+  <!-- Subnet B: VLAN Edge Compute -->
+  <rect x="48" y="344" width="348" height="266" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <rect x="62" y="354" width="246" height="22" rx="6" fill="#ccfbf1"/>
+  <text x="72" y="369" font-size="11.5" font-weight="800" fill="#0f766e">VLAN Edge Compute · 192.168.10.64/26</text>
+
+  <rect x="62" y="388" width="320" height="68" rx="9" fill="#ffffff" stroke="#5eead4" stroke-width="1.4"/>
+  <text x="78" y="411" font-size="14" font-weight="800" fill="#0f766e">FastAPI + OpenCV + Triage</text>
+  <text x="78" y="432" font-size="11.8" fill="#334155">192.168.10.100 :8000 · Guardrail + NLP + ABCDE</text>
+  <text x="78" y="449" font-size="11" font-weight="700" fill="#b91c1c">Biometría retenida en RAM local (0 egress)</text>
+
+  <rect x="62" y="468" width="154" height="72" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="76" y="492" font-size="13" font-weight="800" fill="#0f172a">SQLite + SHA-256</text>
+  <text x="76" y="512" font-size="11.2" fill="#475569">ChromaDB Mirror</text>
+  <text x="76" y="529" font-size="11" fill="#0f766e" font-weight="700">Disco Cifrado Local</text>
+
+  <rect x="228" y="468" width="154" height="72" rx="9" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.3"/>
+  <text x="242" y="492" font-size="13" font-weight="800" fill="#92400e">LM Studio Edge</text>
+  <text x="242" y="512" font-size="11.2" fill="#475569">127.0.0.1 :1234</text>
+  <text x="242" y="529" font-size="11" fill="#b45309" font-weight="700">Anillo 3 (WAN Off)</text>
+
+  <rect x="62" y="552" width="320" height="44" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+  <text x="222" y="579" text-anchor="middle" font-size="12" font-weight="800" fill="#b91c1c">Ley 20.584: 0 fotografías cruzan el Firewall</text>
+
+  <!-- Arrow VLAN B -> Egress Firewall -->
+  <line x1="222" y1="610" x2="222" y2="640" stroke="#475569" stroke-width="2.4" marker-end="url(#ar-slate)"/>
+
+  <!-- Subnet C: DMZ / Firewall NAT Gateway -->
+  <rect x="48" y="646" width="348" height="184" rx="12" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
+  <text x="64" y="672" font-size="14" font-weight="800" fill="#0f172a">Firewall Perimetral / Egress NAT</text>
+  <text x="64" y="692" font-size="11.5" font-weight="700" fill="#475569">Subred DMZ · 192.168.10.240/28</text>
+  <rect x="64" y="706" width="316" height="32" rx="7" fill="#ecfdf5" stroke="#86efac"/>
+  <text x="76" y="727" font-size="11.8" font-weight="700" fill="#166534">ALLOW Outbound TCP :443 → Azure &amp; GCP</text>
+  <rect x="64" y="746" width="316" height="32" rx="7" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="76" y="767" font-size="11.8" font-weight="700" fill="#b91c1c">DENY Inbound 0.0.0.0/0 (0 puertos abiertos)</text>
+  <text x="64" y="814" font-size="11.5" font-weight="700" fill="#334155">Prod. Hospital: IPsec VPN / ExpressRoute / Interconnect</text>
+
+  <!-- ==================== CENTER ROUTING CHANNEL ==================== -->
+  <!-- Route 1: Edge Firewall -> Azure NSG -->
+  <path d="M 416 692 L 478 692 L 478 296 L 544 296" fill="none" stroke="#0284c7" stroke-width="3" marker-end="url(#ar-blue)"/>
+  <rect x="422" y="346" width="118" height="64" rx="9" fill="#eff6ff" stroke="#0284c7" stroke-width="1.3" filter="url(#sh)"/>
+  <text x="481" y="366" text-anchor="middle" font-size="11" font-weight="800" fill="#0369a1">HTTPS :443</text>
+  <text x="481" y="383" text-anchor="middle" font-size="10.5" fill="#1e40af">TLS 1.2+ · api-key</text>
+  <text x="481" y="400" text-anchor="middle" font-size="10.2" font-weight="700" fill="#0369a1">Métricas + RAG</text>
+
+  <!-- Route 2: Edge Firewall -> GCP VPC -->
+  <path d="M 416 742 L 544 742" fill="none" stroke="#16a34a" stroke-width="3" marker-end="url(#ar-green)"/>
+  <rect x="422" y="756" width="118" height="64" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.3" filter="url(#sh)"/>
+  <text x="481" y="776" text-anchor="middle" font-size="11" font-weight="800" fill="#15803d">HTTPS :443</text>
+  <text x="481" y="793" text-anchor="middle" font-size="10.5" fill="#166534">OAuth2 Bearer SA</text>
+  <text x="481" y="810" text-anchor="middle" font-size="10.2" font-weight="700" fill="#15803d">SHA-256 + FHIR</text>
+
+  <!-- ==================== RIGHT-TOP: MICROSOFT AZURE VNET ==================== -->
+  <rect x="548" y="116" width="904" height="332" rx="18" fill="#ffffff" stroke="#0284c7" stroke-width="2.2" filter="url(#sh)"/>
+  <rect x="548" y="116" width="904" height="50" rx="16" fill="#eff6ff"/>
+  <text x="570" y="140" font-size="16" font-weight="800" fill="#0369a1">MICROSOFT AZURE · rg-dermaguard-multicloud (eastus2 + southcentralus)</text>
+  <text x="570" y="158" font-size="12" font-weight="700" fill="#1d4ed8">VNet: vnet-dermaguard-az (10.10.0.0/16)  ·  8 Recursos Terraform  ·  Stateless (Zero Data Retention)</text>
+
+  <!-- NSG Column inside Azure -->
+  <rect x="568" y="182" width="222" height="246" rx="12" fill="#f8fafc" stroke="#0284c7" stroke-width="1.6"/>
+  <rect x="568" y="182" width="222" height="34" rx="10" fill="#dbeafe"/>
+  <text x="679" y="204" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e3a8a">NSG Zero-Trust (Terraform)</text>
+  <text x="582" y="236" font-size="11.5" font-weight="800" fill="#0f172a">nsg-dermaguard-zerotrust</text>
+
+  <rect x="580" y="248" width="198" height="46" rx="7" fill="#ecfdf5" stroke="#86efac"/>
+  <text x="590" y="267" font-size="11" font-weight="800" fill="#166534">P100 · ALLOW Inbound</text>
+  <text x="590" y="284" font-size="10.5" fill="#15803d">TCP :443 ← 192.168.10.0/24</text>
+
+  <rect x="580" y="302" width="198" height="46" rx="7" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="590" y="321" font-size="11" font-weight="800" fill="#b91c1c">P200 · DENY Inbound</text>
+  <text x="590" y="338" font-size="10.5" fill="#991b1b">ANY ← Internet (*)</text>
+
+  <rect x="580" y="356" width="198" height="46" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="590" y="375" font-size="11" font-weight="800" fill="#1d4ed8">P110 · ALLOW Outbound</text>
+  <text x="590" y="392" font-size="10.5" fill="#1e40af">TCP :443 → Multi-Cloud</text>
+
+  <!-- Arrow NSG -> Azure Subnets -->
+  <line x1="790" y1="255" x2="824" y2="255" stroke="#0284c7" stroke-width="2.2" marker-end="url(#ar-blue)"/>
+  <line x1="790" y1="362" x2="824" y2="362" stroke="#0284c7" stroke-width="2.2" marker-end="url(#ar-blue)"/>
+
+  <!-- Azure Subnet 1: snet-ai-inference -->
+  <rect x="828" y="182" width="604" height="114" rx="12" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="842" y="192" width="270" height="22" rx="6" fill="#bae6fd"/>
+  <text x="852" y="207" font-size="11.5" font-weight="800" fill="#0c4a6e">Subred: snet-ai-inference · 10.10.1.0/24</text>
+  <text x="1418" y="207" text-anchor="end" font-size="11" font-weight="700" fill="#0369a1">Private Endpoint / TLS 1.2+ (eastus2)</text>
+
+  <rect x="842" y="222" width="280" height="62" rx="9" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.4"/>
+  <text x="858" y="245" font-size="13.5" font-weight="800" fill="#0c4a6e">Azure AI Foundry · GPT-5.5</text>
+  <text x="858" y="268" font-size="11.5" fill="#334155">dermaguard-foundry-uai26 · Anillo 1 (5.0/5)</text>
+
+  <rect x="1136" y="222" width="282" height="62" rx="9" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.4"/>
+  <text x="1152" y="245" font-size="13.5" font-weight="800" fill="#0c4a6e">Embeddings · 1536-dim</text>
+  <text x="1152" y="268" font-size="11.5" fill="#334155">text-embedding-3-small · GlobalStandard</text>
+
+  <!-- Azure Subnet 2: snet-rag-data -->
+  <rect x="828" y="310" width="604" height="118" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="842" y="320" width="256" height="22" rx="6" fill="#e2e8f0"/>
+  <text x="852" y="335" font-size="11.5" font-weight="800" fill="#1e293b">Subred: snet-rag-data · 10.10.2.0/24</text>
+  <text x="1418" y="335" text-anchor="end" font-size="11" font-weight="700" fill="#475569">southcentralus + eastus2 · Acceso Público Bloqueado</text>
+
+  <rect x="842" y="352" width="280" height="62" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="858" y="375" font-size="13.5" font-weight="800" fill="#0f172a">Azure AI Search (Free $0)</text>
+  <text x="858" y="398" font-size="11.5" fill="#0369a1" font-weight="700">KB1 (515 docs) + KB2 (9 docs) HNSW</text>
+
+  <rect x="1136" y="352" width="282" height="62" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="1152" y="375" font-size="13.5" font-weight="800" fill="#0f172a">Azure Blob Storage (TLS 1.2+)</text>
+  <text x="1152" y="398" font-size="11.5" fill="#475569">dermaguardkbuai26 · Guías MINSAL</text>
+
+  <!-- ==================== CROSS-CLOUD LINK (AZURE <-> GCP) ==================== -->
+  <line x1="1000" y1="448" x2="1000" y2="508" stroke="#dc2626" stroke-width="3" marker-end="url(#ar-red)"/>
+  <rect x="820" y="460" width="360" height="36" rx="18" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="1000" y="483" text-anchor="middle" font-size="12" font-weight="800" fill="#b91c1c">Doble Lectura Cross-Cloud (Solo N1 Rojo · HTTPS :443)</text>
+
+  <!-- ==================== RIGHT-BOTTOM: GOOGLE CLOUD VPC SANTIAGO ==================== -->
+  <rect x="548" y="514" width="904" height="334" rx="18" fill="#ffffff" stroke="#16a34a" stroke-width="2.2" filter="url(#sh)"/>
+  <rect x="548" y="514" width="904" height="50" rx="16" fill="#f0fdf4"/>
+  <text x="570" y="538" font-size="16" font-weight="800" fill="#15803d">GOOGLE CLOUD PLATFORM · dermaguard-uai-2026 (southamerica-west1 SANTIAGO)</text>
+  <text x="570" y="556" font-size="12" font-weight="700" fill="#166534">VPC: vpc-dermaguard-cl (10.20.0.0/16)  ·  20 Recursos Terraform  ·  Residencia de Datos en Chile</text>
+
+  <!-- IAM / Perimeter Column inside GCP -->
+  <rect x="568" y="580" width="222" height="248" rx="12" fill="#f8fafc" stroke="#16a34a" stroke-width="1.6"/>
+  <rect x="568" y="580" width="222" height="34" rx="10" fill="#dcfce7"/>
+  <text x="679" y="602" text-anchor="middle" font-size="12.5" font-weight="800" fill="#14532d">IAM + VPC Perimeter</text>
+
+  <rect x="580" y="626" width="198" height="56" rx="7" fill="#ffffff" stroke="#86efac"/>
+  <text x="590" y="645" font-size="11.2" font-weight="800" fill="#166534">Service Account Mín. Priv.</text>
+  <text x="590" y="662" font-size="10.2" fill="#334155">dermaguard-edge-sync</text>
+  <text x="590" y="675" font-size="10" fill="#15803d">Sin roles Owner / Editor</text>
+
+  <rect x="580" y="692" width="198" height="52" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="590" y="712" font-size="11.2" font-weight="800" fill="#0f172a">Secret Manager</text>
+  <text x="590" y="730" font-size="10.5" fill="#475569">dermaguard-edge-api-key</text>
+
+  <rect x="580" y="754" width="198" height="58" rx="7" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="590" y="773" font-size="11.2" font-weight="800" fill="#166534">Cloud KMS (CMEK · CL)</text>
+  <text x="590" y="790" font-size="10.2" fill="#334155">dermaguard-forensic-cmek</text>
+  <text x="590" y="803" font-size="10" fill="#15803d">Rotación automática 90d</text>
+
+  <!-- Arrows GCP IAM -> GCP Subnets -->
+  <line x1="790" y1="650" x2="824" y2="650" stroke="#16a34a" stroke-width="2.2" marker-end="url(#ar-green)"/>
+  <line x1="790" y1="766" x2="824" y2="766" stroke="#16a34a" stroke-width="2.2" marker-end="url(#ar-green)"/>
+
+  <!-- GCP Subnet 1: snet-ai-vertex -->
+  <rect x="828" y="580" width="604" height="106" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="842" y="590" width="268" height="22" rx="6" fill="#fef08a"/>
+  <text x="852" y="605" font-size="11.5" font-weight="800" fill="#854d0e">Subred: snet-ai-vertex · 10.20.1.0/24</text>
+  <text x="1418" y="605" text-anchor="end" font-size="11" font-weight="700" fill="#a16207">Private Google Access (endpoint global)</text>
+
+  <rect x="842" y="620" width="576" height="54" rx="9" fill="#ffffff" stroke="#fde047" stroke-width="1.4"/>
+  <text x="858" y="643" font-size="13.8" font-weight="800" fill="#854d0e">Vertex AI · Gemini 3 Flash (gemini-3-flash-preview)</text>
+  <text x="858" y="663" font-size="11.5" fill="#334155">Anillo 2 Failover Activo Multi-Cloud + Auditor Doble Lectura N1 Rojo (100% concordancia · 4.55/5)</text>
+
+  <!-- GCP Subnet 2: snet-forensic-santiago -->
+  <rect x="828" y="698" width="604" height="130" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="842" y="708" width="290" height="22" rx="6" fill="#bbf7d0"/>
+  <text x="852" y="723" font-size="11.5" font-weight="800" fill="#166534">Subred: snet-forensic-cl · 10.20.2.0/24</text>
+  <text x="1418" y="723" text-anchor="end" font-size="11" font-weight="700" fill="#15803d">southamerica-west1 (Santiago, Chile)</text>
+
+  <rect x="842" y="740" width="184" height="74" rx="9" fill="#ffffff" stroke="#86efac" stroke-width="1.4"/>
+  <text x="856" y="763" font-size="13" font-weight="800" fill="#166534">Cloud Firestore</text>
+  <text x="856" y="782" font-size="11" fill="#334155">Base Native (default)</text>
+  <text x="856" y="800" font-size="10.8" font-weight="700" fill="#15803d">Sellos SHA-256</text>
+
+  <rect x="1038" y="740" width="184" height="74" rx="9" fill="#ffffff" stroke="#86efac" stroke-width="1.4"/>
+  <text x="1052" y="763" font-size="13" font-weight="800" fill="#166534">GCS WORM Bucket</text>
+  <text x="1052" y="782" font-size="11" fill="#334155">HL7 FHIR R4 JSON</text>
+  <text x="1052" y="800" font-size="10.8" font-weight="700" fill="#15803d">Cifrado Cloud KMS</text>
+
+  <rect x="1234" y="740" width="184" height="74" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="1248" y="763" font-size="13" font-weight="800" fill="#0f172a">GCS KB Mirror</text>
+  <text x="1248" y="782" font-size="11" fill="#334155">Espejo MINSAL v2.0</text>
+  <text x="1248" y="800" font-size="10.8" font-weight="700" fill="#475569">Pública bloqueada</text>
+
+  <!-- ==================== FOOTER NOTE ==================== -->
+  <rect x="28" y="866" width="1424" height="54" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="740" y="889" text-anchor="middle" font-size="12" fill="#334155">
+    <tspan font-weight="800" fill="#0f172a">Terraform IaC:</tspan> infra/terraform/azure/ (NSG + Foundry + AI Search + Blob)  +  infra/terraform/gcp/ (KMS + WORM + Firestore + KB Mirror + IAM)
+  </text>
+  <text x="740" y="908" text-anchor="middle" font-size="11.2" fill="#64748b">
+    En despliegue piloto opera sobre PaaS HTTPS TLS 1.2+ con NSG/IAM mínimo privilegio; la segmentación VNet/VPC (10.10.0.0/16 y 10.20.0.0/16) habilita Private Endpoints + VPN en producción hospitalaria.
+  </text>
+</svg>

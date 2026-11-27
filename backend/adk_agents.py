@@ -1,19 +1,19 @@
 """
-Arquitectura Multi-Agente Jerárquica de 3 Niveles (Patrón ADK en Python asyncio) — DermaGuard AI
-================================================================================================
-Jerarquía de 9 nodos especializados:
+Arquitectura Multi-Agente Jerárquica de 3 Niveles (10 Nodos — Plan C Multi-Cloud) — DermaGuard AI
+=================================================================================================
 - Nivel 1 (Orquestador Raíz):
   * Clinical_Orchestrator_Agent
 - Nivel 2 (Coordinadores de Dominio):
-  * Vision_Coordinator (procesamiento paralelo Control 1 + Control 2)
-  * Clinical_RAG_Coord (consultas dinámicas sin contaminación semántica)
-  * LLM_Inference_Coord (supervisión de reintentos y contingencia)
-  * Persistence_Coord (auditoría e integridad criptográfica)
+  * Vision_Coordinator (Edge local paralelo Control 1 + Control 2)
+  * Clinical_RAG_Coord (queries dinámicas sin contaminación semántica)
+  * LLM_Inference_Coord (Plan C: Azure primario -> GCP Gemini failover -> Edge LM Studio -> Math + Doble Lectura)
+  * Persistence_Coord (SQLite SHA-256 + Replicación Forense GCP Santiago + HL7 FHIR R4)
 - Nivel 3 (Sub-Agentes Operativos y Tools):
-  * Guidelines_KB_Agent (Tool: KB 1 Criterios Clínicos)
-  * Triage_Protocol_Agent (Tool: KB 2 Protocolos de Triage + Motor PROT-DERMA-2026-V2)
-  * Prompt_Synthesis_Worker (Tool: Azure GPT-4o con 3 retries + backoff -> LM Studio -> Respaldo Matemático)
-  * Audit_Security_Worker (Tool: API Segura de Base de Datos Propia SQLite/Pydantic + SHA-256 integral)
+  * Guidelines_KB_Agent (KB 1 Criterios Clínicos)
+  * Triage_Protocol_Agent (KB 2 Protocolos + Motor determinista PROT-DERMA-2026-V2)
+  * Prompt_Synthesis_Worker (Resiliencia 4 anillos + Chaos Mode)
+  * Cross_Cloud_Clinical_Auditor (Plan C: Doble Lectura GCP Gemini SOLO en Nivel 1 Rojo)
+  * Audit_Security_Worker (SQLite Pydantic SHA-256 integral + GCP Firestore/GCS WORM Santiago)
 """
 
 import asyncio
@@ -29,12 +29,23 @@ from typing import Any, Callable, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-from config import get_settings, resolve_azure_api_key
+from clinical_nlp import AnamnesisAnalysis, analyze_chilean_anamnesis
+from config import get_cloud_readiness, get_settings, resolve_azure_api_key
+from fhir_exporter import build_hl7_fhir_diagnostic_report
+from gcp_audit import (
+    GCPAuditSyncResult,
+    sync_record_to_gcp_santiago,
+    verify_record_against_gcp_santiago,
+)
+from guardrails import GuardrailResult, inspect_and_sanitize_inputs
 from llm_client import (
+    CrossCloudAuditResult,
     LLMInferenceResult,
+    audit_clinical_report_cross_cloud,
     build_clinical_prompt,
     build_deterministic_fallback,
     call_azure_openai,
+    call_gcp_gemini,
     call_lm_studio,
 )
 from rag import query_kb1_criterios_clinicos, query_kb2_protocolos_triage
@@ -44,6 +55,8 @@ from vision import calculate_differential_metrics, process_lesion_image
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "dermaguard_clinical.db")
 LOG_PATH = os.path.join(BASE_DIR, "dermaguard_observability.log")
+
+VALID_CHAOS_MODES = {"none", "azure", "azure_gcp", "all_cloud"}
 
 # ---------------------------------------------------------------------------
 # 1. SISTEMA DE LOGS Y OBSERVABILIDAD PERSISTENTE (SQLite + Archivo + Caché)
@@ -87,9 +100,15 @@ def init_clinical_database(db_path: Optional[str] = None) -> None:
                 control_2_circularity REAL NOT NULL,
                 delta_circularity REAL NOT NULL,
                 triage_level TEXT NOT NULL,
+                glasgow_score INTEGER NOT NULL DEFAULT 0,
+                patient_notes_sanitized TEXT NOT NULL DEFAULT '',
                 protocol_version TEXT NOT NULL DEFAULT 'PROT-DERMA-2026-V2',
                 llm_provider TEXT NOT NULL DEFAULT 'azure_gpt4o',
                 fallback_triggered INTEGER NOT NULL DEFAULT 0,
+                concordance_score INTEGER,
+                audit_passed INTEGER,
+                gcp_audit_status TEXT NOT NULL DEFAULT 'skipped_unconfigured',
+                gcp_forensic_uri TEXT,
                 kb1_sources_used TEXT NOT NULL,
                 kb2_sources_used TEXT NOT NULL,
                 clinical_report_excerpt TEXT NOT NULL,
@@ -99,7 +118,6 @@ def init_clinical_database(db_path: Optional[str] = None) -> None:
             """
         )
 
-        # Migración no destructiva para bases SQLite preexistentes
         existing_cols = {
             row[1] for row in conn.execute("PRAGMA table_info(clinical_evaluations)").fetchall()
         }
@@ -107,9 +125,15 @@ def init_clinical_database(db_path: Optional[str] = None) -> None:
             ("study_code", "TEXT NOT NULL DEFAULT 'NO-ESPECIFICADO'"),
             ("anatomical_site", "TEXT NOT NULL DEFAULT 'No especificada'"),
             ("control_interval", "TEXT NOT NULL DEFAULT '6 meses (Estándar)'"),
+            ("glasgow_score", "INTEGER NOT NULL DEFAULT 0"),
+            ("patient_notes_sanitized", "TEXT NOT NULL DEFAULT ''"),
             ("protocol_version", "TEXT NOT NULL DEFAULT 'PROT-DERMA-2026-V2'"),
             ("llm_provider", "TEXT NOT NULL DEFAULT 'azure_gpt4o'"),
             ("fallback_triggered", "INTEGER NOT NULL DEFAULT 0"),
+            ("concordance_score", "INTEGER"),
+            ("audit_passed", "INTEGER"),
+            ("gcp_audit_status", "TEXT NOT NULL DEFAULT 'skipped_unconfigured'"),
+            ("gcp_forensic_uri", "TEXT"),
             ("clinical_report_full", "TEXT NOT NULL DEFAULT ''"),
         ]
         for col_name, col_def in migrations:
@@ -162,7 +186,16 @@ def emit_agent_log(
     )
     if status in ("ERROR", "TIMEOUT"):
         logger.error(msg)
-    elif status in ("RETRY", "FALLBACK", "FALLBACK_LOCAL", "FALLBACK_MATH"):
+    elif status in (
+        "RETRY",
+        "CHAOS_SIMULATED",
+        "GUARDRAIL_BLOCKED",
+        "FALLBACK",
+        "FALLBACK_GCP",
+        "FALLBACK_LOCAL",
+        "FALLBACK_MATH",
+        "DEGRADED_FALLBACK",
+    ):
         logger.warning(msg)
     else:
         logger.info(msg)
@@ -212,9 +245,13 @@ class ClinicalEvaluationRecord(BaseModel):
     control_2_circularity: float = Field(..., ge=0.0, le=1.5)
     delta_circularity: float
     triage_level: str
+    glasgow_score: int = 0
+    patient_notes_sanitized: str = ""
     protocol_version: str = Field(default=PROTOCOL_VERSION)
     llm_provider: str = Field(default="azure_gpt4o")
     fallback_triggered: bool = False
+    concordance_score: Optional[int] = None
+    audit_passed: Optional[bool] = None
     kb1_sources_used: str
     kb2_sources_used: str
     clinical_report_full: str
@@ -250,14 +287,20 @@ def database_write_tool(
         "control_2_circularity": record.control_2_circularity,
         "delta_circularity": record.delta_circularity,
         "triage_level": record.triage_level,
+        "glasgow_score": record.glasgow_score,
+        "patient_notes_sanitized": record.patient_notes_sanitized,
         "protocol_version": record.protocol_version,
         "llm_provider": record.llm_provider,
         "fallback_triggered": bool(record.fallback_triggered),
+        "concordance_score": record.concordance_score,
+        "audit_passed": record.audit_passed,
         "kb1_sources_used": record.kb1_sources_used,
         "kb2_sources_used": record.kb2_sources_used,
         "clinical_report_full": record.clinical_report_full,
     }
     integrity_hash = compute_record_sha256(canonical_payload)
+
+    audit_passed_int = None if record.audit_passed is None else (1 if record.audit_passed else 0)
 
     with _get_db_connection(db_path) as conn:
         cur = conn.cursor()
@@ -267,10 +310,12 @@ def database_write_tool(
                 trace_id, created_at, study_code, anatomical_site, control_interval,
                 control_1_area, control_2_area, delta_area_percent,
                 control_1_circularity, control_2_circularity, delta_circularity,
-                triage_level, protocol_version, llm_provider, fallback_triggered,
+                triage_level, glasgow_score, patient_notes_sanitized,
+                protocol_version, llm_provider, fallback_triggered,
+                concordance_score, audit_passed,
                 kb1_sources_used, kb2_sources_used,
                 clinical_report_excerpt, clinical_report_full, integrity_sha256
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 record.trace_id,
@@ -285,9 +330,13 @@ def database_write_tool(
                 record.control_2_circularity,
                 record.delta_circularity,
                 record.triage_level,
+                record.glasgow_score,
+                record.patient_notes_sanitized,
                 record.protocol_version,
                 record.llm_provider,
                 1 if record.fallback_triggered else 0,
+                record.concordance_score,
+                audit_passed_int,
                 record.kb1_sources_used,
                 record.kb2_sources_used,
                 excerpt,
@@ -303,7 +352,34 @@ def database_write_tool(
         "trace_id": record.trace_id,
         "created_at": created_at,
         "integrity_sha256": integrity_hash,
+        "full_record": {**canonical_payload, "integrity_sha256": integrity_hash},
     }
+
+
+def _update_gcp_sync_status(
+    record_id: int,
+    sync_status: str,
+    forensic_uri: Optional[str],
+    db_path: Optional[str] = None,
+) -> None:
+    with _get_db_connection(db_path) as conn:
+        conn.execute(
+            "UPDATE clinical_evaluations SET gcp_audit_status = ?, gcp_forensic_uri = ? WHERE id = ?",
+            (sync_status, forensic_uri, record_id),
+        )
+        conn.commit()
+
+
+def get_clinical_record_by_id(
+    record_id: int,
+    db_path: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    with _get_db_connection(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT * FROM clinical_evaluations WHERE id = ?", (record_id,)
+        ).fetchone()
+        return dict(row) if row else None
 
 
 def verify_clinical_record_integrity(
@@ -311,14 +387,11 @@ def verify_clinical_record_integrity(
     db_path: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """Recalcula el hash SHA-256 sobre el registro persistido para detectar cualquier alteración."""
-    with _get_db_connection(db_path) as conn:
-        conn.row_factory = sqlite3.Row
-        row = conn.execute(
-            "SELECT * FROM clinical_evaluations WHERE id = ?", (record_id,)
-        ).fetchone()
-        if not row:
-            return None
-        r = dict(row)
+    r = get_clinical_record_by_id(record_id, db_path=db_path)
+    if not r:
+        return None
+
+    audit_passed_val = None if r.get("audit_passed") is None else bool(r.get("audit_passed"))
 
     canonical_payload = {
         "trace_id": r["trace_id"],
@@ -333,9 +406,13 @@ def verify_clinical_record_integrity(
         "control_2_circularity": float(r["control_2_circularity"]),
         "delta_circularity": float(r["delta_circularity"]),
         "triage_level": r["triage_level"],
+        "glasgow_score": int(r.get("glasgow_score") or 0),
+        "patient_notes_sanitized": r.get("patient_notes_sanitized") or "",
         "protocol_version": r["protocol_version"],
         "llm_provider": r["llm_provider"],
         "fallback_triggered": bool(r["fallback_triggered"]),
+        "concordance_score": r.get("concordance_score"),
+        "audit_passed": audit_passed_val,
         "kb1_sources_used": r["kb1_sources_used"],
         "kb2_sources_used": r["kb2_sources_used"],
         "clinical_report_full": r["clinical_report_full"],
@@ -348,6 +425,27 @@ def verify_clinical_record_integrity(
         "valid": expected_hash == stored_hash,
         "stored_sha256": stored_hash,
         "recomputed_sha256": expected_hash,
+        "gcp_audit_status": r.get("gcp_audit_status"),
+        "gcp_forensic_uri": r.get("gcp_forensic_uri"),
+    }
+
+
+async def verify_clinical_record_cross_cloud(
+    record_id: int,
+    db_path: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Valida integridad local SQLite SHA-256 y la cruza contra Cloud Firestore en GCP Santiago."""
+    local_check = verify_clinical_record_integrity(record_id, db_path=db_path)
+    if local_check is None:
+        return None
+
+    gcp_check = await verify_record_against_gcp_santiago(
+        trace_id=local_check["trace_id"],
+        local_sha256=local_check["recomputed_sha256"],
+    )
+    return {
+        **local_check,
+        "gcp_cross_cloud": gcp_check,
     }
 
 
@@ -379,7 +477,7 @@ def list_observability_traces(limit: int = 50, db_path: Optional[str] = None) ->
 
 
 # ---------------------------------------------------------------------------
-# 3. BASE DE NODOS MULTI-AGENTE (3 NIVELES DE PROFUNDIDAD)
+# 3. BASE DE NODOS MULTI-AGENTE (3 NIVELES DE PROFUNDIDAD — 10 NODOS)
 # ---------------------------------------------------------------------------
 class ADKAgentNode:
     """Nodo base del grafo de agentes jerárquico con soporte de sub-agentes, tools y timeouts."""
@@ -401,7 +499,7 @@ class ADKAgentNode:
         self.tools = tools or []
 
 
-# --- NIVEL 3: SUB-AGENTES DE TAREA OPERATIVA (4 Agentes) ---
+# --- NIVEL 3: SUB-AGENTES DE TAREA OPERATIVA (5 Agentes) ---
 
 class GuidelinesKBAgent(ADKAgentNode):
     def __init__(self):
@@ -451,9 +549,10 @@ class TriageProtocolAgent(ADKAgentNode):
         trace_id: str,
         triage_query: str,
         metrics: Dict[str, Any],
+        anamnesis: Optional[AnamnesisAnalysis] = None,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
-        triage: TriageAssessment = evaluate_clinical_triage(metrics)
+        triage: TriageAssessment = evaluate_clinical_triage(metrics, anamnesis=anamnesis)
 
         try:
             ctx = await asyncio.wait_for(
@@ -488,11 +587,11 @@ class PromptSynthesisWorker(ADKAgentNode):
             name="Prompt_Synthesis_Worker",
             level="ADK-L3",
             description=(
-                "Ensambla contexto RAG dual y ejecuta inferencia resiliente: "
-                "Azure GPT-4o (3 retries + backoff) -> LM Studio local -> Respaldo Matemático."
+                "Inferencia Multi-Cloud de 4 anillos (Plan C): "
+                "Azure GPT-4o (3 retries + backoff) -> GCP Vertex Gemini -> LM Studio -> Respaldo Matemático."
             ),
             timeout_sec=settings.azure_timeout_sec,
-            tools=[call_azure_openai, call_lm_studio, build_deterministic_fallback],
+            tools=[call_azure_openai, call_gcp_gemini, call_lm_studio, build_deterministic_fallback],
         )
 
     async def run(
@@ -502,56 +601,124 @@ class PromptSynthesisWorker(ADKAgentNode):
         merged_context: str,
         clinical_context: Optional[Dict[str, str]] = None,
         triage: Optional[TriageAssessment] = None,
+        anamnesis: Optional[AnamnesisAnalysis] = None,
+        simulate_outage: str = "none",
     ) -> Dict[str, Any]:
         settings = get_settings()
+        chaos = simulate_outage if (settings.enable_chaos_mode and simulate_outage in VALID_CHAOS_MODES) else "none"
         max_retries = max(1, settings.llm_max_retries)
         base_delay = settings.llm_retry_base_delay_sec
-        payload = build_clinical_prompt(metrics, merged_context, clinical_context, triage)
+        payload = build_clinical_prompt(metrics, merged_context, clinical_context, triage, anamnesis)
 
         logs: List[Dict[str, Any]] = []
-        last_azure_err = ""
+        error_chain: List[str] = []
+        attempts_total = 0
 
-        # --- ANILLO 1: Azure OpenAI GPT-4o con reintentos reales y backoff exponencial ---
-        for attempt in range(1, max_retries + 1):
-            t0 = time.perf_counter()
+        # --- ANILLO 1: Microsoft Azure AI Foundry (gpt-4o) ---
+        if chaos in ("azure", "azure_gcp", "all_cloud"):
+            attempts_total += 1
+            sim_msg = f"Chaos Mode activo ({chaos}): caída simulada de Azure AI Foundry."
+            error_chain.append(f"Azure: {sim_msg}")
+            logs.append(
+                emit_agent_log(
+                    trace_id, self.level, self.name,
+                    "azure_gpt4o_chaos_bypass", 0.5, "CHAOS_SIMULATED", sim_msg,
+                )
+            )
+        else:
+            last_azure_err = ""
+            for attempt in range(1, max_retries + 1):
+                attempts_total += 1
+                t0 = time.perf_counter()
+                try:
+                    report = await asyncio.wait_for(
+                        call_azure_openai(payload, timeout_sec=settings.azure_timeout_sec),
+                        timeout=settings.azure_timeout_sec + 2.0,
+                    )
+                    dt = (time.perf_counter() - t0) * 1000
+                    status = "OK" if attempt == 1 else "RETRY"
+                    logs.append(
+                        emit_agent_log(
+                            trace_id, self.level, self.name,
+                            f"azure_gpt4o (attempt {attempt}/{max_retries})",
+                            dt, status, f"provider=azure_gpt4o report_chars={len(report)}",
+                        )
+                    )
+                    return {
+                        "result": LLMInferenceResult(
+                            report=report,
+                            provider="azure_gpt4o",
+                            fallback_triggered=False,
+                            attempts=attempts_total,
+                        ),
+                        "logs": logs,
+                    }
+                except Exception as exc:
+                    dt = (time.perf_counter() - t0) * 1000
+                    last_azure_err = str(exc) or exc.__class__.__name__
+                    is_timeout = isinstance(exc, (asyncio.TimeoutError, TimeoutError))
+                    err_status = "TIMEOUT" if is_timeout else ("RETRY" if attempt < max_retries else "ERROR")
+                    logs.append(
+                        emit_agent_log(
+                            trace_id, self.level, self.name,
+                            f"azure_gpt4o_failed (attempt {attempt}/{max_retries})",
+                            dt, err_status, last_azure_err[:180],
+                        )
+                    )
+                    if attempt < max_retries:
+                        await asyncio.sleep(base_delay * (2 ** (attempt - 1)))
+            error_chain.append(f"Azure ({max_retries} intentos): {last_azure_err}")
+
+        # --- ANILLO 2: Google Cloud Platform — Vertex AI / Gemini 2.5 Flash (Failover Activo Multi-Cloud) ---
+        if chaos in ("azure_gcp", "all_cloud"):
+            attempts_total += 1
+            sim_msg = f"Chaos Mode activo ({chaos}): caída simulada de GCP Vertex AI."
+            error_chain.append(f"GCP: {sim_msg}")
+            logs.append(
+                emit_agent_log(
+                    trace_id, self.level, self.name,
+                    "gcp_gemini_chaos_bypass", 0.5, "CHAOS_SIMULATED", sim_msg,
+                )
+            )
+        else:
+            attempts_total += 1
+            t_gcp = time.perf_counter()
             try:
                 report = await asyncio.wait_for(
-                    call_azure_openai(payload, timeout_sec=settings.azure_timeout_sec),
-                    timeout=settings.azure_timeout_sec + 2.0,
+                    call_gcp_gemini(payload, timeout_sec=settings.gcp_timeout_sec),
+                    timeout=settings.gcp_timeout_sec + 2.0,
                 )
-                dt = (time.perf_counter() - t0) * 1000
-                status = "OK" if attempt == 1 else "RETRY"
-                log = emit_agent_log(
-                    trace_id, self.level, self.name,
-                    f"azure_gpt4o (attempt {attempt}/{max_retries})",
-                    dt, status, f"provider=azure_gpt4o report_chars={len(report)}",
-                )
-                logs.append(log)
-                return {
-                    "result": LLMInferenceResult(
-                        report=report,
-                        provider="azure_gpt4o",
-                        fallback_triggered=False,
-                        attempts=attempt,
-                    ),
-                    "logs": logs,
-                }
-            except Exception as exc:
-                dt = (time.perf_counter() - t0) * 1000
-                last_azure_err = str(exc) or exc.__class__.__name__
-                is_timeout = isinstance(exc, (asyncio.TimeoutError, TimeoutError))
-                err_status = "TIMEOUT" if is_timeout else ("RETRY" if attempt < max_retries else "ERROR")
+                dt = (time.perf_counter() - t_gcp) * 1000
                 logs.append(
                     emit_agent_log(
                         trace_id, self.level, self.name,
-                        f"azure_gpt4o_failed (attempt {attempt}/{max_retries})",
-                        dt, err_status, last_azure_err[:180],
+                        "gcp_gemini_active_failover",
+                        dt, "FALLBACK_GCP", f"provider=gcp_gemini report_chars={len(report)}",
                     )
                 )
-                if attempt < max_retries:
-                    await asyncio.sleep(base_delay * (2 ** (attempt - 1)))
+                return {
+                    "result": LLMInferenceResult(
+                        report=report,
+                        provider="gcp_gemini",
+                        fallback_triggered=True,
+                        attempts=attempts_total,
+                        error_detail=" | ".join(error_chain),
+                    ),
+                    "logs": logs,
+                }
+            except Exception as gcp_exc:
+                dt = (time.perf_counter() - t_gcp) * 1000
+                gcp_err = str(gcp_exc) or gcp_exc.__class__.__name__
+                error_chain.append(f"GCP Gemini: {gcp_err}")
+                logs.append(
+                    emit_agent_log(
+                        trace_id, self.level, self.name,
+                        "gcp_gemini_failed", dt, "ERROR", gcp_err[:180],
+                    )
+                )
 
-        # --- ANILLO 2: Contingencia Local (LM Studio :1234) ---
+        # --- ANILLO 3: Contingencia Edge Local (LM Studio :1234 — WAN Off) ---
+        attempts_total += 1
         t_lm = time.perf_counter()
         try:
             report = await asyncio.wait_for(
@@ -571,15 +738,16 @@ class PromptSynthesisWorker(ADKAgentNode):
                     report=report,
                     provider="lm_studio_local",
                     fallback_triggered=True,
-                    attempts=max_retries + 1,
-                    error_detail=f"Azure falló tras {max_retries} intentos: {last_azure_err}",
+                    attempts=attempts_total,
+                    error_detail=" | ".join(error_chain),
                 ),
                 "logs": logs,
             }
         except Exception as lm_exc:
             dt = (time.perf_counter() - t_lm) * 1000
             lm_err = str(lm_exc) or lm_exc.__class__.__name__
-            combined_err = f"Azure: {last_azure_err} | LM Studio: {lm_err}"
+            error_chain.append(f"LM Studio: {lm_err}")
+            combined_err = " | ".join(error_chain)
             fallback_report = build_deterministic_fallback(
                 metrics, triage, clinical_context, combined_err
             )
@@ -595,11 +763,96 @@ class PromptSynthesisWorker(ADKAgentNode):
                     report=fallback_report,
                     provider="math_fallback",
                     fallback_triggered=True,
-                    attempts=max_retries + 1,
+                    attempts=attempts_total,
                     error_detail=combined_err,
                 ),
                 "logs": logs,
             }
+
+
+class CrossCloudClinicalAuditor(ADKAgentNode):
+    """
+    Agente Nivel 3 (Plan C): Doble Lectura Independiente Cross-Cloud.
+    Se dispara EXCLUSIVAMENTE cuando el triage determinista es Nivel 1 Rojo y
+    el informe primario provino de Azure AI Foundry (evita desperdiciar llamadas en
+    casos benignos y elimina el single-model bias en sospecha oncológica).
+    """
+
+    def __init__(self):
+        settings = get_settings()
+        super().__init__(
+            name="Cross_Cloud_Clinical_Auditor",
+            level="ADK-L3",
+            description=(
+                f"Doble lectura oncológica independiente en GCP {settings.gcp_gemini_model} "
+                f"(activada condicionalmente solo en Nivel 1 Rojo sobre informes de Azure {settings.azure_openai_deployment})."
+            ),
+            timeout_sec=25.0,
+            tools=[audit_clinical_report_cross_cloud],
+        )
+
+    async def run(
+        self,
+        trace_id: str,
+        llm_result: LLMInferenceResult,
+        metrics: Dict[str, Any],
+        triage: TriageAssessment,
+        guidelines_context: str = "",
+        simulate_outage: str = "none",
+    ) -> Dict[str, Any]:
+        settings = get_settings()
+        t0 = time.perf_counter()
+
+        # Regla Plan C: solo Nivel 1 Rojo + origen Azure + GCP activo
+        if not settings.enable_cross_cloud_double_read:
+            res = CrossCloudAuditResult(
+                performed=False,
+                summary="Doble lectura deshabilitada por configuración.",
+            )
+            return {"audit": res, "log": None}
+
+        if triage.level_number != 1:
+            res = CrossCloudAuditResult(
+                performed=False,
+                summary=(
+                    f"Plan C: Doble lectura GCP reservada para Nivel 1 Rojo "
+                    f"(caso clasificado en {triage.level_code}; ahorro de latencia y costo)."
+                ),
+            )
+            return {"audit": res, "log": None}
+
+        if llm_result.provider != "azure_gpt4o" or simulate_outage in ("azure_gcp", "all_cloud"):
+            res = CrossCloudAuditResult(
+                performed=False,
+                summary=(
+                    f"Doble lectura cruzada omitida (proveedor primario: {llm_result.provider}, "
+                    f"chaos={simulate_outage})."
+                ),
+            )
+            return {"audit": res, "log": None}
+
+        if guidelines_context:
+            audit_res = await audit_clinical_report_cross_cloud(
+                primary_report=llm_result.report,
+                metrics=metrics,
+                triage=triage,
+                guidelines_context=guidelines_context,
+            )
+        else:
+            audit_res = await audit_clinical_report_cross_cloud(
+                primary_report=llm_result.report,
+                metrics=metrics,
+                triage=triage,
+            )
+        dt = (time.perf_counter() - t0) * 1000
+        status = "OK" if audit_res.performed and audit_res.audit_passed else ("FALLBACK" if not audit_res.performed else "RETRY")
+        log = emit_agent_log(
+            trace_id, self.level, self.name,
+            "gcp_gemini_double_read_level1",
+            dt, status,
+            f"performed={audit_res.performed} concordance={audit_res.concordance_score}% passed={audit_res.audit_passed}",
+        )
+        return {"audit": audit_res, "log": log}
 
 
 class AuditSecurityWorker(ADKAgentNode):
@@ -607,9 +860,12 @@ class AuditSecurityWorker(ADKAgentNode):
         super().__init__(
             name="Audit_Security_Worker",
             level="ADK-L3",
-            description="Valida esquema Pydantic y persiste evaluación en SQLite con firma SHA-256 integral.",
+            description=(
+                "Valida esquema Pydantic, persiste evaluación en SQLite con SHA-256 integral, "
+                "genera HL7 FHIR R4 y replica sello forense a GCP Santiago (Firestore + GCS WORM)."
+            ),
             timeout_sec=get_settings().agent_timeout_sec,
-            tools=[database_write_tool],
+            tools=[database_write_tool, build_hl7_fhir_diagnostic_report, sync_record_to_gcp_santiago],
         )
 
     async def run(
@@ -620,6 +876,7 @@ class AuditSecurityWorker(ADKAgentNode):
         kb1_ctx: str,
         kb2_ctx: str,
         llm_result: LLMInferenceResult,
+        cross_audit: CrossCloudAuditResult,
         clinical_context: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
@@ -636,9 +893,13 @@ class AuditSecurityWorker(ADKAgentNode):
             control_2_circularity=float(metrics.get("control_2_circularity", 0.0)),
             delta_circularity=float(metrics.get("delta_circularity", 0.0)),
             triage_level=triage.priority_label,
+            glasgow_score=triage.glasgow_score,
+            patient_notes_sanitized=ctx.get("patient_notes", "")[:500],
             protocol_version=triage.protocol_version,
             llm_provider=llm_result.provider,
             fallback_triggered=llm_result.fallback_triggered,
+            concordance_score=cross_audit.concordance_score,
+            audit_passed=cross_audit.audit_passed,
             kb1_sources_used=kb1_ctx[:500],
             kb2_sources_used=kb2_ctx[:500],
             clinical_report_full=llm_result.report,
@@ -647,14 +908,30 @@ class AuditSecurityWorker(ADKAgentNode):
             asyncio.to_thread(database_write_tool, record),
             timeout=self.timeout_sec,
         )
+
+        # Generar recurso estándar HL7 FHIR R4 y replicar sello forense a GCP Santiago
+        full_rec = db_res.pop("full_record")
+        fhir_report = build_hl7_fhir_diagnostic_report(full_rec)
+        gcp_sync: GCPAuditSyncResult = await sync_record_to_gcp_santiago(full_rec, fhir_report)
+        await asyncio.to_thread(
+            _update_gcp_sync_status,
+            db_res["record_id"],
+            gcp_sync.status,
+            gcp_sync.gcs_object_uri or gcp_sync.firestore_doc_path,
+        )
+
         dt = (time.perf_counter() - t0) * 1000
         log = emit_agent_log(
             trace_id, self.level, self.name,
-            "database_write_tool (SQLite/Pydantic/SHA-256)", dt, "OK",
-            f"record_id={db_res['record_id']} provider={llm_result.provider} "
-            f"sha256={db_res['integrity_sha256'][:12]}...",
+            "database_write_and_gcp_santiago_sync", dt, "OK",
+            f"record_id={db_res['record_id']} sha256={db_res['integrity_sha256'][:12]}... "
+            f"gcp_sync={gcp_sync.status} ({gcp_sync.gcp_region})",
         )
-        return {"db_record": db_res, "log": log}
+        return {
+            "db_record": db_res,
+            "gcp_audit": gcp_sync,
+            "log": log,
+        }
 
 
 # --- NIVEL 2: COORDINADORES DE DOMINIO (4 Agentes) ---
@@ -676,15 +953,16 @@ class VisionCoordinator(ADKAgentNode):
         bytes_2: bytes,
         box_1: Optional[Dict[str, float]],
         box_2: Optional[Dict[str, float]],
+        apply_dullrazor: bool = True,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         (m1, mask_1), (m2, mask_2) = await asyncio.gather(
             asyncio.wait_for(
-                asyncio.to_thread(process_lesion_image, bytes_1, box_1),
+                asyncio.to_thread(process_lesion_image, bytes_1, box_1, apply_dullrazor),
                 timeout=self.timeout_sec,
             ),
             asyncio.wait_for(
-                asyncio.to_thread(process_lesion_image, bytes_2, box_2),
+                asyncio.to_thread(process_lesion_image, bytes_2, box_2, apply_dullrazor),
                 timeout=self.timeout_sec,
             ),
         )
@@ -692,9 +970,9 @@ class VisionCoordinator(ADKAgentNode):
         dt = (time.perf_counter() - t0) * 1000
         log = emit_agent_log(
             trace_id, self.level, self.name,
-            "edge_cie_lab_morphometry_parallel", dt, "OK",
+            "edge_dullrazor_cie_lab_abcde_parallel", dt, "OK",
             f"delta_area={diff['delta_area_percent']}% delta_circ={diff['delta_circularity']} "
-            f"scale_warning={diff['scale_warning']}",
+            f"asym2={diff['control_2_asymmetry']} hair_c1={diff['hair_removed_c1_percent']}%",
         )
         return {
             "mask_1": mask_1,
@@ -783,13 +1061,17 @@ class ClinicalRAGCoordinator(ADKAgentNode):
         trace_id: str,
         metrics: Dict[str, Any],
         clinical_context: Optional[Dict[str, str]] = None,
+        anamnesis: Optional[AnamnesisAnalysis] = None,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         queries = build_dynamic_rag_queries(metrics, clinical_context)
+        if anamnesis and anamnesis.glasgow_anamnesis_points > 0:
+            queries["kb1_query"] += " Lista de Verificación de 7 Puntos de Glasgow sangrado prurito inflamación."
+            queries["kb2_query"] += " Escala de Glasgow >= 3 derivación urgente Nivel 1 Rojo."
 
         res_kb1, res_kb2 = await asyncio.gather(
             self.kb1_agent.run(trace_id, queries["kb1_query"]),
-            self.kb2_agent.run(trace_id, queries["kb2_query"], metrics),
+            self.kb2_agent.run(trace_id, queries["kb2_query"], metrics, anamnesis=anamnesis),
         )
         merged_context = f"{res_kb1['context']}\n\n{res_kb2['context']}"
         dt = (time.perf_counter() - t0) * 1000
@@ -810,12 +1092,16 @@ class ClinicalRAGCoordinator(ADKAgentNode):
 class LLMInferenceCoordinator(ADKAgentNode):
     def __init__(self):
         self.synthesis_worker = PromptSynthesisWorker()
+        self.cross_auditor = CrossCloudClinicalAuditor()
         super().__init__(
             name="LLM_Inference_Coord",
             level="ADK-L2",
-            description="Supervisa al worker de síntesis clínica y controla resiliencia activa-pasiva.",
+            description=(
+                "Supervisa síntesis clínica Multi-Cloud (Azure -> GCP -> Edge) "
+                "y coordina Doble Lectura independiente en casos Nivel 1 Rojo."
+            ),
             timeout_sec=get_settings().azure_timeout_sec,
-            sub_agents=[self.synthesis_worker],
+            sub_agents=[self.synthesis_worker, self.cross_auditor],
         )
 
     async def run(
@@ -825,26 +1111,54 @@ class LLMInferenceCoordinator(ADKAgentNode):
         merged_context: str,
         clinical_context: Optional[Dict[str, str]] = None,
         triage: Optional[TriageAssessment] = None,
+        anamnesis: Optional[AnamnesisAnalysis] = None,
+        simulate_outage: str = "none",
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
+        triage_obj = triage or evaluate_clinical_triage(metrics, anamnesis=anamnesis)
+
         worker_res = await self.synthesis_worker.run(
-            trace_id, metrics, merged_context, clinical_context, triage
+            trace_id,
+            metrics,
+            merged_context,
+            clinical_context,
+            triage_obj,
+            anamnesis=anamnesis,
+            simulate_outage=simulate_outage,
         )
         llm_res: LLMInferenceResult = worker_res["result"]
-        dt = (time.perf_counter() - t0) * 1000
-        coord_status = (
-            "OK"
-            if not llm_res.fallback_triggered
-            else ("FALLBACK_LOCAL" if llm_res.provider == "lm_studio_local" else "FALLBACK_MATH")
+
+        audit_wrap = await self.cross_auditor.run(
+            trace_id,
+            llm_res,
+            metrics,
+            triage_obj,
+            guidelines_context=merged_context,
+            simulate_outage=simulate_outage,
         )
+        cross_audit: CrossCloudAuditResult = audit_wrap["audit"]
+
+        dt = (time.perf_counter() - t0) * 1000
+        status_map = {
+            "azure_gpt4o": "OK",
+            "gcp_gemini": "FALLBACK_GCP",
+            "lm_studio_local": "FALLBACK_LOCAL",
+            "math_fallback": "FALLBACK_MATH",
+        }
+        coord_status = status_map.get(llm_res.provider, "OK")
         log = emit_agent_log(
             trace_id, self.level, self.name,
-            "coordinate_llm_synthesis", dt, coord_status,
-            f"provider={llm_res.provider} attempts={llm_res.attempts}",
+            "coordinate_multicloud_llm_synthesis", dt, coord_status,
+            f"provider={llm_res.provider} attempts={llm_res.attempts} "
+            f"double_read={cross_audit.performed}",
         )
+        all_logs = [log, *worker_res["logs"]]
+        if audit_wrap["log"] is not None:
+            all_logs.append(audit_wrap["log"])
         return {
             "llm_result": llm_res,
-            "logs": [log, *worker_res["logs"]],
+            "cross_cloud_audit": cross_audit,
+            "logs": all_logs,
         }
 
 
@@ -854,7 +1168,7 @@ class PersistenceCoordinator(ADKAgentNode):
         super().__init__(
             name="Persistence_Coord",
             level="ADK-L2",
-            description="Coordina al sub-agente de auditoría y persistencia segura en base de datos propia.",
+            description="Coordina persistencia local SQLite/SHA-256 y replicación forense GCP Santiago.",
             timeout_sec=get_settings().agent_timeout_sec,
             sub_agents=[self.audit_worker],
         )
@@ -867,20 +1181,29 @@ class PersistenceCoordinator(ADKAgentNode):
         kb1_ctx: str,
         kb2_ctx: str,
         llm_result: LLMInferenceResult,
+        cross_audit: CrossCloudAuditResult,
         clinical_context: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         worker_res = await self.audit_worker.run(
-            trace_id, metrics, triage, kb1_ctx, kb2_ctx, llm_result, clinical_context
+            trace_id,
+            metrics,
+            triage,
+            kb1_ctx,
+            kb2_ctx,
+            llm_result,
+            cross_audit,
+            clinical_context,
         )
         dt = (time.perf_counter() - t0) * 1000
         log = emit_agent_log(
             trace_id, self.level, self.name,
-            "coordinate_db_persistence", dt, "OK",
-            f"Guardado seguro ID={worker_res['db_record']['record_id']}",
+            "coordinate_multicloud_persistence", dt, "OK",
+            f"ID={worker_res['db_record']['record_id']} gcp={worker_res['gcp_audit'].status}",
         )
         return {
             "db_record": worker_res["db_record"],
+            "gcp_audit": worker_res["gcp_audit"],
             "logs": [log, worker_res["log"]],
         }
 
@@ -889,12 +1212,7 @@ class PersistenceCoordinator(ADKAgentNode):
 
 class ClinicalOrchestratorAgent(ADKAgentNode):
     """
-    Agente Raíz (Nivel 1) de la jerarquía multi-agente de 3 niveles (9 agentes en total).
-    Orquesta:
-      1. Vision_Coordinator (Nivel 2 — paralelo Control 1 + Control 2)
-      2. Clinical_RAG_Coord (Nivel 2) -> Guidelines_KB_Agent (N3) + Triage_Protocol_Agent (N3)
-      3. LLM_Inference_Coord (Nivel 2) -> Prompt_Synthesis_Worker (N3)
-      4. Persistence_Coord (Nivel 2) -> Audit_Security_Worker (N3)
+    Agente Raíz (Nivel 1) de la jerarquía multi-agente de 3 niveles (10 agentes — Plan C Multi-Cloud).
     """
 
     def __init__(self):
@@ -905,7 +1223,7 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         super().__init__(
             name="Clinical_Orchestrator_Agent",
             level="ADK-L1",
-            description="Orquestador raíz del flujo clínico multi-agente DermaGuard AI.",
+            description="Orquestador raíz Multi-Cloud (Edge + Microsoft Azure + GCP Santiago).",
             timeout_sec=90.0,
             sub_agents=[
                 self.vision_coord,
@@ -916,20 +1234,23 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         )
 
     def get_topology(self) -> Dict[str, Any]:
-        _, secret_source = resolve_azure_api_key()
+        settings = get_settings()
+        _, secret_source = resolve_azure_api_key(settings)
         return {
-            "framework": "Arquitectura Multi-Agente Jerárquica de 3 Niveles (Patrón ADK en Python asyncio)",
+            "framework": "Arquitectura Multi-Agente Jerárquica de 3 Niveles (Patrón ADK en Python asyncio — Plan C Multi-Cloud)",
             "depth_levels": 3,
-            "total_agents": 9,
+            "total_agents": 10,
             "secret_source": secret_source,
             "protocol_version": PROTOCOL_VERSION,
+            "cloud_readiness": get_cloud_readiness(settings),
             "level_1_root": self.name,
             "level_2_coordinators": [a.name for a in self.sub_agents],
             "level_3_workers_and_kb_agents": [
-                "Guidelines_KB_Agent (KB1: Consenso Melanoma + Guía MINSAL)",
-                "Triage_Protocol_Agent (KB2: Protocolos Triage PROT-DERMA-2026-V2 N1-N4)",
-                "Prompt_Synthesis_Worker (Azure GPT-4o 3x Retry/Backoff -> LM Studio -> Respaldo Matemático)",
-                "Audit_Security_Worker (Tool API Base de Datos Propia SQLite/Pydantic + SHA-256 integral)",
+                "Guidelines_KB_Agent (KB1: Azure AI Search + Espejo Edge ChromaDB — Consenso Melanoma + Guía MINSAL)",
+                "Triage_Protocol_Agent (KB2: Azure AI Search + Espejo Edge ChromaDB — Protocolos Triage PROT-DERMA-2026-V2 N1-N4)",
+                f"Prompt_Synthesis_Worker (Azure {settings.azure_openai_deployment} -> GCP {settings.gcp_gemini_model} -> Edge LM Studio -> Math)",
+                f"Cross_Cloud_Clinical_Auditor (Plan C: Doble Lectura GCP {settings.gcp_gemini_model} con KB1+KB2 solo en Nivel 1 Rojo)",
+                "Audit_Security_Worker (SQLite SHA-256 + HL7 FHIR R4 + GCP Firestore/GCS WORM Santiago)",
             ],
         }
 
@@ -940,40 +1261,92 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         box_1: Optional[Dict[str, float]],
         box_2: Optional[Dict[str, float]],
         clinical_context: Optional[Dict[str, str]] = None,
+        apply_dullrazor: bool = True,
+        simulate_outage: str = "none",
     ) -> Dict[str, Any]:
         trace_id = f"adk-{uuid.uuid4().hex[:8]}"
         t_start = time.perf_counter()
         pipeline_logs: List[Dict[str, Any]] = []
-        ctx = clinical_context or {
+        raw_ctx = clinical_context or {
             "study_code": "NO-ESPECIFICADO",
             "anatomical_site": "No especificada",
             "control_interval": "6 meses (Estándar)",
+            "patient_notes": "",
         }
+
+        # Paso 0A: Guardrail de Seguridad Anti-Prompt Injection
+        t_guard = time.perf_counter()
+        guardrail: GuardrailResult = inspect_and_sanitize_inputs(
+            study_code=raw_ctx.get("study_code", ""),
+            patient_notes=raw_ctx.get("patient_notes", ""),
+        )
+        ctx = {
+            "study_code": guardrail.sanitized_study_code,
+            "anatomical_site": raw_ctx.get("anatomical_site") or "No especificada",
+            "control_interval": raw_ctx.get("control_interval") or "6 meses (Estándar)",
+            "patient_notes": guardrail.sanitized_patient_notes,
+        }
+        if not guardrail.safe:
+            pipeline_logs.append(
+                emit_agent_log(
+                    trace_id, self.level, self.name,
+                    "security_guardrail_prompt_injection",
+                    (time.perf_counter() - t_guard) * 1000,
+                    "GUARDRAIL_BLOCKED",
+                    f"risk={guardrail.risk_level} patterns={','.join(guardrail.blocked_patterns)}",
+                )
+            )
+
+        # Paso 0B: Análisis NLP de Anamnesis Clínica (Español Chileno -> Escala Glasgow)
+        t_nlp = time.perf_counter()
+        anamnesis: AnamnesisAnalysis = analyze_chilean_anamnesis(
+            patient_notes=ctx["patient_notes"],
+            anatomical_site=ctx["anatomical_site"],
+        )
+        if anamnesis.raw_notes_present:
+            pipeline_logs.append(
+                emit_agent_log(
+                    trace_id, self.level, self.name,
+                    "chilean_anamnesis_glasgow_nlp",
+                    (time.perf_counter() - t_nlp) * 1000,
+                    "OK",
+                    f"glasgow_anamnesis_pts={anamnesis.glasgow_anamnesis_points} findings={len(anamnesis.findings)}",
+                )
+            )
 
         emit_agent_log(
             trace_id, self.level, self.name,
             "start_multi_agent_pipeline", 0.0, "OK",
-            f"study={ctx.get('study_code')} site={ctx.get('anatomical_site')}",
+            f"study={ctx.get('study_code')} site={ctx.get('anatomical_site')} chaos={simulate_outage}",
         )
 
-        # Paso 1: Coordinador de Visión Perimetral (Nivel 2 — paralelo)
-        vis_res = await self.vision_coord.run(trace_id, bytes_1, bytes_2, box_1, box_2)
+        # Paso 1: Visión Perimetral Edge (DullRazor + CIE LAB ΔE76 + ABCDE en paralelo, 0 fotos a la nube)
+        vis_res = await self.vision_coord.run(
+            trace_id, bytes_1, bytes_2, box_1, box_2, apply_dullrazor=apply_dullrazor
+        )
         pipeline_logs.append(vis_res["log"])
         metrics = vis_res["metrics"]
 
-        # Paso 2: Coordinador RAG Clínico (Nivel 2) -> KB1 y KB2 + Triage N1-N4 (Nivel 3)
-        rag_res = await self.rag_coord.run(trace_id, metrics, ctx)
+        # Paso 2: RAG Dual + Triage Determinista N1-N4 + Escala Glasgow (Nivel 2 -> Nivel 3)
+        rag_res = await self.rag_coord.run(trace_id, metrics, ctx, anamnesis=anamnesis)
         pipeline_logs.extend(rag_res["logs"])
         triage: TriageAssessment = rag_res["triage"]
 
-        # Paso 3: Coordinador de Inferencia LLM (Nivel 2) -> Worker Resiliente (Nivel 3)
+        # Paso 3: Inferencia Multi-Cloud + Doble Lectura Condicional Nivel 1 Rojo (Nivel 2 -> Nivel 3)
         llm_res_wrap = await self.llm_coord.run(
-            trace_id, metrics, rag_res["merged_context"], ctx, triage
+            trace_id,
+            metrics,
+            rag_res["merged_context"],
+            ctx,
+            triage,
+            anamnesis=anamnesis,
+            simulate_outage=simulate_outage,
         )
         pipeline_logs.extend(llm_res_wrap["logs"])
         llm_result: LLMInferenceResult = llm_res_wrap["llm_result"]
+        cross_audit: CrossCloudAuditResult = llm_res_wrap["cross_cloud_audit"]
 
-        # Paso 4: Coordinador de Persistencia (Nivel 2) -> Auditoría SQLite + SHA-256 (Nivel 3)
+        # Paso 4: Auditoría SQLite SHA-256 + Replicación Forense GCP Santiago (Nivel 2 -> Nivel 3)
         db_res = await self.persistence_coord.run(
             trace_id,
             metrics,
@@ -981,16 +1354,19 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
             rag_res["kb1_context"],
             rag_res["kb2_context"],
             llm_result,
+            cross_audit,
             ctx,
         )
         pipeline_logs.extend(db_res["logs"])
+        gcp_audit: GCPAuditSyncResult = db_res["gcp_audit"]
 
         total_ms = (time.perf_counter() - t_start) * 1000
         final_status = "OK" if not llm_result.fallback_triggered else "DEGRADED_FALLBACK"
         root_log = emit_agent_log(
             trace_id, self.level, self.name,
             "complete_multi_agent_pipeline", total_ms, final_status,
-            f"db_record_id={db_res['db_record']['record_id']} provider={llm_result.provider}",
+            f"db_record_id={db_res['db_record']['record_id']} provider={llm_result.provider} "
+            f"glasgow={triage.glasgow_score} gcp_sync={gcp_audit.status}",
         )
         pipeline_logs.append(root_log)
 
@@ -1000,14 +1376,19 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
             "metrics": metrics,
             "triage": triage.model_dump(),
             "clinical_context": ctx,
+            "anamnesis": anamnesis.model_dump(),
+            "security_guardrail": guardrail.model_dump(),
             "retrieved_guidelines": rag_res["merged_context"],
             "clinical_report": llm_result.report,
+            "cross_cloud_audit": cross_audit.model_dump(),
+            "gcp_audit": gcp_audit.model_dump(),
             "adk_metadata": {
                 "trace_id": trace_id,
                 "triage_level": triage.priority_label,
                 "llm_provider": llm_result.provider,
                 "fallback_triggered": llm_result.fallback_triggered,
                 "llm_attempts": llm_result.attempts,
+                "chaos_mode_used": simulate_outage,
                 "total_latency_ms": round(total_ms, 2),
                 "database_record": db_res["db_record"],
                 "agents_executed": len(pipeline_logs),
@@ -1016,5 +1397,4 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         }
 
 
-# Instancia singleton del Orquestador Raíz
 orchestrator_agent = ClinicalOrchestratorAgent()

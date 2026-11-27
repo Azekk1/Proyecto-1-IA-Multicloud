@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 820" width="1400" height="820" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+    </marker>
+    <filter id="card-shadow" x="-3%" y="-3%" width="106%" height="110%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Clean Light Clinical Canvas -->
+  <rect width="1400" height="820" fill="#f8fafc"/>
+
+  <!-- ==================== HEADER ==================== -->
+  <rect x="32" y="24" width="1336" height="76" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <rect x="32" y="24" width="10" height="76" rx="5" fill="#0f766e"/>
+  <text x="62" y="59" font-size="25" font-weight="800" fill="#0f172a">DermaGuard AI — Arquitectura Multi-Cloud</text>
+  <text x="62" y="84" font-size="14" fill="#475569">Edge Local (Privacidad Ley 20.584)  •  Microsoft Azure  •  Google Cloud Santiago</text>
+
+  <rect x="1080" y="40" width="268" height="44" rx="22" fill="#f0fdf4" stroke="#86efac" stroke-width="1.4"/>
+  <text x="1214" y="67" text-anchor="middle" font-size="14" font-weight="800" fill="#166534">100% Recall Rojo · 0% FN</text>
+
+  <!-- ==================== ZONE 1: EDGE LOCAL ==================== -->
+  <rect x="32" y="120" width="1336" height="202" rx="18" fill="#ffffff" stroke="#0f766e" stroke-width="2.2" filter="url(#card-shadow)"/>
+  <rect x="32" y="120" width="1336" height="46" rx="16" fill="#ecfdf5"/>
+  <text x="56" y="149" font-size="17" font-weight="800" fill="#0f766e">1. EDGE LOCAL (CLÍNICA / CESFAM)</text>
+
+  <rect x="1028" y="130" width="320" height="28" rx="14" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+  <text x="1188" y="149" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b91c1c">0 fotografías salen a internet</text>
+
+  <!-- 4 Clean Edge Nodes -->
+  <!-- Node 1 -->
+  <rect x="56" y="186" width="286" height="112" rx="13" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="74" y="202" width="30" height="30" rx="8" fill="#e2e8f0"/>
+  <text x="89" y="222" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">1</text>
+  <text x="116" y="222" font-size="16" font-weight="800" fill="#0f172a">Estación Web React</text>
+  <text x="74" y="256" font-size="13.5" fill="#475569">Fotos T0 / T1 + ROI + Notas</text>
+  <text x="74" y="279" font-size="12.5" font-weight="700" fill="#0f766e">Interfaz PACS + Chaos Demo</text>
+
+  <!-- Node 2 -->
+  <rect x="386" y="186" width="290" height="112" rx="13" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.6"/>
+  <rect x="404" y="202" width="30" height="30" rx="8" fill="#ccfbf1"/>
+  <text x="419" y="222" text-anchor="middle" font-size="14" font-weight="800" fill="#0f766e">2</text>
+  <text x="446" y="222" font-size="16" font-weight="800" fill="#0f766e">OpenCV + Guardrail</text>
+  <text x="404" y="256" font-size="13.5" fill="#334155">DullRazor · CIE LAB · ABCDE</text>
+  <text x="404" y="279" font-size="12.5" font-weight="700" fill="#0f766e">NLP Chileno + Anti-Injection</text>
+
+  <!-- Node 3 -->
+  <rect x="720" y="186" width="290" height="112" rx="13" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.6"/>
+  <rect x="738" y="202" width="30" height="30" rx="8" fill="#fee2e2"/>
+  <text x="753" y="222" text-anchor="middle" font-size="14" font-weight="800" fill="#991b1b">3</text>
+  <text x="780" y="222" font-size="16" font-weight="800" fill="#991b1b">Triage Determinista</text>
+  <text x="738" y="256" font-size="13.5" fill="#334155">Protocolo N1–N4 + Glasgow</text>
+  <text x="738" y="279" font-size="12.5" font-weight="700" fill="#b91c1c">Inmutable · Nivel 1 (&lt;=48-72h)</text>
+
+  <!-- Node 4 -->
+  <rect x="1054" y="186" width="290" height="112" rx="13" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.6"/>
+  <rect x="1072" y="202" width="30" height="30" rx="8" fill="#fef3c7"/>
+  <text x="1087" y="222" text-anchor="middle" font-size="14" font-weight="800" fill="#92400e">4</text>
+  <text x="1114" y="222" font-size="16" font-weight="800" fill="#92400e">Respaldo Offline</text>
+  <text x="1072" y="256" font-size="13.5" fill="#334155">ChromaDB · SQLite SHA-256</text>
+  <text x="1072" y="279" font-size="12.5" font-weight="700" fill="#b45309">LM Studio + Math (Sin WAN)</text>
+
+  <!-- Arrows inside Edge -->
+  <line x1="342" y1="242" x2="381" y2="242" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arr-teal)"/>
+  <line x1="676" y1="242" x2="715" y2="242" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arr-teal)"/>
+  <line x1="1010" y1="242" x2="1049" y2="242" stroke="#d97706" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#arr-amber)"/>
+
+  <!-- ==================== PRIVACY DIVIDER ==================== -->
+  <line x1="32" y1="362" x2="1368" y2="362" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="8 6"/>
+  <rect x="425" y="343" width="550" height="38" rx="19" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="700" y="367" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">Solo JSON anonimizado + SHA-256 + HL7 FHIR R4 (HTTPS)</text>
+
+  <!-- Down Connectors -->
+  <line x1="336" y1="322" x2="336" y2="404" stroke="#0284c7" stroke-width="3" marker-end="url(#arr-blue)"/>
+  <text x="320" y="393" text-anchor="end" font-size="13" font-weight="800" fill="#0369a1">RAG + Inferencia Primaria</text>
+
+  <line x1="1064" y1="322" x2="1064" y2="404" stroke="#16a34a" stroke-width="3" marker-end="url(#arr-green)"/>
+  <text x="1080" y="393" font-size="13" font-weight="800" fill="#15803d">Custodia Chile + Failover</text>
+
+  <!-- ==================== ZONE 2: MICROSOFT AZURE ==================== -->
+  <rect x="32" y="410" width="602" height="302" rx="18" fill="#ffffff" stroke="#0284c7" stroke-width="2.2" filter="url(#card-shadow)"/>
+  <rect x="32" y="410" width="602" height="46" rx="16" fill="#eff6ff"/>
+  <text x="56" y="439" font-size="16.5" font-weight="800" fill="#0369a1">2. MICROSOFT AZURE (Stateless)</text>
+  <text x="614" y="439" text-anchor="end" font-size="13" font-weight="700" fill="#1d4ed8">eastus2 + southcentralus</text>
+
+  <!-- Azure Block 1: Foundry -->
+  <rect x="56" y="474" width="268" height="122" rx="13" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.6"/>
+  <text x="74" y="505" font-size="16" font-weight="800" fill="#0c4a6e">Azure AI Foundry</text>
+  <text x="74" y="534" font-size="14" font-weight="700" fill="#0369a1">GPT-5.5 + Embeddings</text>
+  <text x="74" y="560" font-size="13" fill="#475569">Anillo 1 Primario</text>
+  <text x="74" y="582" font-size="12.5" font-weight="800" fill="#0284c7">Calidad: 5.0 / 5.0</text>
+
+  <!-- Azure Block 2: AI Search -->
+  <rect x="342" y="474" width="268" height="122" rx="13" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="360" y="505" font-size="16" font-weight="800" fill="#0f172a">Azure AI Search</text>
+  <text x="360" y="534" font-size="14" font-weight="700" fill="#0369a1">KB1 + KB2 (HNSW + BM25)</text>
+  <text x="360" y="560" font-size="13" fill="#475569">515 guías + 9 protocolos</text>
+  <text x="360" y="582" font-size="12.5" font-weight="700" fill="#475569">Free Tier ($0/mes)</text>
+
+  <!-- Azure Block 3: Blob + NSG -->
+  <rect x="56" y="612" width="554" height="78" rx="13" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="76" y="644" font-size="15" font-weight="800" fill="#0f172a">Azure Blob Storage + NSG Zero-Trust</text>
+  <text x="76" y="670" font-size="13" fill="#475569">Corpus PDFs MINSAL + Reglas HTTPS 443 · Cero datos de pacientes</text>
+
+  <!-- ==================== ZONE 3: GOOGLE CLOUD ==================== -->
+  <rect x="766" y="410" width="602" height="302" rx="18" fill="#ffffff" stroke="#16a34a" stroke-width="2.2" filter="url(#card-shadow)"/>
+  <rect x="766" y="410" width="602" height="46" rx="16" fill="#f0fdf4"/>
+  <text x="790" y="439" font-size="16.5" font-weight="800" fill="#15803d">3. GOOGLE CLOUD (Chile)</text>
+  <text x="1348" y="439" text-anchor="end" font-size="13" font-weight="700" fill="#166534">southamerica-west1</text>
+
+  <!-- GCP Block 1: Vertex AI -->
+  <rect x="790" y="474" width="268" height="122" rx="13" fill="#fefce8" stroke="#fde047" stroke-width="1.6"/>
+  <text x="808" y="505" font-size="16" font-weight="800" fill="#854d0e">Vertex AI</text>
+  <text x="808" y="534" font-size="14" font-weight="700" fill="#a16207">Gemini 3 Flash</text>
+  <text x="808" y="560" font-size="13" fill="#475569">Anillo 2 Failover + Auditor</text>
+  <text x="808" y="582" font-size="12.5" font-weight="800" fill="#a16207">Calidad: 4.55 / 5.0</text>
+
+  <!-- GCP Block 2: Firestore + WORM -->
+  <rect x="1076" y="474" width="268" height="122" rx="13" fill="#f0fdf4" stroke="#86efac" stroke-width="1.6"/>
+  <text x="1094" y="505" font-size="16" font-weight="800" fill="#166534">Custodia Forense</text>
+  <text x="1094" y="534" font-size="14" font-weight="700" fill="#15803d">Firestore + GCS WORM</text>
+  <text x="1094" y="560" font-size="13" fill="#475569">SHA-256 + HL7 FHIR R4</text>
+  <text x="1094" y="582" font-size="12.5" font-weight="800" fill="#15803d">Cifrado Cloud KMS (CL)</text>
+
+  <!-- GCP Block 3: KB Mirror + IAM -->
+  <rect x="790" y="612" width="554" height="78" rx="13" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="810" y="644" font-size="15" font-weight="800" fill="#0f172a">GCS KB Mirror + Secret Manager + IAM</text>
+  <text x="810" y="670" font-size="13" fill="#475569">Espejo guías MINSAL en Santiago + Service Account mínimo privilegio</text>
+
+  <!-- ==================== CROSS-CLOUD BRIDGE (ON TOP) ==================== -->
+  <line x1="634" y1="560" x2="762" y2="560" stroke="#dc2626" stroke-width="3.2" marker-end="url(#arr-red)"/>
+  <rect x="640" y="498" width="120" height="50" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="700" y="519" text-anchor="middle" font-size="12" font-weight="800" fill="#b91c1c">Doble Lectura</text>
+  <text x="700" y="537" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">Solo Nivel 1 Rojo</text>
+
+  <!-- ==================== CLEAN FOOTER BAR ==================== -->
+  <rect x="32" y="734" width="1336" height="62" rx="14" fill="#ffffff" stroke="#64748b" stroke-width="1.5" filter="url(#card-shadow)"/>
+  <text x="700" y="771" text-anchor="middle" font-size="14" fill="#334155">
+    <tspan font-weight="800" fill="#0f172a">Terraform IaC:</tspan> 28 recursos (Azure + GCP)   |   
+    <tspan font-weight="800" fill="#0f172a">Orquestación:</tspan> 10 Agentes (3 Niveles)   |   
+    <tspan font-weight="800" fill="#0f172a">Failover:</tspan> Azure → GCP → LM Studio → Determinista
+  </text>
+</svg>

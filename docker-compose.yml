@@ -1,0 +1,35 @@
+# Despliegue Edge Local Containerizado — DermaGuard AI (Plan C Multi-Cloud)
+# Garantía Ley 20.584: La visión computacional OpenCV corre localmente en este nodo Edge;
+# ninguna fotografía biométrica sale hacia Microsoft Azure ni Google Cloud Santiago.
+
+services:
+  dermaguard-edge-backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: dermaguard-edge-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - backend/.env
+    environment:
+      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:8080,http://127.0.0.1:5173
+    volumes:
+      - ./backend/dermaguard_clinical.db:/app/backend/dermaguard_clinical.db
+      - ./backend/chroma_db:/app/backend/chroma_db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  dermaguard-clinical-ui:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000
+    container_name: dermaguard-clinical-ui
+    ports:
+      - "8080:80"
+    depends_on:
+      - dermaguard-edge-backend
+    restart: unless-stopped

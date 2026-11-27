@@ -36,6 +36,18 @@ frontend/.env
 .DS_Store
 Thumbs.db
 
+# Terraform state, variables privadas y credenciales GCP/Azure
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+gcp-sa-key.json
+*credentials*.json
+backend/gcp-credentials.json
+
 # Archivos temporales de Office / Word
 ~$*.docx
 ~$*.doc
