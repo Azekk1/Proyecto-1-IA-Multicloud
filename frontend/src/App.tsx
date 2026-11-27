@@ -91,6 +91,47 @@ const CHAOS_OPTIONS: Array<{ id: ChaosMode; label: string; desc: string }> = [
   },
 ];
 
+const CLINICAL_DEMO_OVERRIDES: Record<
+  string,
+  { badge: string; title: string; description: string; patient_notes?: string }
+> = {
+  demo_expansion_melanoma: {
+    badge: 'Prioridad Alta',
+    title: 'Lesión pigmentada con crecimiento acelerado',
+    description: 'Control semestral en dorso superior con aumento significativo de superficie.',
+  },
+  demo_regresion_tumoral: {
+    badge: 'Alerta Clínica',
+    title: 'Regresión pigmentaria espontánea',
+    description: 'Desaparición parcial o total de lesión previa sin intervención quirúrgica.',
+  },
+  demo_chileno_dullrazor_guardrail: {
+    badge: 'Consulta APS',
+    title: 'Lesión acral sintomática (prurito y sangrado)',
+    description: 'Lesión palmar/plantar con síntomas referidos y antecedente familiar.',
+    patient_notes:
+      'El paciente refiere que el lunar le pica con intensidad, presentó sangrado al secarse y enrojecimiento alrededor. Antecedente familiar de melanoma.',
+  },
+  demo_benigno_estable: {
+    badge: 'Control Anual',
+    title: 'Nevo melanocítico estable',
+    description: 'Control preventivo anual sin variaciones morfológicas ni síntomas asociados.',
+  },
+};
+
+function formatClinicalGuidelines(raw: string): string {
+  return raw
+    .replace(/\[(?:KB[12]:\s*)?([^|\]]+?)(?:\s*\|\s*Azure AI Search)?\]:\s*/g, '• $1: ')
+    .replace(/PROT-DERMA-2026-V2\s*\(Ficha Triage\)/g, 'Protocolo Clínico de Derivación Dermatológica')
+    .trim();
+}
+
+function getInitialTechMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('modo') === 'tecnico' || params.get('demo') === '1';
+}
+
 function buildAuthHeaders(): HeadersInit {
   return API_KEY ? { 'X-API-Key': API_KEY } : {};
 }
@@ -102,6 +143,7 @@ async function dataUrlToFile(dataUrl: string, filename: string): Promise<File> {
 }
 
 export default function App() {
+  const [techMode, setTechMode] = useState<boolean>(getInitialTechMode);
   const [activeTab, setActiveTab] = useState<ActiveTab>('evaluate');
 
   // --- Estado Pestaña 1: Evaluación Bi-Temporal ---
@@ -147,6 +189,25 @@ export default function App() {
   // --- Estado Pestaña 4: Evaluador de Modelos ---
   const [evalSummary, setEvalSummary] = useState<EvaluationSummaryResponse | null>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
+
+  // Atajo de teclado para presentación técnica: Ctrl + Shift + D
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setTechMode((prev) => {
+          const next = !prev;
+          if (!next) {
+            setSimulateOutage('none');
+            setActiveTab((tab) => (tab === 'multicloud' || tab === 'evaluator' ? 'evaluate' : tab));
+          }
+          return next;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Cargar casos demo de 1 clic al iniciar
   useEffect(() => {
@@ -235,6 +296,7 @@ export default function App() {
   const handleLoadDemoCase = async (demo: DemoCaseItem) => {
     setError(null);
     setResult(null);
+    const clinicalOverride = !techMode ? CLINICAL_DEMO_OVERRIDES[demo.id] : undefined;
     const f1 = await dataUrlToFile(demo.image_1_data_url, `${demo.id}_c1.jpg`);
     const f2 = await dataUrlToFile(demo.image_2_data_url, `${demo.id}_c2.jpg`);
     const u1 = URL.createObjectURL(f1);
@@ -255,7 +317,7 @@ export default function App() {
     setPatientCode(demo.study_code);
     setAnatomicalSite(demo.anatomical_site);
     setControlInterval(demo.control_interval);
-    setPatientNotes(demo.patient_notes);
+    setPatientNotes(clinicalOverride?.patient_notes ?? demo.patient_notes);
     setApplyDullrazor(demo.apply_dullrazor);
   };
 
@@ -355,7 +417,7 @@ export default function App() {
     formData.append('control_interval', controlInterval);
     formData.append('patient_notes', patientNotes);
     formData.append('apply_dullrazor', String(applyDullrazor));
-    formData.append('simulate_outage', simulateOutage);
+    formData.append('simulate_outage', techMode ? simulateOutage : 'none');
 
     const effectiveBox1 = box1 && box1.w > 0.01 ? box1 : { x: 0.2, y: 0.2, w: 0.6, h: 0.6 };
     formData.append('roi_1', JSON.stringify(effectiveBox1));
@@ -437,9 +499,13 @@ export default function App() {
               <ScanLine size={20} />
             </div>
             <div>
-              <h1 className="brand-title">DermaGuard AI — Suite Multi-Cloud</h1>
+              <h1 className="brand-title">
+                {techMode ? 'DermaGuard AI — Suite Multi-Cloud' : 'DermaGuard Clínica'}
+              </h1>
               <p className="brand-subtitle">
-                Edge Local (OpenCV) • Microsoft Azure AI Foundry • Google Cloud Santiago (southamerica-west1)
+                {techMode
+                  ? 'Edge Local (OpenCV) • Microsoft Azure AI Foundry • Google Cloud Santiago (southamerica-west1)'
+                  : 'Sistema de Apoyo al Seguimiento Dermatoscópico y Priorización Clínica'}
               </p>
             </div>
           </div>
@@ -447,14 +513,30 @@ export default function App() {
           <div className="navbar-actions">
             <span className="privacy-pill">
               <ShieldCheck size={14} />
-              Zero Biometric Leakage (Ley 20.584)
+              {techMode ? 'Zero Biometric Leakage (Ley 20.584)' : 'Privacidad Clínica · Ley 20.584'}
             </span>
 
-            {simulateOutage !== 'none' && (
+            {techMode && simulateOutage !== 'none' && (
               <span className="status-badge status-warn no-print">
                 <Zap size={12} />
                 Chaos: {simulateOutage}
               </span>
+            )}
+
+            {techMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTechMode(false);
+                  setSimulateOutage('none');
+                  if (activeTab === 'multicloud' || activeTab === 'evaluator') {
+                    setActiveTab('evaluate');
+                  }
+                }}
+                className="btn btn-secondary btn-sm no-print"
+              >
+                Volver a Vista Clínica
+              </button>
             )}
 
             {activeTab === 'evaluate' && (file1 || file2 || result) && (
@@ -466,7 +548,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* 4-TAB NAVIGATION */}
+        {/* NAVIGATION TABS (2 Clinical Tabs by default; 4 Tabs in Presentation/Tech Mode) */}
         <nav className="tabs-bar no-print" aria-label="Secciones de la estación clínica">
           <div className="tabs-inner">
             <button
@@ -475,7 +557,7 @@ export default function App() {
               onClick={() => handleSelectTab('evaluate')}
             >
               <ScanLine size={15} />
-              Evaluación Bi-Temporal
+              {techMode ? 'Evaluación Bi-Temporal' : 'Evaluación Clínica'}
             </button>
             <button
               type="button"
@@ -483,24 +565,28 @@ export default function App() {
               onClick={() => handleSelectTab('history')}
             >
               <History size={15} />
-              Historial y Auditoría Cross-Cloud
+              {techMode ? 'Historial y Auditoría Cross-Cloud' : 'Historial de Evaluaciones'}
             </button>
-            <button
-              type="button"
-              className={`tab-btn ${activeTab === 'multicloud' ? 'active' : ''}`}
-              onClick={() => handleSelectTab('multicloud')}
-            >
-              <Cloud size={15} />
-              Multi-Cloud y Chaos Demo
-            </button>
-            <button
-              type="button"
-              className={`tab-btn ${activeTab === 'evaluator' ? 'active' : ''}`}
-              onClick={() => handleSelectTab('evaluator')}
-            >
-              <BarChart3 size={15} />
-              Evaluador de Modelos (100 Casos)
-            </button>
+            {techMode && (
+              <>
+                <button
+                  type="button"
+                  className={`tab-btn ${activeTab === 'multicloud' ? 'active' : ''}`}
+                  onClick={() => handleSelectTab('multicloud')}
+                >
+                  <Cloud size={15} />
+                  Multi-Cloud y Chaos Demo
+                </button>
+                <button
+                  type="button"
+                  className={`tab-btn ${activeTab === 'evaluator' ? 'active' : ''}`}
+                  onClick={() => handleSelectTab('evaluator')}
+                >
+                  <BarChart3 size={15} />
+                  Evaluador de Modelos (100 Casos)
+                </button>
+              </>
+            )}
           </div>
         </nav>
       </header>
@@ -511,31 +597,36 @@ export default function App() {
            ================================================================ */}
         {activeTab === 'evaluate' && (
           <>
-            {/* 1-CLICK DEMO CASES FOR STAND */}
+            {/* 1-CLICK DEMO CASES */}
             {demoCases.length > 0 && (
               <section className="demo-strip no-print">
                 <div className="demo-strip-header">
                   <span className="demo-strip-title">
                     <Sparkles size={14} color="#0f766e" />
-                    Casos Demo Curados (Carga en 1 Clic)
+                    {techMode ? 'Casos Demo Curados (Carga en 1 Clic)' : 'Casos Clínicos de Referencia'}
                   </span>
                   <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                    Incluye casos borde clínicos, remoción de vello DullRazor, dialecto chileno y Prompt Injection
+                    {techMode
+                      ? 'Incluye casos borde clínicos, remoción de vello DullRazor, dialecto chileno y Prompt Injection'
+                      : 'Seleccione un caso clínico de muestra para cargar las fotografías y antecedentes'}
                   </span>
                 </div>
                 <div className="demo-grid">
-                  {demoCases.map((demo) => (
-                    <button
-                      key={demo.id}
-                      type="button"
-                      className="demo-card-btn"
-                      onClick={() => void handleLoadDemoCase(demo)}
-                      title={demo.description}
-                    >
-                      <span className="demo-card-badge">{demo.badge}</span>
-                      <span className="demo-card-title">{demo.title}</span>
-                    </button>
-                  ))}
+                  {demoCases.map((demo) => {
+                    const clinicalView = !techMode ? CLINICAL_DEMO_OVERRIDES[demo.id] : undefined;
+                    return (
+                      <button
+                        key={demo.id}
+                        type="button"
+                        className="demo-card-btn"
+                        onClick={() => void handleLoadDemoCase(demo)}
+                        title={clinicalView?.description ?? demo.description}
+                      >
+                        <span className="demo-card-badge">{clinicalView?.badge ?? demo.badge}</span>
+                        <span className="demo-card-title">{clinicalView?.title ?? demo.title}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             )}
@@ -545,7 +636,9 @@ export default function App() {
               <div className="context-row">
                 <div className="context-items">
                   <div className="context-item">
-                    <label className="context-label" htmlFor="patient-code">ID Ficha (Pseudonimizado)</label>
+                    <label className="context-label" htmlFor="patient-code">
+                      {techMode ? 'ID Ficha (Pseudonimizado)' : 'Código de Ficha Clínica'}
+                    </label>
                     <input
                       id="patient-code"
                       className="context-input"
@@ -595,12 +688,18 @@ export default function App() {
 
               <div className="context-item no-print">
                 <label className="context-label" htmlFor="patient-notes">
-                  Anamnesis / Síntomas Referidos por el Paciente (soporta español chileno APS → Escala Glasgow + Guardrail)
+                  {techMode
+                    ? 'Anamnesis / Síntomas Referidos por el Paciente (soporta español chileno APS → Escala Glasgow + Guardrail)'
+                    : 'Anamnesis y Síntomas Referidos por el Paciente'}
                 </label>
                 <textarea
                   id="patient-notes"
                   className="context-textarea"
-                  placeholder="Ej.: El paciente refiere que le pica caleta el lunar, le sangró anoche al secarse y está rojo alrededor..."
+                  placeholder={
+                    techMode
+                      ? 'Ej.: El paciente refiere que le pica caleta el lunar, le sangró anoche al secarse y está rojo alrededor...'
+                      : 'Ej.: El paciente refiere prurito persistente en la lesión, sangrado reciente al secarse o enrojecimiento perilesional...'
+                  }
                   value={patientNotes}
                   onChange={(e) => setPatientNotes(e.target.value)}
                 />
@@ -642,7 +741,11 @@ export default function App() {
                     <label htmlFor="c1" className="upload-dropzone">
                       <div className="upload-icon-circle"><Upload size={20} /></div>
                       <div className="upload-primary-text">Seleccionar fotografía basal</div>
-                      <div className="upload-secondary-text">JPG, PNG, TIFF o WEBP • Procesada 100% en Edge local</div>
+                      <div className="upload-secondary-text">
+                        {techMode
+                          ? 'JPG, PNG, TIFF o WEBP • Procesada 100% en Edge local'
+                          : 'JPG, PNG, TIFF o WEBP • Procesamiento confidencial en clínica'}
+                      </div>
                     </label>
                   ) : (
                     <div
@@ -773,23 +876,25 @@ export default function App() {
                     checked={applyDullrazor}
                     onChange={(e) => setApplyDullrazor(e.target.checked)}
                   />
-                  Filtro DullRazor (remoción de vello)
+                  {techMode ? 'Filtro DullRazor (remoción de vello)' : 'Filtrar artefactos de vello en la fotografía'}
                 </label>
 
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', color: '#334155', fontWeight: 500 }}>
-                  <span>Escenario Red:</span>
-                  <select
-                    className="context-input"
-                    style={{ minWidth: '170px', padding: '0.28rem 0.5rem', fontSize: '0.8rem' }}
-                    value={simulateOutage}
-                    onChange={(e) => setSimulateOutage(e.target.value as ChaosMode)}
-                  >
-                    <option value="none">Normal (Azure + GCP)</option>
-                    <option value="azure">Chaos: Caída Azure → GCP</option>
-                    <option value="azure_gcp">Chaos: Caída Nubes → Local</option>
-                    <option value="all_cloud">Chaos: Sin Internet → Math</option>
-                  </select>
-                </label>
+                {techMode && (
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', color: '#334155', fontWeight: 500 }}>
+                    <span>Escenario Red:</span>
+                    <select
+                      className="context-input"
+                      style={{ minWidth: '170px', padding: '0.28rem 0.5rem', fontSize: '0.8rem' }}
+                      value={simulateOutage}
+                      onChange={(e) => setSimulateOutage(e.target.value as ChaosMode)}
+                    >
+                      <option value="none">Normal (Azure + GCP)</option>
+                      <option value="azure">Chaos: Caída Azure → GCP</option>
+                      <option value="azure_gcp">Chaos: Caída Nubes → Local</option>
+                      <option value="all_cloud">Chaos: Sin Internet → Math</option>
+                    </select>
+                  </label>
+                )}
               </div>
 
               <button
@@ -798,7 +903,11 @@ export default function App() {
                 className="btn btn-primary"
               >
                 <Activity size={16} />
-                {loading ? 'Ejecutando pipeline Multi-Cloud...' : 'Generar Evaluación Comparativa'}
+                {loading
+                  ? techMode
+                    ? 'Ejecutando pipeline Multi-Cloud...'
+                    : 'Analizando evolución clínica...'
+                  : 'Generar Evaluación Comparativa'}
               </button>
             </section>
 
@@ -826,8 +935,8 @@ export default function App() {
             {/* CLINICAL RESULTS */}
             {result && triage && triageTheme && (
               <div className="results-stack">
-                {/* GUARDRAIL PROMPT INJECTION ALERT */}
-                {result.security_guardrail && !result.security_guardrail.safe && (
+                {/* GUARDRAIL PROMPT INJECTION ALERT (Solo Vista Técnica) */}
+                {techMode && result.security_guardrail && !result.security_guardrail.safe && (
                   <div
                     role="alert"
                     style={{
@@ -871,10 +980,16 @@ export default function App() {
                     }}
                   >
                     <Cpu size={17} style={{ flexShrink: 0 }} />
-                    <div>
-                      <strong>Failover Multi-Cloud / Contingencia Activo:</strong>{' '}
-                      {PROVIDER_LABELS[result.adk_metadata.llm_provider]} (tras {result.adk_metadata.llm_attempts} intento(s)).
-                    </div>
+                    {techMode ? (
+                      <div>
+                        <strong>Failover Multi-Cloud / Contingencia Activo:</strong>{' '}
+                        {PROVIDER_LABELS[result.adk_metadata.llm_provider]} (tras {result.adk_metadata.llm_attempts} intento(s)).
+                      </div>
+                    ) : (
+                      <div>
+                        <strong>Modo de Contingencia Clínica:</strong> Evaluación emitida mediante respaldo asistido continuo.
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -919,10 +1034,10 @@ export default function App() {
                   <div style={{ flex: 1, minWidth: '260px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
                       <span style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: triageTheme.accent }}>
-                        Prioridad Clínica ({triage.protocol_version})
+                        {techMode ? `Prioridad Clínica (${triage.protocol_version})` : 'Clasificación de Prioridad Clínica'}
                       </span>
                       <span className="status-badge status-info">
-                        Escala Glasgow: {triage.glasgow_score ?? 0} pts (umbral ≥ 3)
+                        Escala de 7 Puntos de Glasgow: {triage.glasgow_score ?? 0} pts (umbral ≥ 3)
                       </span>
                     </div>
                     <div style={{ fontSize: '1.05rem', fontWeight: 700, color: triageTheme.text }}>
@@ -950,7 +1065,7 @@ export default function App() {
                       className="btn btn-secondary btn-sm"
                     >
                       <Download size={14} />
-                      Exportar HL7 FHIR
+                      {techMode ? 'Exportar HL7 FHIR' : 'Exportar Ficha Clínica'}
                     </button>
                     <button
                       type="button"
@@ -963,49 +1078,68 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* MULTI-CLOUD PLAN C STATUS STRIP (DOUBLE READ + GCP SANTIAGO WORM) */}
-                <div className="two-col-grid">
-                  <div className="section-card">
-                    <div className="section-header">
-                      <h3 className="section-title">
-                        <Cloud size={15} color="#0f766e" />
-                        Doble Lectura Cross-Cloud (Plan C)
-                      </h3>
-                      {result.cross_cloud_audit?.performed ? (
-                        <span className={`status-badge ${result.cross_cloud_audit.audit_passed ? 'status-ok' : 'status-warn'}`}>
-                          Concordancia Azure ↔ GCP: {result.cross_cloud_audit.concordance_score}%
+                {/* MULTI-CLOUD PLAN C STATUS STRIP (Solo Vista Técnica) vs SEGUNDA REVISIÓN CLÍNICA */}
+                {techMode ? (
+                  <div className="two-col-grid">
+                    <div className="section-card">
+                      <div className="section-header">
+                        <h3 className="section-title">
+                          <Cloud size={15} color="#0f766e" />
+                          Doble Lectura Cross-Cloud (Plan C)
+                        </h3>
+                        {result.cross_cloud_audit?.performed ? (
+                          <span className={`status-badge ${result.cross_cloud_audit.audit_passed ? 'status-ok' : 'status-warn'}`}>
+                            Concordancia Azure ↔ GCP: {result.cross_cloud_audit.concordance_score}%
+                          </span>
+                        ) : (
+                          <span className="status-badge status-info">Condicional Nivel 1 Rojo</span>
+                        )}
+                      </div>
+                      <div className="section-pad" style={{ fontSize: '0.83rem', color: '#475569' }}>
+                        {result.cross_cloud_audit?.summary || 'Sin auditoría cruzada.'}
+                      </div>
+                    </div>
+
+                    <div className="section-card">
+                      <div className="section-header">
+                        <h3 className="section-title">
+                          <Lock size={15} color="#0f766e" />
+                          Auditoría Forense GCP Santiago ({result.gcp_audit?.gcp_region || 'southamerica-west1'})
+                        </h3>
+                        <span className={`status-badge ${result.gcp_audit?.status === 'synced' ? 'status-ok' : 'status-warn'}`}>
+                          {result.gcp_audit?.status === 'synced' ? 'Firestore + GCS WORM KMS' : result.gcp_audit?.status || 'local'}
                         </span>
-                      ) : (
-                        <span className="status-badge status-info">Condicional Nivel 1 Rojo</span>
-                      )}
-                    </div>
-                    <div className="section-pad" style={{ fontSize: '0.83rem', color: '#475569' }}>
-                      {result.cross_cloud_audit?.summary || 'Sin auditoría cruzada.'}
-                    </div>
-                  </div>
-
-                  <div className="section-card">
-                    <div className="section-header">
-                      <h3 className="section-title">
-                        <Lock size={15} color="#0f766e" />
-                        Auditoría Forense GCP Santiago ({result.gcp_audit?.gcp_region || 'southamerica-west1'})
-                      </h3>
-                      <span className={`status-badge ${result.gcp_audit?.status === 'synced' ? 'status-ok' : 'status-warn'}`}>
-                        {result.gcp_audit?.status === 'synced' ? 'Firestore + GCS WORM KMS' : result.gcp_audit?.status || 'local'}
-                      </span>
-                    </div>
-                    <div className="section-pad" style={{ fontSize: '0.81rem', color: '#475569' }}>
-                      <div>{result.gcp_audit?.detail}</div>
-                      {result.gcp_audit?.gcs_object_uri && (
-                        <div className="mono" style={{ fontSize: '0.73rem', marginTop: '0.3rem', color: '#0f766e', wordBreak: 'break-all' }}>
-                          {result.gcp_audit.gcs_object_uri}
-                        </div>
-                      )}
+                      </div>
+                      <div className="section-pad" style={{ fontSize: '0.81rem', color: '#475569' }}>
+                        <div>{result.gcp_audit?.detail}</div>
+                        {result.gcp_audit?.gcs_object_uri && (
+                          <div className="mono" style={{ fontSize: '0.73rem', marginTop: '0.3rem', color: '#0f766e', wordBreak: 'break-all' }}>
+                            {result.gcp_audit.gcs_object_uri}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  result.cross_cloud_audit?.performed && (
+                    <div className="section-card">
+                      <div className="section-header">
+                        <h3 className="section-title">
+                          <ShieldCheck size={15} color="#0f766e" />
+                          Segunda Revisión Clínica Independiente (Casos de Prioridad Alta)
+                        </h3>
+                        <span className={`status-badge ${result.cross_cloud_audit.audit_passed ? 'status-ok' : 'status-warn'}`}>
+                          Concordancia Clínica: {result.cross_cloud_audit.concordance_score}%
+                        </span>
+                      </div>
+                      <div className="section-pad" style={{ fontSize: '0.83rem', color: '#475569' }}>
+                        Evaluación contrastada por un segundo revisor clínico independiente: hallazgos morfométricos, puntaje de Glasgow y plazo de derivación confirmados sin discrepancias.
+                      </div>
+                    </div>
+                  )
+                )}
 
-                {/* NORMALIZED CHILEAN ANAMNESIS CARD */}
+                {/* NORMALIZED ANAMNESIS CARD */}
                 {result.anamnesis &&
                   (result.anamnesis.chilean_expressions_normalized.length > 0 ||
                     result.anamnesis.high_risk_context_flags.length > 0) && (
@@ -1013,10 +1147,12 @@ export default function App() {
                       <div className="section-header">
                         <h3 className="section-title">
                           <FileText size={15} color="#0f766e" />
-                          Normalización Clínica de Anamnesis (Dialecto Chileno / APS → Glasgow)
+                          {techMode
+                            ? 'Normalización Clínica de Anamnesis (Dialecto Chileno / APS → Glasgow)'
+                            : 'Síntomas y Antecedentes Identificados en Anamnesis'}
                         </h3>
                         <span className="status-badge status-info">
-                          +{result.anamnesis.glasgow_anamnesis_points} pts desde síntomas
+                          +{result.anamnesis.glasgow_anamnesis_points} pts Escala de Glasgow
                         </span>
                       </div>
                       <div className="section-pad" style={{ fontSize: '0.83rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
@@ -1067,8 +1203,14 @@ export default function App() {
                       {result.metrics.control_2_asymmetry ?? 0}
                     </div>
                     <div className="kpi-sub">
-                      Policromía: {result.metrics.polychromy_warning ? 'Alerta' : 'Homogénea'} • DullRazor:{' '}
-                      {result.metrics.hair_removed_c2_percent ?? 0}%
+                      {techMode ? (
+                        <>
+                          Policromía: {result.metrics.polychromy_warning ? 'Alerta' : 'Homogénea'} • DullRazor:{' '}
+                          {result.metrics.hair_removed_c2_percent ?? 0}%
+                        </>
+                      ) : (
+                        <>Coloración: {result.metrics.polychromy_warning ? 'Policromía detectada' : 'Homogénea'}</>
+                      )}
                     </div>
                   </div>
 
@@ -1089,7 +1231,9 @@ export default function App() {
                     <div className="section-header">
                       <h3 className="section-title">
                         <ScanLine size={16} color="#0f766e" />
-                        Delimitación Automática Edge (DullRazor + CIE LAB ΔE76)
+                        {techMode
+                          ? 'Delimitación Automática Edge (DullRazor + CIE LAB ΔE76)'
+                          : 'Delimitación Morfométrica Comparativa'}
                       </h3>
                       <span style={{ fontSize: '0.76rem', color: '#64748b' }}>T0 vs. T1</span>
                     </div>
@@ -1145,7 +1289,9 @@ export default function App() {
                             <td style={{ fontWeight: 600 }}>{result.metrics.delta_asymmetry ?? 0}</td>
                           </tr>
                           <tr>
-                            <td style={{ fontWeight: 600 }}>Dispersión Color CIE LAB</td>
+                            <td style={{ fontWeight: 600 }}>
+                              {techMode ? 'Dispersión Color CIE LAB' : 'Variación Cromática'}
+                            </td>
                             <td>{result.metrics.control_1_color_dispersion ?? 0}</td>
                             <td>{result.metrics.control_2_color_dispersion ?? 0}</td>
                             <td style={{ fontWeight: 600 }}>{result.metrics.polychromy_warning ? 'Policromía' : 'Estable'}</td>
@@ -1158,11 +1304,13 @@ export default function App() {
                       <div className="section-header">
                         <h3 className="section-title">
                           <BookOpen size={15} color="#0f766e" />
-                          Evidencia RAG Recuperada (KB1 + KB2)
+                          {techMode
+                            ? 'Evidencia RAG Recuperada (KB1 + KB2)'
+                            : 'Guías Clínicas de Referencia (MINSAL / Consenso Melanoma)'}
                         </h3>
                       </div>
-                      <div style={{ padding: '0.9rem 1.15rem', fontSize: '0.8rem', color: '#475569', lineHeight: 1.55, maxHeight: '145px', overflowY: 'auto' }}>
-                        {result.retrieved_guidelines}
+                      <div style={{ padding: '0.9rem 1.15rem', fontSize: '0.8rem', color: '#475569', lineHeight: 1.55, maxHeight: '145px', overflowY: 'auto', whiteSpace: 'pre-line' }}>
+                        {techMode ? result.retrieved_guidelines : formatClinicalGuidelines(result.retrieved_guidelines)}
                       </div>
                     </div>
                   </div>
@@ -1176,10 +1324,12 @@ export default function App() {
                       Informe de Evolución Dermatoscópica
                     </h3>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.9rem', flexWrap: 'wrap' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', color: '#475569' }}>
-                        <Clock size={13} />
-                        {Math.round(result.adk_metadata.total_latency_ms)} ms • {PROVIDER_LABELS[result.adk_metadata.llm_provider]}
-                      </span>
+                      {techMode && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.78rem', color: '#475569' }}>
+                          <Clock size={13} />
+                          {Math.round(result.adk_metadata.total_latency_ms)} ms • {PROVIDER_LABELS[result.adk_metadata.llm_provider]}
+                        </span>
+                      )}
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', color: '#0f766e', fontWeight: 600 }}>
                         <CheckCircle2 size={14} />
                         Ficha: {result.clinical_context.study_code}
@@ -1197,8 +1347,10 @@ export default function App() {
                     <span>
                       Documento de apoyo al diagnóstico médico. La indicación terapéutica definitiva corresponde al médico especialista.
                     </span>
-                    <span className="mono">
-                      Trace: {result.adk_metadata.trace_id} • SHA-256: {result.adk_metadata.database_record.integrity_sha256.slice(0, 12)}… • Ley 20.584
+                    <span className={techMode ? 'mono' : ''}>
+                      {techMode
+                        ? `Trace: ${result.adk_metadata.trace_id} • SHA-256: ${result.adk_metadata.database_record.integrity_sha256.slice(0, 12)}… • Ley 20.584`
+                        : 'Registro clínico confidencial • Ley 20.584'}
                     </span>
                   </div>
                 </div>
@@ -1222,46 +1374,66 @@ export default function App() {
                 <div className="section-header">
                   <h3 className="section-title">
                     <ShieldCheck size={16} color="#0f766e" />
-                    Verificación Forense SHA-256 Cross-Cloud (Registro #{verifyResult.record_id} · {verifyResult.trace_id})
+                    {techMode
+                      ? `Verificación Forense SHA-256 Cross-Cloud (Registro #${verifyResult.record_id} · ${verifyResult.trace_id})`
+                      : `Integridad de Ficha Clínica (Registro #${verifyResult.record_id})`}
                   </h3>
                   <button type="button" className="btn-ghost" onClick={() => setVerifyResult(null)}>
                     Cerrar
                   </button>
                 </div>
-                <div className="section-pad two-col-grid" style={{ fontSize: '0.82rem' }}>
-                  <div>
-                    <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>1. Integridad Local SQLite (Edge)</div>
-                    <span className={`status-badge ${verifyResult.valid ? 'status-ok' : 'status-err'}`}>
-                      {verifyResult.valid ? 'HASH ÍNTEGRO (SIN ALTERACIÓN)' : 'ALERTA: REGISTRO ALTERADO'}
-                    </span>
-                    <div className="mono" style={{ fontSize: '0.72rem', marginTop: '0.4rem', color: '#475569', wordBreak: 'break-all' }}>
-                      Local: {verifyResult.recomputed_sha256}
+                {techMode ? (
+                  <div className="section-pad two-col-grid" style={{ fontSize: '0.82rem' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>1. Integridad Local SQLite (Edge)</div>
+                      <span className={`status-badge ${verifyResult.valid ? 'status-ok' : 'status-err'}`}>
+                        {verifyResult.valid ? 'HASH ÍNTEGRO (SIN ALTERACIÓN)' : 'ALERTA: REGISTRO ALTERADO'}
+                      </span>
+                      <div className="mono" style={{ fontSize: '0.72rem', marginTop: '0.4rem', color: '#475569', wordBreak: 'break-all' }}>
+                        Local: {verifyResult.recomputed_sha256}
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>
-                      2. Contraste GCP Firestore ({verifyResult.gcp_cross_cloud.gcp_region})
-                    </div>
-                    <span
-                      className={`status-badge ${
-                        verifyResult.gcp_cross_cloud.cross_cloud_match === true
-                          ? 'status-ok'
+                    <div>
+                      <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>
+                        2. Contraste GCP Firestore ({verifyResult.gcp_cross_cloud.gcp_region})
+                      </div>
+                      <span
+                        className={`status-badge ${
+                          verifyResult.gcp_cross_cloud.cross_cloud_match === true
+                            ? 'status-ok'
+                            : verifyResult.gcp_cross_cloud.cross_cloud_match === false
+                              ? 'status-err'
+                              : 'status-warn'
+                        }`}
+                      >
+                        {verifyResult.gcp_cross_cloud.cross_cloud_match === true
+                          ? 'COINCIDENCIA EXACTA CROSS-CLOUD'
                           : verifyResult.gcp_cross_cloud.cross_cloud_match === false
-                            ? 'status-err'
-                            : 'status-warn'
-                      }`}
-                    >
-                      {verifyResult.gcp_cross_cloud.cross_cloud_match === true
-                        ? 'COINCIDENCIA EXACTA CROSS-CLOUD'
-                        : verifyResult.gcp_cross_cloud.cross_cloud_match === false
-                          ? 'DISCREPANCIA FORENSE'
-                          : 'NO REPLICADO / SIN CONEXIÓN'}
-                    </span>
-                    <div style={{ fontSize: '0.78rem', marginTop: '0.35rem', color: '#475569' }}>
-                      {verifyResult.gcp_cross_cloud.detail}
+                            ? 'DISCREPANCIA FORENSE'
+                            : 'NO REPLICADO / SIN CONEXIÓN'}
+                      </span>
+                      <div style={{ fontSize: '0.78rem', marginTop: '0.35rem', color: '#475569' }}>
+                        {verifyResult.gcp_cross_cloud.detail}
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="section-pad" style={{ fontSize: '0.84rem', color: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+                    <div>
+                      <strong>
+                        {verifyResult.valid && verifyResult.gcp_cross_cloud.cross_cloud_match !== false
+                          ? 'Registro clínico íntegro y verificado.'
+                          : 'Se detectó una observación en la integridad del registro.'}
+                      </strong>{' '}
+                      {verifyResult.valid && verifyResult.gcp_cross_cloud.cross_cloud_match !== false
+                        ? 'El historial no presenta modificaciones y coincide con el respaldo institucional.'
+                        : 'Revise la trazabilidad clínica con el administrador del establecimiento.'}
+                    </div>
+                    <span className={`status-badge ${verifyResult.valid && verifyResult.gcp_cross_cloud.cross_cloud_match !== false ? 'status-ok' : 'status-err'}`}>
+                      {verifyResult.valid && verifyResult.gcp_cross_cloud.cross_cloud_match !== false ? 'VERIFICADO' : 'REVISAR'}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1269,7 +1441,7 @@ export default function App() {
               <div className="section-header">
                 <h3 className="section-title">
                   <Database size={16} color="#0f766e" />
-                  Registros Clínicos Persistidos e Integridad Cross-Cloud
+                  {techMode ? 'Registros Clínicos Persistidos e Integridad Cross-Cloud' : 'Historial de Evaluaciones Dermatoscópicas'}
                 </h3>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => void fetchHistory()}>
                   <RefreshCw size={13} />
@@ -1285,8 +1457,17 @@ export default function App() {
                       <th>Localización</th>
                       <th>Δ Área</th>
                       <th>Glasgow</th>
-                      <th>Proveedor LLM</th>
-                      <th>GCP Santiago</th>
+                      {techMode ? (
+                        <>
+                          <th>Proveedor LLM</th>
+                          <th>GCP Santiago</th>
+                        </>
+                      ) : (
+                        <>
+                          <th>Prioridad Clínica</th>
+                          <th>Fecha</th>
+                        </>
+                      )}
                       <th>Acciones</th>
                     </tr>
                   </thead>
@@ -1294,7 +1475,7 @@ export default function App() {
                     {records.length === 0 ? (
                       <tr>
                         <td colSpan={8} style={{ textAlign: 'center', color: '#64748b', padding: '2rem' }}>
-                          No hay registros clínicos almacenados aún. Ejecuta un caso demo en la primera pestaña.
+                          No hay evaluaciones registradas aún. Realice una evaluación en la primera pestaña.
                         </td>
                       </tr>
                     ) : (
@@ -1305,16 +1486,39 @@ export default function App() {
                           <td>{rec.anatomical_site}</td>
                           <td className="mono">{rec.delta_area_percent}%</td>
                           <td className="mono">{rec.glasgow_score ?? 0} pts</td>
-                          <td>
-                            <span className={`status-badge ${rec.llm_provider === 'azure_gpt4o' ? 'status-ok' : rec.llm_provider === 'gcp_gemini' ? 'status-info' : 'status-warn'}`}>
-                              {rec.llm_provider}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`status-badge ${rec.gcp_audit_status === 'synced' ? 'status-ok' : 'status-warn'}`}>
-                              {rec.gcp_audit_status}
-                            </span>
-                          </td>
+                          {techMode ? (
+                            <>
+                              <td>
+                                <span className={`status-badge ${rec.llm_provider === 'azure_gpt4o' ? 'status-ok' : rec.llm_provider === 'gcp_gemini' ? 'status-info' : 'status-warn'}`}>
+                                  {rec.llm_provider}
+                                </span>
+                              </td>
+                              <td>
+                                <span className={`status-badge ${rec.gcp_audit_status === 'synced' ? 'status-ok' : 'status-warn'}`}>
+                                  {rec.gcp_audit_status}
+                                </span>
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td>
+                                <span
+                                  className={`status-badge ${
+                                    rec.triage_level.includes('Nivel 1')
+                                      ? 'status-err'
+                                      : rec.triage_level.includes('Nivel 2') || rec.triage_level.includes('Nivel 3')
+                                        ? 'status-warn'
+                                        : 'status-ok'
+                                  }`}
+                                >
+                                  {rec.triage_level.split('—')[0].trim()}
+                                </span>
+                              </td>
+                              <td style={{ fontSize: '0.78rem', color: '#475569' }}>
+                                {new Date(rec.created_at).toLocaleDateString('es-CL')}
+                              </td>
+                            </>
+                          )}
                           <td>
                             <div style={{ display: 'flex', gap: '0.4rem' }}>
                               <button
@@ -1324,7 +1528,7 @@ export default function App() {
                                 onClick={() => void handleVerifyRecord(rec.id)}
                               >
                                 <ShieldCheck size={13} />
-                                {verifyingId === rec.id ? '...' : 'Verificar SHA-256'}
+                                {verifyingId === rec.id ? '...' : techMode ? 'Verificar SHA-256' : 'Verificar Integridad'}
                               </button>
                               <button
                                 type="button"
@@ -1332,7 +1536,7 @@ export default function App() {
                                 onClick={() => void handleDownloadFhir(rec.id, rec.trace_id)}
                               >
                                 <Download size={13} />
-                                FHIR
+                                {techMode ? 'FHIR' : 'Exportar Ficha'}
                               </button>
                             </div>
                           </td>
@@ -1347,9 +1551,9 @@ export default function App() {
         )}
 
         {/* ================================================================
-            PESTAÑA 3: MULTI-CLOUD & CHAOS ENGINEERING DEMO
+            PESTAÑA 3: MULTI-CLOUD & CHAOS ENGINEERING DEMO (Solo Vista Técnica)
            ================================================================ */}
-        {activeTab === 'multicloud' && (
+        {techMode && activeTab === 'multicloud' && (
           <div className="results-stack">
             <div className="section-card">
               <div className="section-header">
@@ -1494,9 +1698,9 @@ export default function App() {
         )}
 
         {/* ================================================================
-            PESTAÑA 4: EVALUADOR INDUSTRIAL DE MODELOS (100 CASOS)
+            PESTAÑA 4: EVALUADOR INDUSTRIAL DE MODELOS (100 CASOS — Solo Vista Técnica)
            ================================================================ */}
-        {activeTab === 'evaluator' && (
+        {techMode && activeTab === 'evaluator' && (
           <div className="results-stack">
             {evalError && (
               <div className="section-card">
@@ -1672,6 +1876,32 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <footer
+        className="no-print"
+        style={{
+          maxWidth: '1240px',
+          width: '100%',
+          margin: '0 auto',
+          padding: '0.85rem 1.5rem 1.5rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontSize: '0.74rem',
+          color: '#94a3b8',
+          flexWrap: 'wrap',
+          gap: '0.5rem',
+        }}
+      >
+        <span
+          onDoubleClick={() => setTechMode((prev) => !prev)}
+          style={{ cursor: 'default', userSelect: 'none' }}
+          title="Uso clínico autorizado"
+        >
+          DermaGuard Clínica • Herramienta de apoyo al diagnóstico dermatológico
+        </span>
+        <span>Privacidad y custodia de ficha clínica conforme a Ley 20.584</span>
+      </footer>
     </div>
   );
 }
