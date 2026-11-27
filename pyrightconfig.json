@@ -1,0 +1,22 @@
+{
+  "venvPath": "backend",
+  "venv": ".venv",
+  "pythonVersion": "3.11",
+  "extraPaths": [
+    "backend"
+  ],
+  "include": [
+    "backend",
+    "scripts/evaluar_70_preguntas.py"
+  ],
+  "exclude": [
+    "backend/.venv",
+    "backend/chroma_db",
+    "**/__pycache__",
+    "frontend/node_modules",
+    "scripts/legacy"
+  ],
+  "typeCheckingMode": "basic",
+  "reportMissingImports": true,
+  "reportMissingTypeStubs": false
+}

@@ -19,6 +19,8 @@
 > Criterio de Asimetría y Geometría Perimetral: Una disminución marcada en el índice de circularidad (delta < -0.08 o circularidad absoluta < 0.60) refleja pérdida de tensión superficial, bordes festoneados, escotaduras o crecimiento radial asimétrico, criterio de atipia estructural.
 
 ### 4. Reporte Clínico Generado
+> **Nota de Auditoría Técnica:** En este experimento temprano con el modelo local ligero **Gemma 4B**, el modelo confundió el valor de $\Delta\text{Circularidad}$ (`0.287`) con la circularidad absoluta actual (`0.4165`). Este hallazgo fundamentó la migración hacia un motor determinista de triage (`backend/triage.py`) y el uso del modelo frontera **Azure GPT-4o** con instrucciones explícitas de separación entre valores absolutos y deltas.
+
 Este análisis se presenta bajo la modalidad de apoyo diagnóstico cuantitativo, basándose estrictamente en los parámetros métricos proporcionados y las guías clínicas recuperadas.
 
 ***

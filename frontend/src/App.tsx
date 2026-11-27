@@ -1,5 +1,9 @@
-import React, { useState, useRef } from 'react';
-import type { DermatologyAnalysisResponse } from './dermatology';
+import React, { useState, useRef, useEffect } from 'react';
+import type {
+  DermatologyAnalysisResponse,
+  TriageColor,
+  LLMProvider,
+} from './dermatology';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import './App.css';
@@ -14,7 +18,9 @@ import {
   CheckCircle2,
   ScanLine,
   BookOpen,
-  Info
+  Info,
+  Clock,
+  Cpu,
 } from 'lucide-react';
 
 interface Box {
@@ -23,6 +29,45 @@ interface Box {
   w: number;
   h: number;
 }
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+const API_KEY = import.meta.env.VITE_API_KEY || '';
+
+const TRIAGE_THEME: Record<
+  TriageColor,
+  { bg: string; border: string; accent: string; text: string }
+> = {
+  red: {
+    bg: '#fef2f2',
+    border: '#fecaca',
+    accent: '#dc2626',
+    text: '#991b1b',
+  },
+  orange: {
+    bg: '#fff7ed',
+    border: '#fed7aa',
+    accent: '#ea580c',
+    text: '#9a3412',
+  },
+  yellow: {
+    bg: '#fefce8',
+    border: '#fef08a',
+    accent: '#ca8a04',
+    text: '#854d0e',
+  },
+  green: {
+    bg: '#f0fdf4',
+    border: '#bbf7d0',
+    accent: '#16a34a',
+    text: '#166534',
+  },
+};
+
+const PROVIDER_LABELS: Record<LLMProvider, string> = {
+  azure_gpt4o: 'Azure AI Foundry (GPT-4o)',
+  lm_studio_local: 'Contingencia Local (LM Studio)',
+  math_fallback: 'Respaldo Matemático Determinista (Edge)',
+};
 
 export default function App() {
   const [file1, setFile1] = useState<File | null>(null);
@@ -33,7 +78,7 @@ export default function App() {
   const [box2, setBox2] = useState<Box | null>(null);
   const [noLesion2, setNoLesion2] = useState<boolean>(false);
 
-  // Datos de contexto clínico de la consulta
+  // Datos de contexto clínico de la consulta (enviados al backend y persistidos)
   const [patientCode, setPatientCode] = useState<string>('FICHA-2026-0419');
   const [anatomicalSite, setAnatomicalSite] = useState<string>('Dorso superior / Escápula');
   const [controlInterval, setControlInterval] = useState<string>('6 meses (Estándar)');
@@ -44,19 +89,44 @@ export default function App() {
 
   const inputRef1 = useRef<HTMLInputElement | null>(null);
   const inputRef2 = useRef<HTMLInputElement | null>(null);
+  const preview1Ref = useRef<string | null>(null);
+  const preview2Ref = useRef<string | null>(null);
 
   const [dragStart1, setDragStart1] = useState<{ x: number; y: number } | null>(null);
   const [dragStart2, setDragStart2] = useState<{ x: number; y: number } | null>(null);
+
+  // Liberación segura de ObjectURLs al desmontar el componente
+  useEffect(() => {
+    return () => {
+      if (preview1Ref.current) URL.revokeObjectURL(preview1Ref.current);
+      if (preview2Ref.current) URL.revokeObjectURL(preview2Ref.current);
+    };
+  }, []);
+
+  // Finalizar arrastre de ROI incluso si el cursor sale del contenedor de la imagen
+  useEffect(() => {
+    if (!dragStart1 && !dragStart2) return;
+    const handleGlobalMouseUp = () => {
+      setDragStart1(null);
+      setDragStart2(null);
+    };
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
+  }, [dragStart1, dragStart2]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, num: 1 | 2) => {
     const file = e.target.files?.[0] || null;
     if (!file) return;
     const url = URL.createObjectURL(file);
     if (num === 1) {
+      if (preview1Ref.current) URL.revokeObjectURL(preview1Ref.current);
+      preview1Ref.current = url;
       setFile1(file);
       setPreview1(url);
       setBox1(null);
     } else {
+      if (preview2Ref.current) URL.revokeObjectURL(preview2Ref.current);
+      preview2Ref.current = url;
       setFile2(file);
       setPreview2(url);
       setBox2(null);
@@ -65,6 +135,14 @@ export default function App() {
   };
 
   const handleReset = () => {
+    if (preview1Ref.current) {
+      URL.revokeObjectURL(preview1Ref.current);
+      preview1Ref.current = null;
+    }
+    if (preview2Ref.current) {
+      URL.revokeObjectURL(preview2Ref.current);
+      preview2Ref.current = null;
+    }
     setFile1(null);
     setFile2(null);
     setPreview1(null);
@@ -125,6 +203,9 @@ export default function App() {
     const formData = new FormData();
     formData.append('file_control_1', file1);
     formData.append('file_control_2', file2);
+    formData.append('study_code', patientCode.trim() || 'NO-ESPECIFICADO');
+    formData.append('anatomical_site', anatomicalSite);
+    formData.append('control_interval', controlInterval);
 
     const effectiveBox1 = box1 && box1.w > 0.01 ? box1 : { x: 0.2, y: 0.2, w: 0.6, h: 0.6 };
     formData.append('roi_1', JSON.stringify(effectiveBox1));
@@ -136,74 +217,42 @@ export default function App() {
       formData.append('roi_2', JSON.stringify(effectiveBox2));
     }
 
+    const headers: HeadersInit = {};
+    if (API_KEY) {
+      headers['X-API-Key'] = API_KEY;
+    }
+
     try {
-      const response = await fetch('http://localhost:8000/api/dermatology-analyze', {
+      const response = await fetch(`${API_BASE_URL}/api/dermatology-analyze`, {
         method: 'POST',
+        headers,
         body: formData,
       });
 
       if (!response.ok) {
-        const err = await response.json().catch(() => null);
-        throw new Error(err?.detail || `Error del servidor (${response.status})`);
+        const errBody = await response.json().catch(() => null);
+        const detail =
+          errBody && typeof errBody.detail === 'string'
+            ? errBody.detail
+            : `Error del servidor (${response.status})`;
+        throw new Error(detail);
       }
 
       const data: DermatologyAnalysisResponse = await response.json();
       setResult(data);
-    } catch (err: any) {
-      setError(err.message || 'No fue posible comunicarse con el servicio de análisis clínico.');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'No fue posible comunicarse con el servicio de análisis clínico.';
+      setError(message);
     } finally {
       setLoading(false);
     }
   };
 
-  const getClinicalTriage = (deltaArea: number, deltaCirc: number) => {
-    if (deltaArea <= -30) {
-      return {
-        priority: 'Prioridad Alta — Derivación Preferente (<= 48–72 h)',
-        summary: 'Reducción significativa de superficie compatible con fenómeno de regresión.',
-        action: 'Biopsia escisional / Evaluación oncológica prioritaria',
-        bg: '#fef2f2',
-        border: '#fecaca',
-        accent: '#dc2626',
-        text: '#991b1b'
-      };
-    }
-    if (deltaArea >= 20) {
-      return {
-        priority: 'Prioridad Alta — Evaluación Especializada',
-        summary: 'Crecimiento dimensional superior al umbral clínico de estabilidad (+20%).',
-        action: 'Dermatoscopia presencial y eventual exéresis diagnóstica',
-        bg: '#fff7ed',
-        border: '#fed7aa',
-        accent: '#ea580c',
-        text: '#9a3412'
-      };
-    }
-    if (deltaCirc <= -0.08) {
-      return {
-        priority: 'Prioridad Moderada — Control Adelantado (<= 30 días)',
-        summary: 'Incremento de irregularidad perimetral y pérdida de simetría.',
-        action: 'Control dermatoscópico digital a corto plazo',
-        bg: '#fefce8',
-        border: '#fef08a',
-        accent: '#ca8a04',
-        text: '#854d0e'
-      };
-    }
-    return {
-      priority: 'Riesgo Bajo — Conducta de Seguimiento Habitual',
-      summary: 'Parámetros dimensionales y morfológicos dentro de rangos de estabilidad.',
-      action: 'Control periódico anual y fotoprotección',
-      bg: '#f0fdf4',
-      border: '#bbf7d0',
-      accent: '#16a34a',
-      text: '#166534'
-    };
-  };
-
-  const triage = result
-    ? getClinicalTriage(result.metrics.delta_area_percent, result.metrics.delta_circularity)
-    : null;
+  const triage = result?.triage ?? null;
+  const triageTheme = triage ? TRIAGE_THEME[triage.color] ?? TRIAGE_THEME.green : null;
 
   return (
     <div className="app-shell">
@@ -485,6 +534,7 @@ export default function App() {
         {/* ERROR MESSAGE */}
         {error && (
           <div
+            role="alert"
             style={{
               padding: '1rem 1.25rem',
               backgroundColor: '#fef2f2',
@@ -495,7 +545,7 @@ export default function App() {
               display: 'flex',
               alignItems: 'center',
               gap: '0.75rem',
-              fontSize: '0.9rem'
+              fontSize: '0.9rem',
             }}
           >
             <AlertTriangle size={18} />
@@ -506,27 +556,88 @@ export default function App() {
         )}
 
         {/* CLINICAL RESULTS */}
-        {result && triage && (
+        {result && triage && triageTheme && (
           <div className="results-stack">
+            {/* FALLBACK / SCALE WARNINGS */}
+            {result.adk_metadata.fallback_triggered && (
+              <div
+                role="status"
+                style={{
+                  padding: '0.85rem 1.2rem',
+                  backgroundColor: '#fffbeb',
+                  border: '1px solid #fde68a',
+                  borderRadius: '8px',
+                  color: '#92400e',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.7rem',
+                  fontSize: '0.86rem',
+                }}
+              >
+                <Cpu size={17} style={{ flexShrink: 0 }} />
+                <div>
+                  <strong>Modo de Contingencia Activo:</strong>{' '}
+                  {PROVIDER_LABELS[result.adk_metadata.llm_provider]} (tras{' '}
+                  {result.adk_metadata.llm_attempts} intento(s)).
+                </div>
+              </div>
+            )}
+
+            {result.metrics.scale_warning && result.metrics.scale_note && (
+              <div
+                role="status"
+                style={{
+                  padding: '0.85rem 1.2rem',
+                  backgroundColor: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '8px',
+                  color: '#1e40af',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.7rem',
+                  fontSize: '0.86rem',
+                }}
+              >
+                <AlertTriangle size={17} style={{ flexShrink: 0 }} />
+                <div>
+                  <strong>Advertencia de Calibración Fotográfica:</strong> {result.metrics.scale_note}
+                </div>
+              </div>
+            )}
+
             {/* TRIAGE SUMMARY BANNER */}
             <div
               className="triage-banner"
               style={{
-                backgroundColor: triage.bg,
-                borderColor: triage.border,
-                borderLeft: `4px solid ${triage.accent}`,
+                backgroundColor: triageTheme.bg,
+                borderColor: triageTheme.border,
+                borderLeft: `4px solid ${triageTheme.accent}`,
               }}
             >
               <div>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: triage.accent, marginBottom: '0.2rem' }}>
-                  Orientación de Prioridad Clínica
+                <div
+                  style={{
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    color: triageTheme.accent,
+                    marginBottom: '0.2rem',
+                  }}
+                >
+                  Orientación de Prioridad Clínica ({triage.protocol_version})
                 </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 700, color: triage.text }}>
-                  {triage.priority}
+                <div style={{ fontSize: '1.05rem', fontWeight: 700, color: triageTheme.text }}>
+                  {triage.priority_label}
                 </div>
-                <div style={{ fontSize: '0.875rem', color: triage.text, marginTop: '0.15rem' }}>
+                <div style={{ fontSize: '0.875rem', color: triageTheme.text, marginTop: '0.15rem' }}>
                   {triage.summary}
                 </div>
+                {triage.triggered_rules.length > 0 && (
+                  <div style={{ fontSize: '0.78rem', color: triageTheme.text, marginTop: '0.35rem', opacity: 0.9 }}>
+                    <strong>Criterios activados:</strong> {triage.triggered_rules.join(' • ')}
+                  </div>
+                )}
               </div>
 
               <button
@@ -546,10 +657,11 @@ export default function App() {
                 <div
                   className="kpi-value"
                   style={{
-                    color:
-                      result.metrics.delta_area_percent >= 20 || result.metrics.delta_area_percent <= -30
-                        ? '#dc2626'
-                        : '#0f766e'
+                    color: triage.level_number === 1
+                      ? '#dc2626'
+                      : triage.level_number === 2
+                        ? '#ea580c'
+                        : '#0f766e',
                   }}
                 >
                   {result.metrics.delta_area_percent > 0
@@ -574,12 +686,12 @@ export default function App() {
               </div>
 
               <div className="kpi-card">
-                <div className="kpi-label">Conducta Sugerida</div>
-                <div style={{ fontSize: '1rem', fontWeight: 600, color: '#0f172a', marginTop: '0.2rem' }}>
-                  {triage.action}
+                <div className="kpi-label">Conducta Sugerida ({triage.max_response_time})</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#0f172a', marginTop: '0.2rem' }}>
+                  {triage.recommended_action}
                 </div>
                 <div className="kpi-sub">
-                  Localización: {anatomicalSite} ({controlInterval})
+                  Localización: {result.clinical_context.anatomical_site} ({result.clinical_context.control_interval})
                 </div>
               </div>
             </div>
@@ -672,7 +784,7 @@ export default function App() {
                       color: '#475569',
                       lineHeight: 1.6,
                       maxHeight: '150px',
-                      overflowY: 'auto'
+                      overflowY: 'auto',
                     }}
                   >
                     {result.retrieved_guidelines}
@@ -688,10 +800,16 @@ export default function App() {
                   <FileText size={16} color="#0f766e" />
                   Informe de Evolución Dermatoscópica
                 </h3>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: '#0f766e', fontWeight: 600 }}>
-                  <CheckCircle2 size={14} />
-                  Ficha: {patientCode}
-                </span>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', color: '#475569' }}>
+                    <Clock size={13} />
+                    {Math.round(result.adk_metadata.total_latency_ms)} ms • {PROVIDER_LABELS[result.adk_metadata.llm_provider]}
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', color: '#0f766e', fontWeight: 600 }}>
+                    <CheckCircle2 size={14} />
+                    Ficha: {result.clinical_context.study_code}
+                  </span>
+                </div>
               </div>
 
               <div className="report-body">
@@ -706,7 +824,10 @@ export default function App() {
                 <span>
                   Documento de apoyo al diagnóstico médico. La indicación terapéutica o quirúrgica definitiva corresponde al médico especialista tratante.
                 </span>
-                <span>DermaGuard Clinical Suite • Ley 20.584</span>
+                <span>
+                  Trace: {result.adk_metadata.trace_id} • SHA-256:{' '}
+                  {result.adk_metadata.database_record.integrity_sha256.slice(0, 12)}… • Ley 20.584
+                </span>
               </div>
             </div>
           </div>

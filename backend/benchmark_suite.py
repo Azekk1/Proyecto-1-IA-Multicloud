@@ -1,8 +1,10 @@
-import asyncio
-import time
-import httpx
 import argparse
+import asyncio
 import os
+import time
+
+import httpx
+
 from rag import populate_initial_guidelines, query_clinical_guidelines
 
 LM_STUDIO_URL = "http://127.0.0.1:1234/v1/chat/completions"
@@ -50,7 +52,7 @@ BENCHMARK_CASES = [
 
 async def execute_test(model_name: str, case: dict, with_rag: bool):
     metrics = case["metrics"]
-    
+
     # 1. Recuperación RAG si corresponde
     retrieved_context = ""
     if with_rag:
@@ -121,14 +123,14 @@ Instrucciones:
 
 async def run_suite(model_name: str):
     populate_initial_guidelines()
-    print(f"\n=======================================================")
+    print("\n=======================================================")
     print(f"   EJECUTANDO BENCHMARK PARA MODELO: {model_name}")
-    print(f"=======================================================\n")
+    print("=======================================================\n")
 
     results = []
     for case in BENCHMARK_CASES:
         print(f"Evaluando {case['id']}...")
-        
+
         # Test 1: SIN RAG
         print("  -> Ejecutando SIN RAG...")
         res_no_rag = await execute_test(model_name, case, with_rag=False)

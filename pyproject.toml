@@ -1,0 +1,34 @@
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["backend/tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["backend"]
+extend-exclude = ["backend/.venv", "backend/chroma_db", "scripts/legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["adk_agents", "config", "llm_client", "main", "rag", "triage", "vision"]
+
+[tool.pyright]
+venvPath = "backend"
+venv = ".venv"
+pythonVersion = "3.11"
+extraPaths = ["backend"]
+include = ["backend", "scripts/evaluar_70_preguntas.py"]
+exclude = [
+  "backend/.venv",
+  "backend/chroma_db",
+  "**/__pycache__",
+  "frontend/node_modules",
+  "scripts/legacy",
+]
+typeCheckingMode = "basic"
+reportMissingImports = true
+reportMissingTypeStubs = false
