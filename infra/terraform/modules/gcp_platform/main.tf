@@ -10,6 +10,7 @@ locals {
     "storage.googleapis.com",
     "cloudkms.googleapis.com",
     "secretmanager.googleapis.com",
+    "logging.googleapis.com",
     "iam.googleapis.com",
   ])
 }
@@ -136,6 +137,48 @@ resource "google_secret_manager_secret" "edge_api_key" {
 
   labels = {
     project = "dermaguard-ai"
+    scope   = "edge-runtime"
+  }
+
+  depends_on = [google_project_service.enabled_apis]
+}
+
+resource "google_secret_manager_secret" "azure_openai_key" {
+  project   = var.gcp_project_id
+  secret_id = "dermaguard-azure-openai-key"
+
+  replication {
+    user_managed {
+      replicas {
+        location = var.gcp_region
+      }
+    }
+  }
+
+  labels = {
+    project = "dermaguard-ai"
+    scope   = "multicloud-inference"
+  }
+
+  depends_on = [google_project_service.enabled_apis]
+}
+
+# Secreto administrativo fuera del alcance IAM de la SA Edge (demuestra principio de mínimo privilegio)
+resource "google_secret_manager_secret" "admin_restricted" {
+  project   = var.gcp_project_id
+  secret_id = "dermaguard-admin-restricted"
+
+  replication {
+    user_managed {
+      replicas {
+        location = var.gcp_region
+      }
+    }
+  }
+
+  labels = {
+    project = "dermaguard-ai"
+    scope   = "admin-only-least-privilege-test"
   }
 
   depends_on = [google_project_service.enabled_apis]
@@ -183,10 +226,24 @@ resource "google_storage_bucket_iam_member" "sa_kb_mirror_admin" {
   member = "serviceAccount:${google_service_account.edge_sync.email}"
 }
 
-# Permiso mínimo de lectura solo sobre el secreto de DermaGuard
+# Permiso mínimo de lectura solo sobre los secretos autorizados de DermaGuard (NUNCA sobre admin_restricted)
 resource "google_secret_manager_secret_iam_member" "sa_secret_accessor" {
   project   = var.gcp_project_id
   secret_id = google_secret_manager_secret.edge_api_key.secret_id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.edge_sync.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "sa_azure_secret_accessor" {
+  project   = var.gcp_project_id
+  secret_id = google_secret_manager_secret.azure_openai_key.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.edge_sync.email}"
+}
+
+# Permiso mínimo append-only en Cloud Logging (puede escribir trazas estructuradas, nunca borrar/leer otros logs)
+resource "google_project_iam_member" "sa_logging_writer" {
+  project = var.gcp_project_id
+  role    = "roles/logging.logWriter"
+  member  = "serviceAccount:${google_service_account.edge_sync.email}"
 }

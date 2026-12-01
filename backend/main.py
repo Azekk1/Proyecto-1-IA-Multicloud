@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, ValidationError
 from adk_agents import (
     VALID_CHAOS_MODES,
     get_clinical_record_by_id,
+    get_trace_by_id,
     list_clinical_records,
     list_observability_traces,
     orchestrator_agent,
@@ -300,6 +301,15 @@ async def get_observability_logs(limit: int = Query(default=50, ge=1, le=250)):
         "total_events": len(traces),
         "traces": traces,
     }
+
+
+@app.get("/api/observability-logs/{trace_id}", dependencies=[Depends(verify_api_key)])
+async def get_trace_delegation(trace_id: str):
+    """Devuelve la traza completa de delegación en 3 niveles (L1 -> L2 -> L3) para un trace_id."""
+    result = get_trace_by_id(trace_id)
+    if not result["spans"]:
+        raise HTTPException(status_code=404, detail=f"Traza {trace_id} no encontrada.")
+    return result
 
 
 @app.get("/api/adk-topology", dependencies=[Depends(verify_api_key)])

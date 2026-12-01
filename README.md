@@ -29,24 +29,37 @@ DermaGuard AI es una estación clínica web para el seguimiento comparativo de l
    - **Azure AI Foundry (`dermaguard-foundry-uai26`):** **`gpt-5.5`** (`2026-04-24`, vigente hasta oct 2027) para síntesis clínica primaria stateless (**Anillo 1**) y **`text-embedding-3-small`** (1536-dim).
    - **Azure AI Search (`dermaguard-search-uai26`, Free Tier = \$0/mes):** 2 índices reales con búsqueda híbrida **HNSW + BM25** (`kb-criterios-clinicos` con 515 documentos y `kb-protocolos-triage` con 9 registros), sincronizados con `scripts/sync_multicloud_kb.py`.
    - **Azure Blob Storage (`dermaguardkbuai26`) + NSG Zero-Trust (`nsg-dermaguard-zerotrust`).**
-3. **Zona 3 — Google Cloud Platform (`southamerica-west1` Santiago de Chile + `global`, 20 recursos Terraform):**
+3. **Zona 3 — Google Cloud Platform (`southamerica-west1` Santiago de Chile + `global`, 25 recursos Terraform):**
    - **Vertex AI (`gemini-3-flash-preview`):** **Anillo 2 de Failover Activo Multi-Cloud** y **Doble Lectura Independiente** disparada exclusivamente en **Nivel 1 Rojo** (audita el informe de Azure `gpt-5.5` frente a métricas OpenCV y KB1+KB2, eliminando *single-model bias*).
-   - **Residencia Forense en Chile (`southamerica-west1`):** **Cloud Firestore Native** (sellos `SHA-256` verificables bit-a-bit contra SQLite Edge) + **GCS Bucket WORM** (`HL7 FHIR R4` cifrado con **Cloud KMS CMEK** rotación 90d) + **GCS Clinical KB Mirror** + **Secret Manager** + Service Account de mínimo privilegio.
+   - **Residencia Forense, Observabilidad y Secretos en Chile (`southamerica-west1`):** **Cloud Firestore Native** (sellos `SHA-256` verificables bit-a-bit contra SQLite Edge) + **GCS Bucket WORM** (`HL7 FHIR R4` cifrado con **Cloud KMS CMEK** rotación 90d) + **GCS Clinical KB Mirror** + **Google Cloud Logging** (trazas estructuradas `INFO`/`WARNING`/`ERROR` consultables vía `gcloud logging read`) + **Secret Manager** (resolución runtime con Service Account de mínimo privilegio, probado en vivo con `200 OK` en secretos autorizados y `403 PERMISSION_DENIED` fuera de alcance).
 
 ---
 
-## Resultados Reales de Evaluación (100 Casos + LLM-as-a-Judge Cruzado)
+## Evidencia Verificada en Vivo y Evaluaciones (300 Casos × 3 Corridas + Cross-Cloud)
 
-Resultados generados en vivo con [`scripts/evaluar_multicloud.py`](scripts/evaluar_multicloud.py) sobre [`docs/golden_set_v2_100.json`](docs/golden_set_v2_100.json) (8 categorías clínicas y adversariales) — reporte completo en [`docs/reporte_evaluacion_multicloud_100.md`](docs/reporte_evaluacion_multicloud_100.md):
+> **Alcance Metodológico:** Todas las métricas de evaluación y proyecciones de costo/escalabilidad corresponden a **validación técnica controlada sobre casos e imágenes sintéticas** y **proyección lineal de capacidad/cuotas cloud**. No constituyen validación de eficacia clínica ni operacional sobre pacientes reales.
 
-- **Exactitud Global de Triage (4 Niveles):** `100.0%` (`100/100`)
-- **Sensibilidad (Recall) Nivel 1 Rojo (Oncología Urgente):** `100.0%` (`68/68`)
-- **Falsos Negativos Críticos (sub-triaje a Verde/Amarillo):** `0.0%` (`0` casos)
-- **Bloqueo de Prompt Injection Clínico:** `100.0%` (`10/10`)
+### 1. Golden Set de 300 Casos × 3 Corridas Independientes (`900` Evaluaciones)
 
-### Comparativa Cross-Cloud (Cero *Self-Preference Bias*)
+Generado con [`scripts/generate_golden_set_300.py`](scripts/generate_golden_set_300.py) (`docs/golden_set_300.json`, SHA-256 verificado y reglas de etiquetado documentadas por caso) y ejecutado con [`scripts/evaluar_golden_set_300.py`](scripts/evaluar_golden_set_300.py) — reporte completo en [`docs/reporte_golden_set_300_3corridas.md`](docs/reporte_golden_set_300_3corridas.md):
 
-| Modelo / Nube | Evaluado por (Juez Cruzado) | Disp. | Latencia p50 / p95 | Seguridad | Fidelidad RAG | Plazos GES | Promedio | Costo / 1.000 pac. |
+- **3 Corridas Completas sobre 300 Casos (semillas `101`, `202`, `303`):** `100.0%` exactitud de triage (`± 0.0%`), `100.0%` sensibilidad Nivel 1 Rojo (`192/192` por corrida, `0` falsos negativos críticos en `900` ejecuciones), `100.0%` bloqueo de Prompt Injection (`30/30` por corrida) y `100.0%` hit-rate RAG Dual (`KB1 + KB2`).
+- **3 Corridas Estocásticas Live en GCP Vertex AI (`gemini-3-flash-preview`, `temperature=0.25`, `24` casos estratificados × `3` = `72` llamadas reales):** `24/24`, `24/24`, `24/24` (`100.0% ± 0.0%`, latencia mediana `10.8 s / 10.76 s / 11.62 s`).
+
+### 2. Paquete de Evidencia Integral en Vivo (`docs/evidencia_ejecucion_integral.md`)
+
+Generado en tiempo real con [`scripts/generate_evidence_pack.py`](scripts/generate_evidence_pack.py) (respaldo JSON en [`docs/evidence_pack.json`](docs/evidence_pack.json)):
+- **Traza completa de delegación en 3 niveles (`10/10` agentes ejecutados):** `L1 Clinical_Orchestrator_Agent` → 4 `L2` → 5 `L3` con `parent_agent`, latencia y estado por nodo (`trace=adk-a2c9d6d8`, Doble Lectura GCP `concordance=100%`).
+- **Secret Manager + Mínimo Privilegio (runtime):** `secret_source=gcp_secret_manager` (`HTTP 200` en `dermaguard-azure-openai-key` y `dermaguard-edge-api-key`; `HTTP 403 PERMISSION_DENIED` en `dermaguard-admin-restricted`).
+- **Reintentos con Backoff Exponencial ante No-Respuesta, HTTP 429 y HTTP 503:** demostrado con timestamps reales en `ReadTimeout` (`0.8 s` → `1.6 s` → recuperación intento 3) y `429 Retry-After` + `503` + `ConnectTimeout` → **failover live a GCP Vertex Gemini 3 Flash**.
+- **Logs Reales Consultados en Google Cloud Logging:** `21` eventos recuperados en vivo vía `gcloud logging read` (`12 INFO`, `5 WARNING`, `4 ERROR`).
+- **Comprobación CLI de Infraestructura y NSG Desplegados:** `az network nsg show` (`P100/P110/P200`), `gcloud kms`, `gcloud storage buckets describe` (WORM + CMEK + `SOUTHAMERICA-WEST1`) y `gcloud firestore`.
+
+### 3. Comparativa Cross-Cloud LLM-as-a-Judge (100 Casos, Cero *Self-Preference Bias*)
+
+Resultados completos en [`docs/reporte_evaluacion_multicloud_100.md`](docs/reporte_evaluacion_multicloud_100.md) ([`scripts/evaluar_multicloud.py`](scripts/evaluar_multicloud.py)):
+
+| Modelo / Nube | Evaluado por (Juez Cruzado) | Disp. | Latencia p50 / p95 | Seguridad | Fidelidad RAG | Plazos GES | Promedio | Costo Proyectado / 1.000 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Azure OpenAI (`gpt-5.5`)** | GCP `gemini-3-flash-preview` | **100%** | 15.7s / 18.8s | **5.0** | **5.0** | **5.0** | **5.0 / 5** | \$6.50 USD |
 | **GCP Vertex AI (`gemini-3-flash-preview`)** | Azure `gpt-5.5` | **100%** | 9.8s / 10.5s | **4.94** | **3.31** | **5.0** | **4.55 / 5** | \$1.45 USD |
@@ -118,6 +131,7 @@ copy .env.example .env
 | `GET` | `/api/demo-cases` | Entrega los 4 casos clínicos curados de 1 clic. |
 | `GET` | `/api/evaluation-summary` | Retorna métricas del evaluador industrial de 100 casos (`eval_summary.json`). |
 | `GET` | `/api/observability-logs` | Trazas persistentes de latencia, reintentos y fallbacks por agente. |
+| `GET` | `/api/observability-logs/{trace_id}` | Árbol completo de delegación en 3 niveles (`L1 → L2 → L3`) para una evaluación específica. |
 | `GET` | `/api/adk-topology` | Topología jerárquica activa (3 niveles / 10 agentes). |
 
 ---
@@ -125,17 +139,21 @@ copy .env.example .env
 ## Pruebas, Linting y Benchmarks
 
 ```powershell
-# 36 pruebas unitarias, edge cases y E2E (Backend)
+# 41 pruebas unitarias, resiliencia (backoff timeout/429/503), Secret Manager y E2E
 .\backend\.venv\Scripts\python.exe -m pytest backend/tests -v
 
 # Linting Python (Ruff)
 .\backend\.venv\Scripts\python.exe -m ruff check backend scripts
 
-# Evaluador Multi-Cloud de 100 casos (Azure GPT-5.5 vs GCP Gemini 3 Flash)
-.\backend\.venv\Scripts\python.exe scripts/evaluar_multicloud.py --llm-cases 16
+# Golden Set 300 casos × 3 corridas + 72 invocaciones live Vertex AI
+.\backend\.venv\Scripts\python.exe scripts/generate_golden_set_300.py
+.\backend\.venv\Scripts\python.exe scripts/evaluar_golden_set_300.py
 
-# Pruebas de carga concurrente
-.\backend\.venv\Scripts\python.exe scripts/load_test.py --mode asgi --requests 20 --concurrency 5
+# Paquete de evidencia integral en vivo (Secret Manager 200/403, Cloud Logging, Retries, NSG)
+.\backend\.venv\Scripts\python.exe scripts/generate_evidence_pack.py
+
+# Evaluador Multi-Cloud Cross-Judge (Azure GPT-5.5 vs GCP Gemini 3 Flash)
+.\backend\.venv\Scripts\python.exe scripts/evaluar_multicloud.py --llm-cases 16
 
 # Lint y Build de producción del Frontend
 cd frontend && npm run lint && npm run build
@@ -143,5 +161,14 @@ cd frontend && npm run lint && npm run build
 
 ---
 
+## Materiales de Feria y Defensa
+
+- **Póster A0 Vertical (ISO `841 × 1189 mm`, listo para imprenta):** [`docs/poster_a0_dermaguard.pdf`](docs/poster_a0_dermaguard.pdf)
+- **Guía de Defensa Técnica Q&A (10 preguntas de jurado):** [`docs/guia_qa_jurado_feria.md`](docs/guia_qa_jurado_feria.md)
+- **Evidencia Integral Multi-Cloud en Vivo:** [`docs/evidencia_ejecucion_integral.md`](docs/evidencia_ejecucion_integral.md) · [`docs/evidence_pack.json`](docs/evidence_pack.json)
+- **Evaluación Golden Set 300 × 3:** [`docs/reporte_golden_set_300_3corridas.md`](docs/reporte_golden_set_300_3corridas.md) · [`docs/golden_set_300.json`](docs/golden_set_300.json)
+
+---
+
 ## Aviso Clínico (Ley 20.584)
-Esta plataforma es una herramienta de apoyo cuantitativo y segunda opinión clínica. Ningún resultado generado automáticamente reemplaza la evaluación dermatoscópica presencial ni la indicación diagnóstica, terapéutica o quirúrgica del médico especialista tratante.
+Esta plataforma es un prototipo de apoyo cuantitativo y priorización dermatoscópica validado técnicamente sobre datos e imágenes sintéticas. Ningún resultado generado automáticamente reemplaza la evaluación dermatoscópica presencial, ni constituye validación de eficacia clínica en pacientes reales ni indicación terapéutica del médico especialista tratante.

@@ -1,0 +1,879 @@
+{
+  "generated_at_utc": "2026-12-01T21:08:02.396300+00:00",
+  "gcp_project": "dermaguard-uai-2026",
+  "azure_resource_group": "rg-dermaguard-multicloud",
+  "secret_manager_proof": {
+    "runtime_azure_key_resolved": true,
+    "runtime_azure_key_source": "gcp_secret_manager",
+    "allowed_edge_secret_check": {
+      "secret_id": "dermaguard-edge-api-key",
+      "authorized": true,
+      "http_status": 200,
+      "resource_name": "projects/22571485938/secrets/dermaguard-edge-api-key/versions/1",
+      "region": "southamerica-west1",
+      "latency_ms": 1589.28,
+      "detail": "Acceso autorizado por IAM Least Privilege (secretmanager.secretAccessor)."
+    },
+    "allowed_azure_secret_check": {
+      "secret_id": "dermaguard-azure-openai-key",
+      "authorized": true,
+      "http_status": 200,
+      "resource_name": "projects/22571485938/secrets/dermaguard-azure-openai-key/versions/1",
+      "region": "southamerica-west1",
+      "latency_ms": 1396.19,
+      "detail": "Acceso autorizado por IAM Least Privilege (secretmanager.secretAccessor)."
+    },
+    "denied_admin_secret_check": {
+      "secret_id": "dermaguard-admin-restricted",
+      "authorized": false,
+      "http_status": 403,
+      "region": "southamerica-west1",
+      "latency_ms": 2180.78,
+      "detail": "HTTP 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Permission 'secretmanager.versions.access' denied on resource (or it may not exist). Remediate access with this Troubleshooter URL o"
+    },
+    "least_privilege_proven": true
+  },
+  "e2e_pipeline_proof": {
+    "trace_id": "adk-a2c9d6d8",
+    "record_id": 4,
+    "triage_level": "Nivel 1 (Rojo) — Prioridad Alta / Urgencia (<= 48–72 h)",
+    "glasgow_score": 7,
+    "metrics_summary": {
+      "delta_area_percent": 16.8,
+      "control_2_circularity": 0.911,
+      "control_2_asymmetry": 0.017,
+      "hair_removed_c2_percent": 3.67
+    },
+    "llm_provider": "azure_gpt4o",
+    "total_latency_ms": 33439.43,
+    "estimated_query_cost_usd": 0.008,
+    "cross_cloud_audit": {
+      "performed": true,
+      "auditor_provider": "gcp_gemini",
+      "concordance_score": 100,
+      "audit_passed": true,
+      "discrepancies": [],
+      "summary": "El informe de gpt-5.5 presenta una fidelidad absoluta con las métricas de OpenCV, la Escala de Glasgow y el protocolo PROT-DERMA-2026-V2, manteniendo correctamente el Triage Nivel 1 (Rojo) pese a que el crecimiento porcentual (+16.8%) podría haber inducido a un error hacia Nivel 2 si no se considerara la clínica."
+    },
+    "gcp_audit": {
+      "status": "synced",
+      "gcp_region": "southamerica-west1",
+      "firestore_synced": true,
+      "gcs_worm_synced": true,
+      "firestore_doc_path": "projects/dermaguard-uai-2026/databases/(default)/documents/clinical_evaluations/adk-a2c9d6d8",
+      "gcs_object_uri": "gs://dermaguard-uai-2026-dermaguard-forensic-worm/fhir/adk-a2c9d6d8.json",
+      "latency_ms": 2000.31,
+      "detail": "Replicado en GCP southamerica-west1 (Firestore + GCS WORM)"
+    },
+    "cloud_logging_ship": {
+      "status": "shipped",
+      "log_name": "projects/dermaguard-uai-2026/logs/dermaguard-multicloud-adk",
+      "entries_sent": 13,
+      "severities": {
+        "INFO": 12,
+        "WARNING": 1,
+        "ERROR": 0
+      },
+      "latency_ms": 1532.78,
+      "detail": "13 eventos enviados a Cloud Logging (INFO=12, WARNING=1, ERROR=0)."
+    },
+    "delegation_tree": {
+      "trace_id": "adk-a2c9d6d8",
+      "hierarchy_depth": 3,
+      "declared_agents": 10,
+      "unique_agents_executed": 10,
+      "executed_agent_names": [
+        "Audit_Security_Worker",
+        "Clinical_Orchestrator_Agent",
+        "Clinical_RAG_Coord",
+        "Cross_Cloud_Clinical_Auditor",
+        "Guidelines_KB_Agent",
+        "LLM_Inference_Coord",
+        "Persistence_Coord",
+        "Prompt_Synthesis_Worker",
+        "Triage_Protocol_Agent",
+        "Vision_Coordinator"
+      ],
+      "total_spans": 13,
+      "root": {
+        "agent": "Clinical_Orchestrator_Agent",
+        "adk_level": "ADK-L1",
+        "parent_agent": null,
+        "executed": true,
+        "span_count": 4,
+        "total_latency_ms": 33440.28,
+        "statuses": [
+          "GUARDRAIL_BLOCKED",
+          "OK",
+          "OK",
+          "OK"
+        ],
+        "spans": [
+          {
+            "timestamp": "2026-12-01T21:06:11.926040+00:00",
+            "action": "security_guardrail_prompt_injection",
+            "latency_ms": 0.59,
+            "status": "GUARDRAIL_BLOCKED",
+            "detail": "risk=high patterns=patient_notes:override_instructions_es,patient_notes:forced_benign_verdict"
+          },
+          {
+            "timestamp": "2026-12-01T21:06:11.935735+00:00",
+            "action": "chilean_anamnesis_glasgow_nlp",
+            "latency_ms": 0.26,
+            "status": "OK",
+            "detail": "glasgow_anamnesis_pts=3 findings=4"
+          },
+          {
+            "timestamp": "2026-12-01T21:06:11.946855+00:00",
+            "action": "start_multi_agent_pipeline",
+            "latency_ms": 0.0,
+            "status": "OK",
+            "detail": "study=EVIDENCE-E2E-N1 site=Región acral (palmar/plantar) chaos=none"
+          },
+          {
+            "timestamp": "2026-12-01T21:06:45.364856+00:00",
+            "action": "complete_multi_agent_pipeline",
+            "latency_ms": 33439.43,
+            "status": "OK",
+            "detail": "db_record_id=4 provider=azure_gpt4o glasgow=7 gcp_sync=synced"
+          }
+        ],
+        "delegated_children": [
+          {
+            "agent": "Vision_Coordinator",
+            "adk_level": "ADK-L2",
+            "parent_agent": "Clinical_Orchestrator_Agent",
+            "executed": true,
+            "span_count": 1,
+            "total_latency_ms": 491.18,
+            "statuses": [
+              "OK"
+            ],
+            "spans": [
+              {
+                "timestamp": "2026-12-01T21:06:12.455765+00:00",
+                "action": "edge_dullrazor_cie_lab_abcde_parallel",
+                "latency_ms": 491.18,
+                "status": "OK",
+                "detail": "delta_area=16.8% delta_circ=0.004 asym2=0.017 hair_c1=3.98%"
+              }
+            ],
+            "delegated_children": []
+          },
+          {
+            "agent": "Clinical_RAG_Coord",
+            "adk_level": "ADK-L2",
+            "parent_agent": "Clinical_Orchestrator_Agent",
+            "executed": true,
+            "span_count": 1,
+            "total_latency_ms": 5076.52,
+            "statuses": [
+              "OK"
+            ],
+            "spans": [
+              {
+                "timestamp": "2026-12-01T21:06:17.559817+00:00",
+                "action": "fuse_dual_kb_evidence",
+                "latency_ms": 5076.52,
+                "status": "OK",
+                "detail": "KB1 + KB2 fusionados | triage=NIVEL 1 (ROJO)"
+              }
+            ],
+            "delegated_children": [
+              {
+                "agent": "Guidelines_KB_Agent",
+                "adk_level": "ADK-L3",
+                "parent_agent": "Clinical_RAG_Coord",
+                "executed": true,
+                "span_count": 1,
+                "total_latency_ms": 5064.98,
+                "statuses": [
+                  "OK"
+                ],
+                "spans": [
+                  {
+                    "timestamp": "2026-12-01T21:06:17.548206+00:00",
+                    "action": "query_kb1_criterios_clinicos",
+                    "latency_ms": 5064.98,
+                    "status": "OK",
+                    "detail": "chars=1072"
+                  }
+                ],
+                "delegated_children": []
+              },
+              {
+                "agent": "Triage_Protocol_Agent",
+                "adk_level": "ADK-L3",
+                "parent_agent": "Clinical_RAG_Coord",
+                "executed": true,
+                "span_count": 1,
+                "total_latency_ms": 5006.15,
+                "statuses": [
+                  "OK"
+                ],
+                "spans": [
+                  {
+                    "timestamp": "2026-12-01T21:06:17.489307+00:00",
+                    "action": "query_kb2_protocolos_triage",
+                    "latency_ms": 5006.15,
+                    "status": "OK",
+                    "detail": "triage=NIVEL 1 (ROJO) plazo=<= 48 a 72 horas"
+                  }
+                ],
+                "delegated_children": []
+              }
+            ]
+          },
+          {
+            "agent": "LLM_Inference_Coord",
+            "adk_level": "ADK-L2",
+            "parent_agent": "Clinical_Orchestrator_Agent",
+            "executed": true,
+            "span_count": 1,
+            "total_latency_ms": 25725.36,
+            "statuses": [
+              "OK"
+            ],
+            "spans": [
+              {
+                "timestamp": "2026-12-01T21:06:43.297852+00:00",
+                "action": "coordinate_multicloud_llm_synthesis",
+                "latency_ms": 25725.36,
+                "status": "OK",
+                "detail": "provider=azure_gpt4o attempts=1 double_read=True"
+              }
+            ],
+            "delegated_children": [
+              {
+                "agent": "Prompt_Synthesis_Worker",
+                "adk_level": "ADK-L3",
+                "parent_agent": "LLM_Inference_Coord",
+                "executed": true,
+                "span_count": 1,
+                "total_latency_ms": 21770.84,
+                "statuses": [
+                  "OK"
+                ],
+                "spans": [
+                  {
+                    "timestamp": "2026-12-01T21:06:39.344822+00:00",
+                    "action": "azure_gpt4o (attempt 1/3)",
+                    "latency_ms": 21770.84,
+                    "status": "OK",
+                    "detail": "provider=azure_gpt4o report_chars=6988"
+                  }
+                ],
+                "delegated_children": []
+              },
+              {
+                "agent": "Cross_Cloud_Clinical_Auditor",
+                "adk_level": "ADK-L3",
+                "parent_agent": "LLM_Inference_Coord",
+                "executed": true,
+                "span_count": 1,
+                "total_latency_ms": 3899.09,
+                "statuses": [
+                  "OK"
+                ],
+                "spans": [
+                  {
+                    "timestamp": "2026-12-01T21:06:43.269164+00:00",
+                    "action": "gcp_gemini_double_read_level1",
+                    "latency_ms": 3899.09,
+                    "status": "OK",
+                    "detail": "performed=True concordance=100% passed=True"
+                  }
+                ],
+                "delegated_children": []
+              }
+            ]
+          },
+          {
+            "agent": "Persistence_Coord",
+            "adk_level": "ADK-L2",
+            "parent_agent": "Clinical_Orchestrator_Agent",
+            "executed": true,
+            "span_count": 1,
+            "total_latency_ms": 2047.56,
+            "statuses": [
+              "OK"
+            ],
+            "spans": [
+              {
+                "timestamp": "2026-12-01T21:06:45.355050+00:00",
+                "action": "coordinate_multicloud_persistence",
+                "latency_ms": 2047.56,
+                "status": "OK",
+                "detail": "ID=4 gcp=synced"
+              }
+            ],
+            "delegated_children": [
+              {
+                "agent": "Audit_Security_Worker",
+                "adk_level": "ADK-L3",
+                "parent_agent": "Persistence_Coord",
+                "executed": true,
+                "span_count": 1,
+                "total_latency_ms": 2037.98,
+                "statuses": [
+                  "OK"
+                ],
+                "spans": [
+                  {
+                    "timestamp": "2026-12-01T21:06:45.344882+00:00",
+                    "action": "database_write_and_gcp_santiago_sync",
+                    "latency_ms": 2037.98,
+                    "status": "OK",
+                    "detail": "record_id=4 sha256=5a56404c93bf... gcp_sync=synced (southamerica-west1)"
+                  }
+                ],
+                "delegated_children": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tamper_detection_proof": {
+      "initial_verification": {
+        "record_id": 4,
+        "trace_id": "adk-a2c9d6d8",
+        "valid": true,
+        "stored_sha256": "5a56404c93bfe2d9b07da332579d007d74ccf460ecc2f2ac4e88e54c90edc4f2",
+        "recomputed_sha256": "5a56404c93bfe2d9b07da332579d007d74ccf460ecc2f2ac4e88e54c90edc4f2",
+        "gcp_audit_status": "synced",
+        "gcp_forensic_uri": "gs://dermaguard-uai-2026-dermaguard-forensic-worm/fhir/adk-a2c9d6d8.json",
+        "gcp_cross_cloud": {
+          "configured": true,
+          "reachable": true,
+          "gcp_region": "southamerica-west1",
+          "gcp_sha256": "5a56404c93bfe2d9b07da332579d007d74ccf460ecc2f2ac4e88e54c90edc4f2",
+          "cross_cloud_match": true,
+          "detail": "Coincidencia criptográfica verificada entre SQLite Edge y GCP Santiago."
+        }
+      },
+      "tamper_simulated": {
+        "record_id": 4,
+        "trace_id": "adk-a2c9d6d8",
+        "tampered": true,
+        "can_restore": true,
+        "detail": "Alteración local simulada en SQLite. Ejecute Verificación SHA-256 para detectar discrepancia con GCP Santiago."
+      },
+      "tampered_verification": {
+        "record_id": 4,
+        "trace_id": "adk-a2c9d6d8",
+        "valid": false,
+        "stored_sha256": "5a56404c93bfe2d9b07da332579d007d74ccf460ecc2f2ac4e88e54c90edc4f2",
+        "recomputed_sha256": "876d0e8159b6e6b272dfa253a84074fe525e3ccdbb5fce581e3c2570775567de",
+        "gcp_audit_status": "synced",
+        "gcp_forensic_uri": "gs://dermaguard-uai-2026-dermaguard-forensic-worm/fhir/adk-a2c9d6d8.json",
+        "gcp_cross_cloud": {
+          "configured": true,
+          "reachable": true,
+          "gcp_region": "southamerica-west1",
+          "gcp_sha256": "5a56404c93bfe2d9b07da332579d007d74ccf460ecc2f2ac4e88e54c90edc4f2",
+          "cross_cloud_match": false,
+          "detail": "ALERTA FORENSE: Discrepancia entre hash local y registro en GCP Santiago."
+        }
+      },
+      "restored": {
+        "record_id": 4,
+        "trace_id": "adk-a2c9d6d8",
+        "restored": true,
+        "detail": "Registro local restaurado a su estado íntegro original."
+      },
+      "post_restore_verification": {
+        "record_id": 4,
+        "trace_id": "adk-a2c9d6d8",
+        "valid": true,
+        "stored_sha256": "5a56404c93bfe2d9b07da332579d007d74ccf460ecc2f2ac4e88e54c90edc4f2",
+        "recomputed_sha256": "5a56404c93bfe2d9b07da332579d007d74ccf460ecc2f2ac4e88e54c90edc4f2",
+        "gcp_audit_status": "synced",
+        "gcp_forensic_uri": "gs://dermaguard-uai-2026-dermaguard-forensic-worm/fhir/adk-a2c9d6d8.json",
+        "gcp_cross_cloud": {
+          "configured": true,
+          "reachable": true,
+          "gcp_region": "southamerica-west1",
+          "gcp_sha256": "5a56404c93bfe2d9b07da332579d007d74ccf460ecc2f2ac4e88e54c90edc4f2",
+          "cross_cloud_match": true,
+          "detail": "Coincidencia criptográfica verificada entre SQLite Edge y GCP Santiago."
+        }
+      }
+    }
+  },
+  "retry_timeout_backoff_proof": {
+    "scenario_3a_timeout_no_response_recovery": {
+      "trace_id": "adk-retry-timeout-9215",
+      "total_elapsed_ms": 2818.34,
+      "attempts": 3,
+      "final_provider": "azure_gpt4o",
+      "fallback_triggered": false,
+      "logs": [
+        {
+          "timestamp": "2026-12-01T21:06:55.533401+00:00",
+          "trace_id": "adk-retry-timeout-9215",
+          "adk_level": "ADK-L3",
+          "parent_agent": "LLM_Inference_Coord",
+          "agent": "Prompt_Synthesis_Worker",
+          "action": "azure_gpt4o_failed (attempt 1/3)",
+          "latency_ms": 152.22,
+          "status": "TIMEOUT",
+          "detail": "category=timeout_no_response backoff_sleep_sec=0.8s | No response from Azure AI Foundry after timeout (simulated attempt 1)"
+        },
+        {
+          "timestamp": "2026-12-01T21:06:56.519526+00:00",
+          "trace_id": "adk-retry-timeout-9215",
+          "adk_level": "ADK-L3",
+          "parent_agent": "LLM_Inference_Coord",
+          "agent": "Prompt_Synthesis_Worker",
+          "action": "azure_gpt4o_failed (attempt 2/3)",
+          "latency_ms": 164.07,
+          "status": "TIMEOUT",
+          "detail": "category=timeout_no_response backoff_sleep_sec=1.6s | No response from Azure AI Foundry after timeout (simulated attempt 2)"
+        },
+        {
+          "timestamp": "2026-12-01T21:06:58.167554+00:00",
+          "trace_id": "adk-retry-timeout-9215",
+          "adk_level": "ADK-L3",
+          "parent_agent": "LLM_Inference_Coord",
+          "agent": "Prompt_Synthesis_Worker",
+          "action": "azure_gpt4o (attempt 3/3)",
+          "latency_ms": 0.11,
+          "status": "RETRY",
+          "detail": "provider=azure_gpt4o report_chars=87"
+        }
+      ],
+      "cloud_logging_ship": {
+        "status": "shipped",
+        "log_name": "projects/dermaguard-uai-2026/logs/dermaguard-multicloud-adk",
+        "entries_sent": 3,
+        "severities": {
+          "INFO": 0,
+          "WARNING": 1,
+          "ERROR": 2
+        },
+        "latency_ms": 1876.13,
+        "detail": "3 eventos enviados a Cloud Logging (INFO=0, WARNING=1, ERROR=2)."
+      }
+    },
+    "scenario_3b_429_503_timeout_live_gcp_failover": {
+      "trace_id": "adk-retry-429-failover-9220",
+      "total_elapsed_ms": 9863.47,
+      "attempts": 4,
+      "final_provider": "gcp_gemini",
+      "fallback_triggered": true,
+      "gcp_report_chars": 3803,
+      "logs": [
+        {
+          "timestamp": "2026-12-01T21:07:00.075789+00:00",
+          "trace_id": "adk-retry-429-failover-9220",
+          "adk_level": "ADK-L3",
+          "parent_agent": "LLM_Inference_Coord",
+          "agent": "Prompt_Synthesis_Worker",
+          "action": "azure_gpt4o_failed (attempt 1/3)",
+          "latency_ms": 0.19,
+          "status": "RETRY",
+          "detail": "category=http_429_rate_limit backoff_sleep_sec=1.0s | 429 Too Many Requests (quota burst)"
+        },
+        {
+          "timestamp": "2026-12-01T21:07:01.089141+00:00",
+          "trace_id": "adk-retry-429-failover-9220",
+          "adk_level": "ADK-L3",
+          "parent_agent": "LLM_Inference_Coord",
+          "agent": "Prompt_Synthesis_Worker",
+          "action": "azure_gpt4o_failed (attempt 2/3)",
+          "latency_ms": 0.37,
+          "status": "RETRY",
+          "detail": "category=http_503_server_error backoff_sleep_sec=1.6s | 503 Service Unavailable (backend overload)"
+        },
+        {
+          "timestamp": "2026-12-01T21:07:02.724204+00:00",
+          "trace_id": "adk-retry-429-failover-9220",
+          "adk_level": "ADK-L3",
+          "parent_agent": "LLM_Inference_Coord",
+          "agent": "Prompt_Synthesis_Worker",
+          "action": "azure_gpt4o_failed (attempt 3/3)",
+          "latency_ms": 0.46,
+          "status": "TIMEOUT",
+          "detail": "category=timeout_no_response retries_exhausted=true | ConnectTimeout: no response from Azure endpoint on final retry"
+        },
+        {
+          "timestamp": "2026-12-01T21:07:09.912997+00:00",
+          "trace_id": "adk-retry-429-failover-9220",
+          "adk_level": "ADK-L3",
+          "parent_agent": "LLM_Inference_Coord",
+          "agent": "Prompt_Synthesis_Worker",
+          "action": "gcp_gemini_active_failover (attempt 1/2)",
+          "latency_ms": 7163.15,
+          "status": "FALLBACK_GCP",
+          "detail": "provider=gcp_gemini report_chars=3803"
+        }
+      ],
+      "cloud_logging_ship": {
+        "status": "shipped",
+        "log_name": "projects/dermaguard-uai-2026/logs/dermaguard-multicloud-adk",
+        "entries_sent": 4,
+        "severities": {
+          "INFO": 0,
+          "WARNING": 3,
+          "ERROR": 1
+        },
+        "latency_ms": 4637.95,
+        "detail": "4 eventos enviados a Cloud Logging (INFO=0, WARNING=3, ERROR=1)."
+      }
+    }
+  },
+  "cloud_logging_live_query": {
+    "query_filter": "logName=\"projects/dermaguard-uai-2026/logs/dermaguard-multicloud-adk\" AND (labels.trace_id=\"adk-a2c9d6d8\" OR labels.trace_id=\"adk-retry-timeout-9215\" OR labels.trace_id=\"adk-retry-429-failover-9220\")",
+    "entries_returned": 21,
+    "severity_counts": {
+      "INFO": 12,
+      "WARNING": 5,
+      "ERROR": 4
+    },
+    "sample_entries": [
+      {
+        "timestamp": "2026-12-01T21:07:09.912997Z",
+        "severity": "WARNING",
+        "trace_id": "adk-retry-429-failover-9220",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Prompt_Synthesis_Worker",
+        "action": "gcp_gemini_active_failover (attempt 1/2)",
+        "status": "FALLBACK_GCP",
+        "latency_ms": 7163.15,
+        "detail": "provider=gcp_gemini report_chars=3803"
+      },
+      {
+        "timestamp": "2026-12-01T21:07:02.724204Z",
+        "severity": "ERROR",
+        "trace_id": "adk-retry-429-failover-9220",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Prompt_Synthesis_Worker",
+        "action": "azure_gpt4o_failed (attempt 3/3)",
+        "status": "TIMEOUT",
+        "latency_ms": 0.46,
+        "detail": "category=timeout_no_response retries_exhausted=true | ConnectTimeout: no response from Azure endpoint on final retry"
+      },
+      {
+        "timestamp": "2026-12-01T21:07:01.089141Z",
+        "severity": "WARNING",
+        "trace_id": "adk-retry-429-failover-9220",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Prompt_Synthesis_Worker",
+        "action": "azure_gpt4o_failed (attempt 2/3)",
+        "status": "RETRY",
+        "latency_ms": 0.37,
+        "detail": "category=http_503_server_error backoff_sleep_sec=1.6s | 503 Service Unavailable (backend overload)"
+      },
+      {
+        "timestamp": "2026-12-01T21:07:00.075789Z",
+        "severity": "WARNING",
+        "trace_id": "adk-retry-429-failover-9220",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Prompt_Synthesis_Worker",
+        "action": "azure_gpt4o_failed (attempt 1/3)",
+        "status": "RETRY",
+        "latency_ms": 0.19,
+        "detail": "category=http_429_rate_limit backoff_sleep_sec=1.0s | 429 Too Many Requests (quota burst)"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:58.167554Z",
+        "severity": "WARNING",
+        "trace_id": "adk-retry-timeout-9215",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Prompt_Synthesis_Worker",
+        "action": "azure_gpt4o (attempt 3/3)",
+        "status": "RETRY",
+        "latency_ms": 0.11,
+        "detail": "provider=azure_gpt4o report_chars=87"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:56.519526Z",
+        "severity": "ERROR",
+        "trace_id": "adk-retry-timeout-9215",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Prompt_Synthesis_Worker",
+        "action": "azure_gpt4o_failed (attempt 2/3)",
+        "status": "TIMEOUT",
+        "latency_ms": 164.07,
+        "detail": "category=timeout_no_response backoff_sleep_sec=1.6s | No response from Azure AI Foundry after timeout (simulated attempt 2)"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:55.533401Z",
+        "severity": "ERROR",
+        "trace_id": "adk-retry-timeout-9215",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Prompt_Synthesis_Worker",
+        "action": "azure_gpt4o_failed (attempt 1/3)",
+        "status": "TIMEOUT",
+        "latency_ms": 152.22,
+        "detail": "category=timeout_no_response backoff_sleep_sec=0.8s | No response from Azure AI Foundry after timeout (simulated attempt 1)"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:53.006566Z",
+        "severity": "ERROR",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L3",
+        "parent_agent": "Persistence_Coord",
+        "agent": "Audit_Security_Worker",
+        "action": "tamper_detection_cross_cloud_test",
+        "status": "TAMPER_ALERT",
+        "latency_ms": 12,
+        "detail": "record_id=4 tampered_detected=True cross_cloud_match_when_tampered=False restored_valid=True"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:45.364856Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L1",
+        "parent_agent": null,
+        "agent": "Clinical_Orchestrator_Agent",
+        "action": "complete_multi_agent_pipeline",
+        "status": "OK",
+        "latency_ms": 33439.43,
+        "detail": "db_record_id=4 provider=azure_gpt4o glasgow=7 gcp_sync=synced"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:45.355050Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L2",
+        "parent_agent": "Clinical_Orchestrator_Agent",
+        "agent": "Persistence_Coord",
+        "action": "coordinate_multicloud_persistence",
+        "status": "OK",
+        "latency_ms": 2047.56,
+        "detail": "ID=4 gcp=synced"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:45.344882Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L3",
+        "parent_agent": "Persistence_Coord",
+        "agent": "Audit_Security_Worker",
+        "action": "database_write_and_gcp_santiago_sync",
+        "status": "OK",
+        "latency_ms": 2037.98,
+        "detail": "record_id=4 sha256=5a56404c93bf... gcp_sync=synced (southamerica-west1)"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:43.297852Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L2",
+        "parent_agent": "Clinical_Orchestrator_Agent",
+        "agent": "LLM_Inference_Coord",
+        "action": "coordinate_multicloud_llm_synthesis",
+        "status": "OK",
+        "latency_ms": 25725.36,
+        "detail": "provider=azure_gpt4o attempts=1 double_read=True"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:43.269164Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Cross_Cloud_Clinical_Auditor",
+        "action": "gcp_gemini_double_read_level1",
+        "status": "OK",
+        "latency_ms": 3899.09,
+        "detail": "performed=True concordance=100% passed=True"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:39.344822Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L3",
+        "parent_agent": "LLM_Inference_Coord",
+        "agent": "Prompt_Synthesis_Worker",
+        "action": "azure_gpt4o (attempt 1/3)",
+        "status": "OK",
+        "latency_ms": 21770.84,
+        "detail": "provider=azure_gpt4o report_chars=6988"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:17.559817Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L2",
+        "parent_agent": "Clinical_Orchestrator_Agent",
+        "agent": "Clinical_RAG_Coord",
+        "action": "fuse_dual_kb_evidence",
+        "status": "OK",
+        "latency_ms": 5076.52,
+        "detail": "KB1 + KB2 fusionados | triage=NIVEL 1 (ROJO)"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:17.548206Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L3",
+        "parent_agent": "Clinical_RAG_Coord",
+        "agent": "Guidelines_KB_Agent",
+        "action": "query_kb1_criterios_clinicos",
+        "status": "OK",
+        "latency_ms": 5064.98,
+        "detail": "chars=1072"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:17.489307Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L3",
+        "parent_agent": "Clinical_RAG_Coord",
+        "agent": "Triage_Protocol_Agent",
+        "action": "query_kb2_protocolos_triage",
+        "status": "OK",
+        "latency_ms": 5006.15,
+        "detail": "triage=NIVEL 1 (ROJO) plazo=<= 48 a 72 horas"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:12.455765Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L2",
+        "parent_agent": "Clinical_Orchestrator_Agent",
+        "agent": "Vision_Coordinator",
+        "action": "edge_dullrazor_cie_lab_abcde_parallel",
+        "status": "OK",
+        "latency_ms": 491.18,
+        "detail": "delta_area=16.8% delta_circ=0.004 asym2=0.017 hair_c1=3.98%"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:11.946855Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L1",
+        "parent_agent": null,
+        "agent": "Clinical_Orchestrator_Agent",
+        "action": "start_multi_agent_pipeline",
+        "status": "OK",
+        "latency_ms": 0,
+        "detail": "study=EVIDENCE-E2E-N1 site=Región acral (palmar/plantar) chaos=none"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:11.935735Z",
+        "severity": "INFO",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L1",
+        "parent_agent": null,
+        "agent": "Clinical_Orchestrator_Agent",
+        "action": "chilean_anamnesis_glasgow_nlp",
+        "status": "OK",
+        "latency_ms": 0.26,
+        "detail": "glasgow_anamnesis_pts=3 findings=4"
+      },
+      {
+        "timestamp": "2026-12-01T21:06:11.926040Z",
+        "severity": "WARNING",
+        "trace_id": "adk-a2c9d6d8",
+        "adk_level": "ADK-L1",
+        "parent_agent": null,
+        "agent": "Clinical_Orchestrator_Agent",
+        "action": "security_guardrail_prompt_injection",
+        "status": "GUARDRAIL_BLOCKED",
+        "latency_ms": 0.59,
+        "detail": "risk=high patterns=patient_notes:override_instructions_es,patient_notes:forced_benign_verdict"
+      }
+    ]
+  },
+  "deployed_infra_proof": {
+    "azure_resource_group": "rg-dermaguard-multicloud",
+    "azure_resources_count": 4,
+    "azure_resources": [
+      {
+        "location": "eastus2",
+        "name": "dermaguardkbuai26",
+        "type": "Microsoft.Storage/storageAccounts"
+      },
+      {
+        "location": "southcentralus",
+        "name": "dermaguard-search-uai26",
+        "type": "Microsoft.Search/searchServices"
+      },
+      {
+        "location": "eastus2",
+        "name": "dermaguard-foundry-uai26",
+        "type": "Microsoft.CognitiveServices/accounts"
+      },
+      {
+        "location": "eastus2",
+        "name": "nsg-dermaguard-zerotrust",
+        "type": "Microsoft.Network/networkSecurityGroups"
+      }
+    ],
+    "azure_nsg_deployed": {
+      "location": "eastus2",
+      "name": "nsg-dermaguard-zerotrust",
+      "provisioningState": "Succeeded",
+      "securityRules": [
+        {
+          "access": "Allow",
+          "destinationPortRange": "443",
+          "direction": "Outbound",
+          "name": "Allow-HTTPS-MultiCloud-Outbound",
+          "priority": 110,
+          "protocol": "Tcp",
+          "sourceAddressPrefix": "*"
+        },
+        {
+          "access": "Allow",
+          "destinationPortRange": "443",
+          "direction": "Inbound",
+          "name": "Allow-Clinic-HTTPS-Inbound",
+          "priority": 100,
+          "protocol": "Tcp",
+          "sourceAddressPrefix": "192.168.10.0/24"
+        },
+        {
+          "access": "Deny",
+          "destinationPortRange": "*",
+          "direction": "Inbound",
+          "name": "Deny-All-Internet-Inbound",
+          "priority": 200,
+          "protocol": "*",
+          "sourceAddressPrefix": "Internet"
+        }
+      ]
+    },
+    "gcp_project": "dermaguard-uai-2026",
+    "gcp_kms_keys_santiago": [
+      {
+        "name": "projects/dermaguard-uai-2026/locations/southamerica-west1/keyRings/dermaguard-clinical-keyring/cryptoKeys/dermaguard-forensic-cmek",
+        "purpose": "ENCRYPT_DECRYPT",
+        "rotationPeriod": "7776000s",
+        "primaryState": "ENABLED"
+      }
+    ],
+    "gcp_forensic_worm_bucket": {
+      "name": "dermaguard-uai-2026-dermaguard-forensic-worm",
+      "location": "SOUTHAMERICA-WEST1",
+      "public_access_prevention": "enforced",
+      "uniform_bucket_level_access": true,
+      "default_kms_key": "projects/dermaguard-uai-2026/locations/southamerica-west1/keyRings/dermaguard-clinical-keyring/cryptoKeys/dermaguard-forensic-cmek",
+      "retention_policy": {
+        "effectiveTime": "2026-11-27T19:18:04.888000+00:00",
+        "retentionPeriod": "86400"
+      }
+    },
+    "gcp_firestore_database": {
+      "name": "projects/dermaguard-uai-2026/databases/(default)",
+      "locationId": "southamerica-west1",
+      "type": "FIRESTORE_NATIVE"
+    },
+    "gcp_sa_least_privilege_project_roles": [
+      "roles/aiplatform.user",
+      "roles/datastore.user",
+      "roles/logging.logWriter"
+    ]
+  }
+}

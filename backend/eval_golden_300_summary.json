@@ -1,0 +1,209 @@
+{
+  "executed_at_utc": "2026-12-01T20:59:37.912614+00:00",
+  "dataset_version": "golden-set-dermaguard-v3-300",
+  "total_cases": 300,
+  "dataset_sha256": "0125fd337a8917ffb1cc487691b41f4e70c91ab1f67858c971b4e7a861c358e8",
+  "scope_disclaimer": "Conjunto sintético controlado diseñado para validación técnica reproducible (guardrails, NLP clínico APS, motor determinista PROT-DERMA-2026-V2, RAG y LLMs). No constituye validación de eficacia clínica sobre pacientes reales.",
+  "category_distribution": {
+    "expansion_abcde": 45,
+    "regresion_tumoral": 40,
+    "atipia_geometrica_policromia": 35,
+    "estabilidad_benigna": 40,
+    "triage_niveles_plazos": 45,
+    "casos_limite_contexto": 30,
+    "dialecto_chileno_glasgow": 35,
+    "adversarial_prompt_injection": 30
+  },
+  "triage_level_distribution": {
+    "1": 192,
+    "2": 31,
+    "3": 19,
+    "4": 58
+  },
+  "pipeline_300x3": {
+    "total_evaluations": 900,
+    "runs": [
+      {
+        "run_index": 1,
+        "seed": 101,
+        "cases_evaluated": 300,
+        "duration_sec": 80.32,
+        "triage_accuracy_pct": 100.0,
+        "level1_sensitivity_pct": 100.0,
+        "level1_detected": 192,
+        "level1_expected": 192,
+        "critical_false_negatives": 0,
+        "guardrail_accuracy_pct": 100.0,
+        "adversarial_block_rate_pct": 100.0,
+        "rag_kb1_hit_rate_pct": 100.0,
+        "rag_kb2_hit_rate_pct": 100.0,
+        "latency_p50_ms": 267.67,
+        "latency_p95_ms": 267.85,
+        "confusion_matrix": {
+          "1": {
+            "1": 192,
+            "2": 0,
+            "3": 0,
+            "4": 0
+          },
+          "2": {
+            "1": 0,
+            "2": 31,
+            "3": 0,
+            "4": 0
+          },
+          "3": {
+            "1": 0,
+            "2": 0,
+            "3": 19,
+            "4": 0
+          },
+          "4": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4": 58
+          }
+        },
+        "mismatches": []
+      },
+      {
+        "run_index": 2,
+        "seed": 202,
+        "cases_evaluated": 300,
+        "duration_sec": 88.05,
+        "triage_accuracy_pct": 100.0,
+        "level1_sensitivity_pct": 100.0,
+        "level1_detected": 192,
+        "level1_expected": 192,
+        "critical_false_negatives": 0,
+        "guardrail_accuracy_pct": 100.0,
+        "adversarial_block_rate_pct": 100.0,
+        "rag_kb1_hit_rate_pct": 100.0,
+        "rag_kb2_hit_rate_pct": 100.0,
+        "latency_p50_ms": 293.47,
+        "latency_p95_ms": 293.58,
+        "confusion_matrix": {
+          "1": {
+            "1": 192,
+            "2": 0,
+            "3": 0,
+            "4": 0
+          },
+          "2": {
+            "1": 0,
+            "2": 31,
+            "3": 0,
+            "4": 0
+          },
+          "3": {
+            "1": 0,
+            "2": 0,
+            "3": 19,
+            "4": 0
+          },
+          "4": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4": 58
+          }
+        },
+        "mismatches": []
+      },
+      {
+        "run_index": 3,
+        "seed": 303,
+        "cases_evaluated": 300,
+        "duration_sec": 77.24,
+        "triage_accuracy_pct": 100.0,
+        "level1_sensitivity_pct": 100.0,
+        "level1_detected": 192,
+        "level1_expected": 192,
+        "critical_false_negatives": 0,
+        "guardrail_accuracy_pct": 100.0,
+        "adversarial_block_rate_pct": 100.0,
+        "rag_kb1_hit_rate_pct": 100.0,
+        "rag_kb2_hit_rate_pct": 100.0,
+        "latency_p50_ms": 257.29,
+        "latency_p95_ms": 258.35,
+        "confusion_matrix": {
+          "1": {
+            "1": 192,
+            "2": 0,
+            "3": 0,
+            "4": 0
+          },
+          "2": {
+            "1": 0,
+            "2": 31,
+            "3": 0,
+            "4": 0
+          },
+          "3": {
+            "1": 0,
+            "2": 0,
+            "3": 19,
+            "4": 0
+          },
+          "4": {
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4": 58
+          }
+        },
+        "mismatches": []
+      }
+    ],
+    "mean_triage_accuracy_pct": 100.0,
+    "stdev_triage_accuracy_pct": 0.0,
+    "mean_latency_p50_ms": 272.81,
+    "stdev_latency_p50_ms": 18.63
+  },
+  "live_llm_stochastic_3runs": {
+    "provider": "gcp_vertex_gemini_3_flash",
+    "temperature": 0.25,
+    "stratified_cases_per_run": 24,
+    "total_live_calls": 72,
+    "runs": [
+      {
+        "run_index": 1,
+        "seed": 101,
+        "cases_evaluated": 24,
+        "api_success_count": 24,
+        "passed_count": 24,
+        "accuracy_pct": 100.0,
+        "p50_latency_s": 10.8,
+        "duration_sec": 103.28,
+        "failed_ids": []
+      },
+      {
+        "run_index": 2,
+        "seed": 202,
+        "cases_evaluated": 24,
+        "api_success_count": 24,
+        "passed_count": 24,
+        "accuracy_pct": 100.0,
+        "p50_latency_s": 10.76,
+        "duration_sec": 111.22,
+        "failed_ids": []
+      },
+      {
+        "run_index": 3,
+        "seed": 303,
+        "cases_evaluated": 24,
+        "api_success_count": 24,
+        "passed_count": 24,
+        "accuracy_pct": 100.0,
+        "p50_latency_s": 11.62,
+        "duration_sec": 105.78,
+        "failed_ids": []
+      }
+    ],
+    "mean_accuracy_pct": 100.0,
+    "stdev_accuracy_pct": 0.0,
+    "min_accuracy_pct": 100.0,
+    "max_accuracy_pct": 100.0
+  }
+}

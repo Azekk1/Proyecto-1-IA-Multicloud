@@ -6,12 +6,15 @@ Configuración centralizada y gestión segura de secretos para DermaGuard AI (Pl
 """
 
 import asyncio
+import base64
 import importlib
 import logging
 import os
+import time
 from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
 
+import httpx
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -53,9 +56,13 @@ class Settings(BaseSettings):
     gcp_clinical_kb_bucket: Optional[str] = None
     google_application_credentials: Optional[str] = None
 
-    # Plan C — Activadores Multi-Cloud y Chaos Mode (demo en vivo)
+    # Plan C — Activadores Multi-Cloud, Observabilidad Cloud, Secret Manager y Chaos Mode
     enable_cross_cloud_double_read: bool = True  # Doble lectura GCP solo en Nivel 1 Rojo
     enable_cross_cloud_audit: bool = True  # Replicación forense SHA-256 + FHIR a Santiago
+    enable_gcp_cloud_logging: bool = True  # Envío de logs estructurados INFO/WARNING/ERROR a Cloud Logging
+    enable_gcp_secret_manager: bool = True  # Resolución de secretos en runtime vía SA mínimo privilegio
+    gcp_secret_azure_openai_key: str = "dermaguard-azure-openai-key"
+    gcp_secret_edge_api_key: str = "dermaguard-edge-api-key"
     enable_chaos_mode: bool = True  # Permite simular caídas de nube en vivo
 
     # --- Capa Edge: Contingencia Local (LM Studio) ---
@@ -97,10 +104,90 @@ def reset_secret_cache() -> None:
     _KEY_VAULT_CACHE = None
 
 
+def access_gcp_secret_sync(
+    secret_id: str,
+    settings: Optional[Settings] = None,
+) -> Tuple[Optional[str], Dict[str, Any]]:
+    """
+    Lee una versión de secreto en GCP Secret Manager (Santiago southamerica-west1)
+    mediante OAuth2 Bearer de la Service Account de mínimo privilegio (`dermaguard-edge-sync`).
+    Nunca registra ni expone el valor del secreto en logs ni metadatos.
+    """
+    cfg = settings or get_settings()
+    t0 = time.perf_counter()
+
+    if not cfg.gcp_project_id:
+        return None, {
+            "secret_id": secret_id,
+            "authorized": False,
+            "http_status": None,
+            "detail": "GCP_PROJECT_ID no configurado.",
+            "latency_ms": 0.0,
+        }
+
+    token = _get_gcp_access_token_sync()
+    if not token:
+        return None, {
+            "secret_id": secret_id,
+            "authorized": False,
+            "http_status": None,
+            "detail": "Token OAuth2 GCP no disponible.",
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
+        }
+
+    url = (
+        f"https://secretmanager.googleapis.com/v1/projects/{cfg.gcp_project_id}"
+        f"/secrets/{secret_id}/versions/latest:access"
+    )
+    try:
+        res = httpx.get(
+            url,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=8.0,
+        )
+        dt_ms = round((time.perf_counter() - t0) * 1000, 2)
+        if res.status_code == 200:
+            body = res.json()
+            encoded = (body.get("payload") or {}).get("data") or ""
+            decoded = base64.b64decode(encoded).decode("utf-8").strip()
+            return (
+                decoded if decoded else None,
+                {
+                    "secret_id": secret_id,
+                    "authorized": True,
+                    "http_status": 200,
+                    "resource_name": body.get("name"),
+                    "region": cfg.gcp_location,
+                    "latency_ms": dt_ms,
+                    "detail": "Acceso autorizado por IAM Least Privilege (secretmanager.secretAccessor).",
+                },
+            )
+        return None, {
+            "secret_id": secret_id,
+            "authorized": False,
+            "http_status": res.status_code,
+            "region": cfg.gcp_location,
+            "latency_ms": dt_ms,
+            "detail": f"HTTP {res.status_code}: {res.text[:180]}",
+        }
+    except Exception as exc:
+        dt_ms = round((time.perf_counter() - t0) * 1000, 2)
+        return None, {
+            "secret_id": secret_id,
+            "authorized": False,
+            "http_status": None,
+            "region": cfg.gcp_location,
+            "latency_ms": dt_ms,
+            "detail": str(exc)[:180],
+        }
+
+
 def resolve_azure_api_key(settings: Optional[Settings] = None) -> Tuple[Optional[str], str]:
     """
-    Resuelve la API Key de Azure OpenAI priorizando Azure Key Vault si está configurado,
-    con fallback controlado a variables de entorno / .env local.
+    Resuelve la API Key de Azure OpenAI priorizando gestores de secretos cloud:
+    1) Azure Key Vault (si AZURE_KEY_VAULT_URL está configurado).
+    2) GCP Secret Manager en Santiago (si ENABLE_GCP_SECRET_MANAGER + GCP_PROJECT_ID).
+    3) Fallback controlado a variable de entorno / .env local.
     """
     global _KEY_VAULT_CACHE
     cfg = settings or get_settings()
@@ -123,9 +210,25 @@ def resolve_azure_api_key(settings: Optional[Settings] = None) -> Tuple[Optional
         except Exception as exc:
             logger.warning(
                 "No fue posible leer secreto desde Azure Key Vault (%s). "
-                "Aplicando fallback a variable de entorno local.",
+                "Evaluando siguiente gestor de secretos.",
                 exc,
             )
+
+    if cfg.enable_gcp_secret_manager and cfg.gcp_project_id and cfg.gcp_secret_azure_openai_key:
+        gcp_secret_val, meta = access_gcp_secret_sync(cfg.gcp_secret_azure_openai_key, cfg)
+        if gcp_secret_val:
+            logger.info(
+                "Secreto Azure OpenAI resuelto en runtime desde GCP Secret Manager (%s) en %sms.",
+                meta.get("resource_name", cfg.gcp_secret_azure_openai_key),
+                meta.get("latency_ms", 0.0),
+            )
+            _KEY_VAULT_CACHE = (gcp_secret_val, "gcp_secret_manager")
+            return _KEY_VAULT_CACHE
+        logger.warning(
+            "GCP Secret Manager no retornó el secreto %s (%s). Aplicando fallback local.",
+            cfg.gcp_secret_azure_openai_key,
+            meta.get("detail", "sin detalle"),
+        )
 
     if cfg.azure_openai_api_key and cfg.azure_openai_api_key.strip():
         _KEY_VAULT_CACHE = (cfg.azure_openai_api_key.strip(), "env_local")
@@ -214,7 +317,9 @@ def get_cloud_readiness(settings: Optional[Settings] = None) -> Dict[str, Any]:
                 "firestore_database": cfg.gcp_firestore_database,
                 "forensic_worm_bucket": cfg.gcp_forensic_bucket,
                 "clinical_kb_mirror_bucket": cfg.gcp_clinical_kb_bucket,
-                "role": "Residencia de Datos en Chile (Firestore + GCS WORM cifrado con Cloud KMS + Espejo KB Clínicas)",
+                "cloud_logging_enabled": cfg.enable_gcp_cloud_logging,
+                "secret_manager_enabled": cfg.enable_gcp_secret_manager,
+                "role": "Residencia de Datos en Chile (Firestore + GCS WORM KMS + Cloud Logging + Secret Manager)",
             },
         },
         "chaos_mode_enabled": cfg.enable_chaos_mode,

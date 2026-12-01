@@ -25,11 +25,13 @@ import sqlite3
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import httpx
 from pydantic import BaseModel, Field
 
 from clinical_nlp import AnamnesisAnalysis, analyze_chilean_anamnesis
+from cloud_logging import CloudLoggingShipResult, ship_trace_batch_to_cloud_logging
 from config import get_cloud_readiness, get_settings, resolve_azure_api_key
 from fhir_exporter import build_hl7_fhir_diagnostic_report
 from gcp_audit import (
@@ -57,6 +59,20 @@ DB_PATH = os.path.join(BASE_DIR, "dermaguard_clinical.db")
 LOG_PATH = os.path.join(BASE_DIR, "dermaguard_observability.log")
 
 VALID_CHAOS_MODES = {"none", "azure", "azure_gcp", "all_cloud"}
+
+# Mapa canónico de delegación jerárquica de 3 niveles (10 agentes diferenciados)
+AGENT_PARENT_MAP: Dict[str, Optional[str]] = {
+    "Clinical_Orchestrator_Agent": None,
+    "Vision_Coordinator": "Clinical_Orchestrator_Agent",
+    "Clinical_RAG_Coord": "Clinical_Orchestrator_Agent",
+    "LLM_Inference_Coord": "Clinical_Orchestrator_Agent",
+    "Persistence_Coord": "Clinical_Orchestrator_Agent",
+    "Guidelines_KB_Agent": "Clinical_RAG_Coord",
+    "Triage_Protocol_Agent": "Clinical_RAG_Coord",
+    "Prompt_Synthesis_Worker": "LLM_Inference_Coord",
+    "Cross_Cloud_Clinical_Auditor": "LLM_Inference_Coord",
+    "Audit_Security_Worker": "Persistence_Coord",
+}
 
 # ---------------------------------------------------------------------------
 # 1. SISTEMA DE LOGS Y OBSERVABILIDAD PERSISTENTE (SQLite + Archivo + Caché)
@@ -148,6 +164,7 @@ def init_clinical_database(db_path: Optional[str] = None) -> None:
                 timestamp TEXT NOT NULL,
                 trace_id TEXT NOT NULL,
                 adk_level TEXT NOT NULL,
+                parent_agent TEXT DEFAULT '',
                 agent TEXT NOT NULL,
                 action TEXT NOT NULL,
                 latency_ms REAL NOT NULL,
@@ -156,6 +173,11 @@ def init_clinical_database(db_path: Optional[str] = None) -> None:
             )
             """
         )
+        trace_cols = {
+            row[1] for row in conn.execute("PRAGMA table_info(agent_traces)").fetchall()
+        }
+        if "parent_agent" not in trace_cols:
+            conn.execute("ALTER TABLE agent_traces ADD COLUMN parent_agent TEXT DEFAULT ''")
         conn.commit()
 
 
@@ -170,25 +192,30 @@ def emit_agent_log(
     latency_ms: float,
     status: str = "OK",
     detail: str = "",
+    parent_agent: Optional[str] = None,
 ) -> Dict[str, Any]:
+    resolved_parent = parent_agent if parent_agent is not None else AGENT_PARENT_MAP.get(agent_name)
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "trace_id": trace_id,
         "adk_level": level,
+        "parent_agent": resolved_parent,
         "agent": agent_name,
         "action": action,
         "latency_ms": round(latency_ms, 2),
         "status": status,
         "detail": detail,
     }
+    parent_tag = f" parent={resolved_parent}" if resolved_parent else ""
     msg = (
-        f"[trace={trace_id}] [{level}] {agent_name} -> {action} | "
+        f"[trace={trace_id}] [{level}] {agent_name}{parent_tag} -> {action} | "
         f"{entry['latency_ms']}ms | status={status} {detail}"
     )
-    if status in ("ERROR", "TIMEOUT"):
+    if status in ("ERROR", "TIMEOUT", "TAMPER_ALERT"):
         logger.error(msg)
     elif status in (
         "RETRY",
+        "WARNING",
         "CHAOS_SIMULATED",
         "GUARDRAIL_BLOCKED",
         "FALLBACK",
@@ -210,13 +237,14 @@ def emit_agent_log(
             conn.execute(
                 """
                 INSERT INTO agent_traces (
-                    timestamp, trace_id, adk_level, agent, action, latency_ms, status, detail
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    timestamp, trace_id, adk_level, parent_agent, agent, action, latency_ms, status, detail
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     entry["timestamp"],
                     entry["trace_id"],
                     entry["adk_level"],
+                    resolved_parent or "",
                     entry["agent"],
                     entry["action"],
                     entry["latency_ms"],
@@ -553,7 +581,7 @@ def list_observability_traces(limit: int = 50, db_path: Optional[str] = None) ->
         with _get_db_connection(db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
-                "SELECT timestamp, trace_id, adk_level, agent, action, latency_ms, status, detail "
+                "SELECT timestamp, trace_id, adk_level, parent_agent, agent, action, latency_ms, status, detail "
                 "FROM agent_traces ORDER BY id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
@@ -562,6 +590,103 @@ def list_observability_traces(limit: int = 50, db_path: Optional[str] = None) ->
     except Exception:
         pass
     return list(reversed(RECENT_TRACES[-limit:]))
+
+
+def build_delegation_tree(trace_logs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Construye el árbol jerárquico completo de delegación de 3 niveles (L1 -> L2 -> L3)
+    agrupando spans reales ejecutados por cada uno de los 10 agentes diferenciados.
+    """
+    by_agent: Dict[str, List[Dict[str, Any]]] = {}
+    trace_id = trace_logs[0].get("trace_id", "") if trace_logs else ""
+
+    for lg in trace_logs:
+        ag = str(lg.get("agent", "unknown"))
+        by_agent.setdefault(ag, []).append(
+            {
+                "timestamp": lg.get("timestamp"),
+                "action": lg.get("action"),
+                "latency_ms": float(lg.get("latency_ms", 0.0)),
+                "status": lg.get("status"),
+                "detail": lg.get("detail"),
+            }
+        )
+
+    def _node(agent_name: str, level: str, children: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+        spans = by_agent.get(agent_name, [])
+        return {
+            "agent": agent_name,
+            "adk_level": level,
+            "parent_agent": AGENT_PARENT_MAP.get(agent_name),
+            "executed": len(spans) > 0,
+            "span_count": len(spans),
+            "total_latency_ms": round(sum(s["latency_ms"] for s in spans), 2),
+            "statuses": [s["status"] for s in spans],
+            "spans": spans,
+            "delegated_children": children or [],
+        }
+
+    tree = _node(
+        "Clinical_Orchestrator_Agent",
+        "ADK-L1",
+        children=[
+            _node("Vision_Coordinator", "ADK-L2"),
+            _node(
+                "Clinical_RAG_Coord",
+                "ADK-L2",
+                children=[
+                    _node("Guidelines_KB_Agent", "ADK-L3"),
+                    _node("Triage_Protocol_Agent", "ADK-L3"),
+                ],
+            ),
+            _node(
+                "LLM_Inference_Coord",
+                "ADK-L2",
+                children=[
+                    _node("Prompt_Synthesis_Worker", "ADK-L3"),
+                    _node("Cross_Cloud_Clinical_Auditor", "ADK-L3"),
+                ],
+            ),
+            _node(
+                "Persistence_Coord",
+                "ADK-L2",
+                children=[
+                    _node("Audit_Security_Worker", "ADK-L3"),
+                ],
+            ),
+        ],
+    )
+    executed_agents = sorted(a for a in AGENT_PARENT_MAP if a in by_agent)
+    return {
+        "trace_id": trace_id,
+        "hierarchy_depth": 3,
+        "declared_agents": len(AGENT_PARENT_MAP),
+        "unique_agents_executed": len(executed_agents),
+        "executed_agent_names": executed_agents,
+        "total_spans": len(trace_logs),
+        "root": tree,
+    }
+
+
+def get_trace_by_id(trace_id: str, db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Recupera todas las trazas de un `trace_id` específico y reconstruye su árbol de delegación."""
+    spans: List[Dict[str, Any]] = []
+    try:
+        with _get_db_connection(db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT timestamp, trace_id, adk_level, parent_agent, agent, action, latency_ms, status, detail "
+                "FROM agent_traces WHERE trace_id = ? ORDER BY id ASC",
+                (trace_id,),
+            ).fetchall()
+            spans = [dict(r) for r in rows]
+    except Exception:
+        spans = [t for t in RECENT_TRACES if t.get("trace_id") == trace_id]
+    return {
+        "trace_id": trace_id,
+        "spans": spans,
+        "delegation_tree": build_delegation_tree(spans),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -668,6 +793,48 @@ class TriageProtocolAgent(ADKAgentNode):
             }
 
 
+def _classify_llm_error(exc: Exception) -> Tuple[str, bool, Optional[float]]:
+    """
+    Clasifica errores de inferencia LLM para políticas de reintento explícitas:
+      * Timeout / No-respuesta (`TimeoutError`, `httpx.TimeoutException`, `ConnectError`, `RemoteProtocolError`)
+      * Rate limit HTTP 429 (respetando `Retry-After`) y errores de servidor HTTP 5xx
+      * Respuestas vacías (`ValueError`) o errores transitorios
+      * Errores 4xx de cliente no reintentables (400/401/403/404)
+    Retorna: (category, is_timeout_or_no_response, retry_after_sec)
+    """
+    if isinstance(
+        exc,
+        (
+            asyncio.TimeoutError,
+            TimeoutError,
+            httpx.TimeoutException,
+            httpx.ConnectError,
+            httpx.RemoteProtocolError,
+        ),
+    ):
+        return "timeout_no_response", True, None
+
+    if isinstance(exc, httpx.HTTPStatusError) and exc.response is not None:
+        code = exc.response.status_code
+        retry_after: Optional[float] = None
+        ra_hdr = exc.response.headers.get("Retry-After")
+        if ra_hdr:
+            try:
+                retry_after = max(0.2, min(float(ra_hdr), 10.0))
+            except ValueError:
+                retry_after = None
+        if code == 429:
+            return "http_429_rate_limit", False, retry_after
+        if 500 <= code <= 599:
+            return f"http_{code}_server_error", False, retry_after
+        return f"http_{code}_client_error", False, None
+
+    if isinstance(exc, ValueError):
+        return "empty_or_invalid_response", False, None
+
+    return "transient_runtime_error", False, None
+
+
 class PromptSynthesisWorker(ADKAgentNode):
     def __init__(self):
         settings = get_settings()
@@ -676,7 +843,8 @@ class PromptSynthesisWorker(ADKAgentNode):
             level="ADK-L3",
             description=(
                 "Inferencia Multi-Cloud de 4 anillos (Plan C): "
-                "Azure GPT-4o (3 retries + backoff) -> GCP Vertex Gemini -> LM Studio -> Respaldo Matemático."
+                "Azure GPT-5.5 (3 retries + backoff ante timeout/429/5xx) -> "
+                "GCP Vertex Gemini (backoff ante timeout/429/5xx) -> LM Studio -> Respaldo Matemático."
             ),
             timeout_sec=settings.azure_timeout_sec,
             tools=[call_azure_openai, call_gcp_gemini, call_lm_studio, build_deterministic_fallback],
@@ -702,7 +870,7 @@ class PromptSynthesisWorker(ADKAgentNode):
         error_chain: List[str] = []
         attempts_total = 0
 
-        # --- ANILLO 1: Microsoft Azure AI Foundry (gpt-4o) ---
+        # --- ANILLO 1: Microsoft Azure AI Foundry (gpt-5.5) con backoff exponencial ---
         if chaos in ("azure", "azure_gcp", "all_cloud"):
             attempts_total += 1
             sim_msg = f"Chaos Mode activo ({chaos}): caída simulada de Azure AI Foundry."
@@ -744,20 +912,35 @@ class PromptSynthesisWorker(ADKAgentNode):
                 except Exception as exc:
                     dt = (time.perf_counter() - t0) * 1000
                     last_azure_err = str(exc) or exc.__class__.__name__
-                    is_timeout = isinstance(exc, (asyncio.TimeoutError, TimeoutError))
-                    err_status = "TIMEOUT" if is_timeout else ("RETRY" if attempt < max_retries else "ERROR")
+                    category, is_timeout, retry_after = _classify_llm_error(exc)
+                    should_retry = attempt < max_retries and not category.endswith("_client_error")
+                    backoff_sec = (
+                        retry_after if retry_after is not None else round(base_delay * (2 ** (attempt - 1)), 2)
+                    )
+                    err_status = (
+                        "TIMEOUT"
+                        if is_timeout
+                        else ("RETRY" if should_retry else "ERROR")
+                    )
+                    retry_note = (
+                        f"category={category} backoff_sleep_sec={backoff_sec}s"
+                        if should_retry
+                        else f"category={category} retries_exhausted=true"
+                    )
                     logs.append(
                         emit_agent_log(
                             trace_id, self.level, self.name,
                             f"azure_gpt4o_failed (attempt {attempt}/{max_retries})",
-                            dt, err_status, last_azure_err[:180],
+                            dt, err_status, f"{retry_note} | {last_azure_err[:150]}",
                         )
                     )
-                    if attempt < max_retries:
-                        await asyncio.sleep(base_delay * (2 ** (attempt - 1)))
+                    if should_retry:
+                        await asyncio.sleep(backoff_sec)
+                    else:
+                        break
             error_chain.append(f"Azure ({max_retries} intentos): {last_azure_err}")
 
-        # --- ANILLO 2: Google Cloud Platform — Vertex AI / Gemini 2.5 Flash (Failover Activo Multi-Cloud) ---
+        # --- ANILLO 2: Google Cloud Platform — Vertex AI / Gemini 3 Flash (Failover + Backoff ante Timeout/429/5xx) ---
         if chaos in ("azure_gcp", "all_cloud"):
             attempts_total += 1
             sim_msg = f"Chaos Mode activo ({chaos}): caída simulada de GCP Vertex AI."
@@ -769,41 +952,54 @@ class PromptSynthesisWorker(ADKAgentNode):
                 )
             )
         else:
-            attempts_total += 1
-            t_gcp = time.perf_counter()
-            try:
-                report = await asyncio.wait_for(
-                    call_gcp_gemini(payload, timeout_sec=settings.gcp_timeout_sec),
-                    timeout=settings.gcp_timeout_sec + 2.0,
-                )
-                dt = (time.perf_counter() - t_gcp) * 1000
-                logs.append(
-                    emit_agent_log(
-                        trace_id, self.level, self.name,
-                        "gcp_gemini_active_failover",
-                        dt, "FALLBACK_GCP", f"provider=gcp_gemini report_chars={len(report)}",
+            gcp_max_attempts = 2
+            last_gcp_err = ""
+            for gcp_attempt in range(1, gcp_max_attempts + 1):
+                attempts_total += 1
+                t_gcp = time.perf_counter()
+                try:
+                    report = await asyncio.wait_for(
+                        call_gcp_gemini(payload, timeout_sec=settings.gcp_timeout_sec),
+                        timeout=settings.gcp_timeout_sec + 2.0,
                     )
-                )
-                return {
-                    "result": LLMInferenceResult(
-                        report=report,
-                        provider="gcp_gemini",
-                        fallback_triggered=True,
-                        attempts=attempts_total,
-                        error_detail=" | ".join(error_chain),
-                    ),
-                    "logs": logs,
-                }
-            except Exception as gcp_exc:
-                dt = (time.perf_counter() - t_gcp) * 1000
-                gcp_err = str(gcp_exc) or gcp_exc.__class__.__name__
-                error_chain.append(f"GCP Gemini: {gcp_err}")
-                logs.append(
-                    emit_agent_log(
-                        trace_id, self.level, self.name,
-                        "gcp_gemini_failed", dt, "ERROR", gcp_err[:180],
+                    dt = (time.perf_counter() - t_gcp) * 1000
+                    logs.append(
+                        emit_agent_log(
+                            trace_id, self.level, self.name,
+                            f"gcp_gemini_active_failover (attempt {gcp_attempt}/{gcp_max_attempts})",
+                            dt, "FALLBACK_GCP", f"provider=gcp_gemini report_chars={len(report)}",
+                        )
                     )
-                )
+                    return {
+                        "result": LLMInferenceResult(
+                            report=report,
+                            provider="gcp_gemini",
+                            fallback_triggered=True,
+                            attempts=attempts_total,
+                            error_detail=" | ".join(error_chain),
+                        ),
+                        "logs": logs,
+                    }
+                except Exception as gcp_exc:
+                    dt = (time.perf_counter() - t_gcp) * 1000
+                    last_gcp_err = str(gcp_exc) or gcp_exc.__class__.__name__
+                    category, is_timeout, retry_after = _classify_llm_error(gcp_exc)
+                    is_transient_network = is_timeout or category.startswith(("http_429", "http_5"))
+                    should_retry_gcp = gcp_attempt < gcp_max_attempts and is_transient_network
+                    backoff_sec = retry_after if retry_after is not None else round(base_delay, 2)
+                    err_status = "TIMEOUT" if is_timeout else ("RETRY" if should_retry_gcp else "ERROR")
+                    logs.append(
+                        emit_agent_log(
+                            trace_id, self.level, self.name,
+                            f"gcp_gemini_failed (attempt {gcp_attempt}/{gcp_max_attempts})",
+                            dt, err_status, f"category={category} | {last_gcp_err[:150]}",
+                        )
+                    )
+                    if should_retry_gcp:
+                        await asyncio.sleep(backoff_sec)
+                    else:
+                        break
+            error_chain.append(f"GCP Gemini: {last_gcp_err}")
 
         # --- ANILLO 3: Contingencia Edge Local (LM Studio :1234 — WAN Off) ---
         attempts_total += 1
@@ -891,13 +1087,18 @@ class CrossCloudClinicalAuditor(ADKAgentNode):
         settings = get_settings()
         t0 = time.perf_counter()
 
-        # Regla Plan C: solo Nivel 1 Rojo + origen Azure + GCP activo
+        # Regla Plan C: solo Nivel 1 Rojo + origen Azure + GCP activo (siempre emite traza de decisión para auditoría)
         if not settings.enable_cross_cloud_double_read:
             res = CrossCloudAuditResult(
                 performed=False,
                 summary="Doble lectura deshabilitada por configuración.",
             )
-            return {"audit": res, "log": None}
+            log = emit_agent_log(
+                trace_id, self.level, self.name,
+                "evaluate_double_read_gate", (time.perf_counter() - t0) * 1000,
+                "SKIPPED_DISABLED", res.summary,
+            )
+            return {"audit": res, "log": log}
 
         if triage.level_number != 1:
             res = CrossCloudAuditResult(
@@ -907,7 +1108,12 @@ class CrossCloudClinicalAuditor(ADKAgentNode):
                     f"(caso clasificado en {triage.level_code}; ahorro de latencia y costo)."
                 ),
             )
-            return {"audit": res, "log": None}
+            log = emit_agent_log(
+                trace_id, self.level, self.name,
+                "evaluate_double_read_gate", (time.perf_counter() - t0) * 1000,
+                "SKIPPED_NON_N1", f"triage={triage.level_code} double_read=false",
+            )
+            return {"audit": res, "log": log}
 
         if llm_result.provider != "azure_gpt4o" or simulate_outage in ("azure_gcp", "all_cloud"):
             res = CrossCloudAuditResult(
@@ -917,7 +1123,12 @@ class CrossCloudClinicalAuditor(ADKAgentNode):
                     f"chaos={simulate_outage})."
                 ),
             )
-            return {"audit": res, "log": None}
+            log = emit_agent_log(
+                trace_id, self.level, self.name,
+                "evaluate_double_read_gate", (time.perf_counter() - t0) * 1000,
+                "SKIPPED_PROVIDER", f"provider={llm_result.provider} chaos={simulate_outage}",
+            )
+            return {"audit": res, "log": log}
 
         if guidelines_context:
             audit_res = await audit_clinical_report_cross_cloud(
@@ -1402,11 +1613,12 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
                 )
             )
 
-        emit_agent_log(
+        start_log = emit_agent_log(
             trace_id, self.level, self.name,
             "start_multi_agent_pipeline", 0.0, "OK",
             f"study={ctx.get('study_code')} site={ctx.get('anatomical_site')} chaos={simulate_outage}",
         )
+        pipeline_logs.append(start_log)
 
         # Paso 1: Visión Perimetral Edge (DullRazor + CIE LAB ΔE76 + ABCDE en paralelo, 0 fotos a la nube)
         vis_res = await self.vision_coord.run(
@@ -1457,6 +1669,10 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
             f"glasgow={triage.glasgow_score} gcp_sync={gcp_audit.status}",
         )
         pipeline_logs.append(root_log)
+
+        # Envío en lote de trazas estructuradas (INFO/WARNING/ERROR) a Google Cloud Logging
+        cloud_logging_res: CloudLoggingShipResult = await ship_trace_batch_to_cloud_logging(pipeline_logs)
+        delegation_tree = build_delegation_tree(pipeline_logs)
 
         # Construye waterfall limpio de etapas operativas y costo estimado real de esta consulta
         stage_meta_map = {
@@ -1518,8 +1734,11 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
                 "total_latency_ms": round(total_ms, 2),
                 "estimated_query_cost_usd": round(est_cost_usd, 5),
                 "agent_timeline": agent_timeline,
+                "delegation_tree": delegation_tree,
+                "cloud_logging": cloud_logging_res.model_dump(),
                 "database_record": db_res["db_record"],
-                "agents_executed": len(pipeline_logs),
+                "agents_executed": delegation_tree["unique_agents_executed"],
+                "total_spans": delegation_tree["total_spans"],
                 "hierarchy_depth": 3,
             },
         }
