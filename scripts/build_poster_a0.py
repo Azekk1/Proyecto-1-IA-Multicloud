@@ -1,10 +1,10 @@
 """
 Generador de Póster Editorial Suizo A0 Vertical (841 × 1189 mm) — DermaGuard AI.
 =================================================================================
-Diseño editorial de imprenta (papel algodón cálido #F5F5F0, tipografía serif +
-grotesca suiza, grilla abierta con filetes finos sin tarjetas SaaS, ilustración
-científica a medida, esquema arquitectónico vectorial nativo y visualización de
-datos tipo publicación científica).
+Versión de exhibición para Feria de Proyectos UAI: diseño limpio, general y de
+alto impacto visual (papel algodón cálido #F6F5F0, tipografía serif Fraunces +
+Plus Jakarta Sans + IBM Plex Mono, ilustración científica a medida fundida en el
+papel, flujo Multi-Cloud de lectura rápida a 3 metros y llamados a la demo en vivo).
 
 Produce:
   * docs/poster_a0_dermaguard.html (fuente editable autocontenida)
@@ -66,10 +66,10 @@ def _build_poster_html() -> str:
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<title>DermaGuard AI — Póster Editorial A0 (UAI · IA MultiCloud)</title>
+<title>DermaGuard AI — Póster A0 Feria de Proyectos UAI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,800;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;0,9..144,800;1,9..144,400;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   @page {{
     size: 841mm 1189mm;
@@ -83,7 +83,7 @@ def _build_poster_html() -> str:
     --ink: #0f222d;
     --ink-soft: #364954;
     --muted: #647480;
-    --rule: rgba(15, 34, 45, 0.18);
+    --rule: rgba(15, 34, 45, 0.16);
     --rule-strong: #0f222d;
     --teal: #0d6e6e;
     --azure: #155e95;
@@ -125,50 +125,41 @@ def _build_poster_html() -> str:
     width: 1682px;
     height: 2378px;
     background: var(--paper);
-    padding: 54px 68px 46px 68px;
+    padding: 56px 76px 48px 76px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
   }}
 
-  /* Subtle top edge hairline (editorial restraint) */
   .sheet::before {{
     content: "";
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    height: 8px;
+    height: 10px;
     background: var(--ink);
   }}
 
-  .mono {{
-    font-family: "IBM Plex Mono", Consolas, monospace;
-  }}
-
-  .serif {{
-    font-family: "Fraunces", Georgia, serif;
-  }}
-
-  /* ==================== 1. FOLIO TOP BAR ==================== */
+  /* ==================== 1. FOLIO BAR ==================== */
   .folio-bar {{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 18px;
+    padding-bottom: 22px;
     border-bottom: 2px solid var(--rule-strong);
   }}
 
   .folio-meta {{
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
   }}
 
   .folio-kicker {{
     font-family: "IBM Plex Mono", monospace;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -176,23 +167,23 @@ def _build_poster_html() -> str:
   }}
 
   .folio-sub {{
-    font-size: 14px;
+    font-size: 15.5px;
     color: var(--ink-soft);
     font-weight: 500;
   }}
 
   .uai-crest {{
-    height: 68px;
+    height: 74px;
     width: auto;
     display: block;
     mix-blend-mode: multiply;
   }}
 
-  /* ==================== 2. EDITORIAL HERO SPREAD ==================== */
+  /* ==================== 2. MONUMENTAL EDITORIAL HERO ==================== */
   .hero-spread {{
     display: grid;
-    grid-template-columns: 1.08fr 0.92fr;
-    gap: 44px;
+    grid-template-columns: 1.04fr 0.96fr;
+    gap: 54px;
     align-items: center;
     padding: 26px 0 28px 0;
     border-bottom: 1px solid var(--rule);
@@ -201,12 +192,21 @@ def _build_poster_html() -> str:
   .hero-left {{
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 28px;
+  }}
+
+  .hero-eyebrow {{
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--crimson);
   }}
 
   .hero-title {{
     font-family: "Fraunces", Georgia, serif;
-    font-size: 106px;
+    font-size: 122px;
     font-weight: 700;
     line-height: 0.92;
     letter-spacing: -0.035em;
@@ -217,15 +217,14 @@ def _build_poster_html() -> str:
     font-style: italic;
     font-weight: 500;
     color: var(--teal);
-    margin-left: 10px;
   }}
 
   .hero-thesis {{
-    font-size: 25px;
-    line-height: 1.36;
+    font-size: 30px;
+    line-height: 1.38;
     font-weight: 400;
     color: var(--ink-soft);
-    max-width: 780px;
+    max-width: 740px;
   }}
 
   .hero-thesis strong {{
@@ -233,90 +232,37 @@ def _build_poster_html() -> str:
     font-weight: 700;
   }}
 
-  /* 3 Monumental Editorial Numbers (zero boxes!) */
-  .hero-figures {{
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    padding-top: 20px;
-    margin-top: 4px;
-    border-top: 1px solid var(--rule);
-  }}
-
-  .fig-item {{
-    padding-right: 22px;
-  }}
-
-  .fig-item + .fig-item {{
-    padding-left: 24px;
-    border-left: 1px solid var(--rule);
-  }}
-
-  .fig-num {{
-    font-family: "Fraunces", Georgia, serif;
-    font-size: 54px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: var(--ink);
-  }}
-
-  .fig-num.crimson {{ color: var(--crimson); }}
-  .fig-num.teal {{ color: var(--teal); }}
-
-  .fig-unit {{
-    font-size: 38px;
-    font-weight: 500;
-    margin-left: 4px;
-  }}
-
-  .fig-label {{
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--ink);
-    margin-top: 8px;
-  }}
-
-  .fig-note {{
-    font-size: 12.8px;
-    color: var(--muted);
-    margin-top: 3px;
-    line-height: 1.35;
-  }}
-
-  .authors-strip {{
+  .hero-authors {{
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    padding-top: 14px;
+    padding-top: 22px;
     border-top: 1px solid var(--rule);
-    font-size: 14.5px;
   }}
 
   .authors-names {{
+    font-size: 18px;
     font-weight: 700;
     color: var(--ink);
     letter-spacing: -0.01em;
   }}
 
-  .authors-tag {{
+  .authors-loc {{
     font-family: "IBM Plex Mono", monospace;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--muted);
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }}
 
-  /* Hero artwork seamlessly melted into paper */
   .hero-visual {{
     display: flex;
     flex-direction: column;
     align-items: center;
-    position: relative;
   }}
 
   .hero-art-wrap {{
     width: 100%;
-    position: relative;
   }}
 
   .hero-art-wrap img {{
@@ -334,11 +280,11 @@ def _build_poster_html() -> str:
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 14px;
+    gap: 16px;
     white-space: nowrap;
-    padding-top: 10px;
+    padding-top: 12px;
     border-top: 1px solid var(--rule);
-    font-size: 12px;
+    font-size: 13px;
     color: var(--muted);
   }}
 
@@ -346,36 +292,85 @@ def _build_poster_html() -> str:
     font-family: "IBM Plex Mono", monospace;
     color: var(--ink);
     font-weight: 600;
-    font-size: 11.5px;
+    font-size: 12.5px;
     letter-spacing: 0.06em;
   }}
 
-  /* ==================== SECTION HEADERS (SWISS EDITORIAL) ==================== */
+  /* ==================== 3. THREE BIG IMPACT PILLARS ==================== */
+  .pillars-band {{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 26px 0;
+    border-bottom: 1px solid var(--rule);
+  }}
+
+  .pillar {{
+    padding-right: 36px;
+  }}
+
+  .pillar + .pillar {{
+    padding-left: 38px;
+    border-left: 1px solid var(--rule);
+  }}
+
+  .pillar-num {{
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 74px;
+    font-weight: 700;
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }}
+
+  .pillar-num.teal {{ color: var(--teal); }}
+  .pillar-num.crimson {{ color: var(--crimson); }}
+
+  .pillar-unit {{
+    font-size: 46px;
+    font-weight: 500;
+    margin-left: 6px;
+  }}
+
+  .pillar-title {{
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-top: 12px;
+  }}
+
+  .pillar-desc {{
+    font-size: 15.5px;
+    line-height: 1.46;
+    color: var(--ink-soft);
+    margin-top: 6px;
+  }}
+
+  /* ==================== SECTION HEADERS ==================== */
   .chapter-head {{
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    padding-bottom: 10px;
-    margin-bottom: 18px;
-    border-bottom: 1.5px solid var(--rule-strong);
+    padding-bottom: 12px;
+    margin-bottom: 26px;
+    border-bottom: 1.8px solid var(--rule-strong);
   }}
 
   .chapter-title {{
     display: flex;
     align-items: baseline;
-    gap: 14px;
+    gap: 16px;
   }}
 
   .chapter-roman {{
     font-family: "Fraunces", Georgia, serif;
     font-style: italic;
-    font-size: 24px;
+    font-size: 28px;
     font-weight: 500;
     color: var(--teal);
   }}
 
   .chapter-name {{
-    font-size: 17px;
+    font-size: 20px;
     font-weight: 800;
     letter-spacing: 0.09em;
     text-transform: uppercase;
@@ -384,310 +379,154 @@ def _build_poster_html() -> str:
 
   .chapter-aside {{
     font-family: "IBM Plex Mono", monospace;
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--muted);
   }}
 
-  /* ==================== 3. BESPOKE ARCHITECTURE SCHEMATIC ==================== */
+  /* ==================== 4. CLEAN MULTI-CLOUD ARCHITECTURE ==================== */
   .arch-chapter {{
-    padding: 20px 0 22px 0;
+    padding: 24px 0 26px 0;
     border-bottom: 1px solid var(--rule);
   }}
 
   .arch-svg-wrap {{
     width: 100%;
-    margin-bottom: 18px;
   }}
 
-  .arch-ledger {{
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    padding-top: 16px;
-    border-top: 1px solid var(--rule);
-  }}
-
-  .ledger-col {{
-    padding-right: 26px;
-  }}
-
-  .ledger-col + .ledger-col {{
-    padding-left: 26px;
-    border-left: 1px solid var(--rule);
-  }}
-
-  .ledger-kicker {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 11.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: var(--teal);
-    margin-bottom: 5px;
-  }}
-
-  .ledger-title {{
-    font-size: 15.5px;
-    font-weight: 800;
-    color: var(--ink);
-    margin-bottom: 5px;
-  }}
-
-  .ledger-text {{
-    font-size: 13.4px;
-    line-height: 1.44;
-    color: var(--ink-soft);
-  }}
-
-  .ledger-text code {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 12.2px;
-    font-weight: 600;
-    color: var(--ink);
-  }}
-
-  /* ==================== 4. DATA & CLINICAL VALIDATION SPREAD ==================== */
+  /* ==================== 5. LOWER TWO-COLUMN SPREAD ==================== */
   .lower-spread {{
     display: grid;
-    grid-template-columns: 1.04fr 0.96fr;
-    gap: 48px;
-    padding: 22px 0 22px 0;
+    grid-template-columns: 1.02fr 0.98fr;
+    gap: 54px;
+    padding: 26px 0 26px 0;
     border-bottom: 2px solid var(--rule-strong);
   }}
 
   .lower-right {{
-    padding-left: 44px;
+    padding-left: 50px;
     border-left: 1px solid var(--rule);
   }}
 
-  /* Editorial SVG Chart container */
-  .chart-block {{
+  .chart-intro {{
+    font-size: 15.5px;
+    line-height: 1.45;
+    color: var(--ink-soft);
     margin-bottom: 20px;
   }}
 
-  .sub-kicker {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 11.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: var(--muted);
-    margin-bottom: 10px;
+  .chart-intro strong {{
+    color: var(--ink);
   }}
 
-  .eval-bottom-pair {{
+  .bench-summary {{
     display: grid;
-    grid-template-columns: 0.94fr 1.06fr;
-    gap: 28px;
-    padding-top: 16px;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding-top: 20px;
+    margin-top: 16px;
     border-top: 1px solid var(--rule);
   }}
 
-  /* Minimalist editorial confusion matrix */
-  .cm-editorial {{
-    width: 100%;
-    border-collapse: collapse;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 12.5px;
+  .bs-val {{
+    font-family: "Fraunces", Georgia, serif;
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
   }}
 
-  .cm-editorial th {{
-    font-size: 11px;
-    font-weight: 600;
+  .bs-val.crimson {{ color: var(--crimson); }}
+  .bs-val.teal {{ color: var(--teal); }}
+
+  .bs-lbl {{
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 6px;
+  }}
+
+  .bs-sub {{
+    font-size: 13px;
     color: var(--muted);
-    text-align: center;
-    padding: 4px 6px 8px 6px;
-    border-bottom: 1.5px solid var(--ink);
+    margin-top: 2px;
+    line-height: 1.35;
   }}
 
-  .cm-editorial th:first-child {{
-    text-align: left;
+  .scope-note {{
+    margin-top: 16px;
+    font-size: 12.8px;
+    line-height: 1.44;
+    color: var(--muted);
+    font-style: italic;
   }}
 
-  .cm-editorial td {{
-    padding: 6px 6px;
-    text-align: center;
-    color: #9ba8b0;
-    border-bottom: 1px solid var(--rule);
-  }}
-
-  .cm-editorial td.row-lbl {{
-    text-align: left;
-    font-family: "Plus Jakarta Sans", sans-serif;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--ink);
-  }}
-
-  .cm-editorial td.hit {{
-    color: var(--ink);
-    font-weight: 700;
-    background: var(--paper-deep);
-  }}
-
-  .cm-editorial td.hit-red {{
-    color: var(--crimson);
-    font-weight: 700;
-    background: rgba(180, 35, 24, 0.09);
-  }}
-
-  /* Minimal latency bars */
-  .wf-editorial {{
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-  }}
-
-  .wf-item {{
-    display: grid;
-    grid-template-columns: 142px 1fr 56px;
-    align-items: center;
-    gap: 10px;
-    font-size: 12.4px;
-  }}
-
-  .wf-name {{
-    color: var(--ink);
-    font-weight: 600;
-    white-space: nowrap;
-  }}
-
-  .wf-rail {{
-    height: 7px;
-    background: var(--paper-deep);
-    position: relative;
-  }}
-
-  .wf-fill {{
-    height: 100%;
-  }}
-
-  .wf-fill.edge {{ background: var(--teal); }}
-  .wf-fill.az {{ background: var(--azure); }}
-  .wf-fill.gcp {{ background: var(--gcp); }}
-
-  .wf-val {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ink);
-    text-align: right;
-  }}
-
-  /* Clinical Edge Cases Editorial List (hairlines, ZERO boxes) */
-  .edge-list {{
+  /* Right Column: Interactive Booth Demo Invitations */
+  .demo-list {{
     display: flex;
     flex-direction: column;
   }}
 
-  .edge-row {{
+  .demo-row {{
     display: grid;
-    grid-template-columns: 44px 1fr auto;
-    gap: 14px;
+    grid-template-columns: 54px 1fr;
+    gap: 18px;
     align-items: baseline;
-    padding: 14px 0;
+    padding: 20px 0;
     border-bottom: 1px solid var(--rule);
   }}
 
-  .edge-row:first-child {{
-    padding-top: 2px;
+  .demo-row:first-child {{
+    padding-top: 4px;
   }}
 
-  .edge-row:last-child {{
+  .demo-row:last-child {{
     border-bottom: none;
     padding-bottom: 0;
   }}
 
-  .edge-idx {{
+  .demo-idx {{
     font-family: "Fraunces", Georgia, serif;
     font-style: italic;
-    font-size: 22px;
+    font-size: 32px;
     color: var(--teal);
   }}
 
-  .edge-idx.crimson {{ color: var(--crimson); }}
+  .demo-idx.crimson {{ color: var(--crimson); }}
 
-  .edge-copy h4 {{
-    font-size: 15.5px;
+  .demo-copy h4 {{
+    font-size: 19px;
     font-weight: 800;
     color: var(--ink);
-    margin-bottom: 4px;
+    margin-bottom: 6px;
   }}
 
-  .edge-copy p {{
-    font-size: 13.4px;
-    line-height: 1.42;
+  .demo-copy p {{
+    font-size: 15.5px;
+    line-height: 1.48;
     color: var(--ink-soft);
   }}
 
-  .edge-stat {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--ink);
-    text-align: right;
-    white-space: nowrap;
-  }}
-
-  .edge-stat.crimson {{ color: var(--crimson); }}
-  .edge-stat.teal {{ color: var(--teal); }}
-
-  /* Scale bar inside right column */
-  .scale-ledger {{
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1.5px solid var(--ink);
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-  }}
-
-  .scale-step .sk {{
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-  }}
-
-  .scale-step .sv {{
-    font-family: "Fraunces", Georgia, serif;
-    font-size: 28px;
-    font-weight: 700;
-    color: var(--ink);
-    margin: 3px 0 2px 0;
-  }}
-
-  .scale-step.accent .sv {{
-    color: var(--teal);
-  }}
-
-  .scale-step .sd {{
-    font-size: 12px;
-    color: var(--ink-soft);
-    line-height: 1.34;
-  }}
-
-  /* ==================== 5. EDITORIAL COLOPHON FOOTER ==================== */
+  /* ==================== 6. COLOPHON FOOTER ==================== */
   .colophon {{
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 40px;
+    gap: 44px;
     align-items: center;
-    padding-top: 20px;
+    padding-top: 26px;
   }}
 
   .colophon-quote {{
     font-family: "Fraunces", Georgia, serif;
     font-style: italic;
-    font-size: 22px;
+    font-size: 25px;
     line-height: 1.38;
     color: var(--ink);
-    max-width: 1020px;
-    margin-bottom: 10px;
+    max-width: 980px;
+    margin-bottom: 12px;
   }}
 
   .colophon-legal {{
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--muted);
     line-height: 1.45;
   }}
@@ -695,16 +534,16 @@ def _build_poster_html() -> str:
   .qr-colophon {{
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding-left: 30px;
+    gap: 20px;
+    padding-left: 34px;
     border-left: 1px solid var(--rule);
   }}
 
   .qr-box {{
-    width: 114px;
-    height: 114px;
-    padding: 5px;
-    border: 1px solid var(--ink);
+    width: 126px;
+    height: 126px;
+    padding: 6px;
+    border: 1.2px solid var(--ink);
     background: #ffffff;
     mix-blend-mode: multiply;
     flex-shrink: 0;
@@ -713,11 +552,11 @@ def _build_poster_html() -> str:
   .qr-copy {{
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
   }}
 
   .qr-title {{
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -725,15 +564,15 @@ def _build_poster_html() -> str:
   }}
 
   .qr-desc {{
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--ink-soft);
-    max-width: 240px;
-    line-height: 1.36;
+    max-width: 245px;
+    line-height: 1.4;
   }}
 
   .qr-link {{
     font-family: "IBM Plex Mono", monospace;
-    font-size: 11.5px;
+    font-size: 12.5px;
     font-weight: 600;
     color: var(--teal);
     margin-top: 2px;
@@ -746,7 +585,7 @@ def _build_poster_html() -> str:
     <header class="folio-bar">
       <div class="folio-meta">
         <span class="folio-kicker">TICS867 · IA MultiCloud · Feria de Proyectos 2026</span>
-        <span class="folio-sub">Arquitectura Clínica Híbrida · Privacidad Biométrica Ley 20.584 · Terraform IaC</span>
+        <span class="folio-sub">Salud Digital · Privacidad Biométrica Ley 20.584 · Arquitectura Híbrida Multi-Cloud</span>
       </div>
       <img class="uai-crest" src="{uai_logo_uri}" alt="Universidad Adolfo Ibáñez — Facultad de Ingeniería y Ciencias" />
     </header>
@@ -754,390 +593,272 @@ def _build_poster_html() -> str:
     <!-- ==================== 2. HERO SPREAD ==================== -->
     <section class="hero-spread">
       <div class="hero-left">
+        <span class="hero-eyebrow">Detección temprana · Melanoma cutáneo en Chile</span>
         <h1 class="hero-title">DermaGuard <em>AI</em></h1>
         <p class="hero-thesis">
-          Seguimiento dermatoscópico bi-temporal para la detección temprana de melanoma en Chile — <strong>sin que una sola fotografía biométrica salga de la clínica.</strong>
+          Apoyo inteligente para detectar cambios sospechosos en lesiones cutáneas a tiempo — <strong>sin que una sola fotografía del paciente salga de la clínica.</strong>
         </p>
 
-        <div class="hero-figures">
-          <div class="fig-item">
-            <div class="fig-num crimson">100%</div>
-            <div class="fig-label">Sensibilidad Nivel 1 Rojo</div>
-            <div class="fig-note">68/68 casos oncológicos · 0 falsos negativos críticos.</div>
-          </div>
-          <div class="fig-item">
-            <div class="fig-num teal">0<span class="fig-unit">fotos</span></div>
-            <div class="fig-label">Enviadas a la nube</div>
-            <div class="fig-note">Morfometría OpenCV local en ~168 ms · Ley 20.584.</div>
-          </div>
-          <div class="fig-item">
-            <div class="fig-num">$6.90</div>
-            <div class="fig-label">USD / 1.000 pacientes</div>
-            <div class="fig-note">&lt; $7 CLP por evaluación · Escala a 500 CESFAM.</div>
-          </div>
-        </div>
-
-        <div class="authors-strip">
+        <div class="hero-authors">
           <span class="authors-names">Agustín Zapata &nbsp;·&nbsp; Pietroangelo Zancudi &nbsp;·&nbsp; Tomás Calquín</span>
-          <span class="authors-tag">Santiago, Chile · Dic 2026</span>
+          <span class="authors-loc">Santiago · Dic 2026</span>
         </div>
       </div>
 
       <figure class="hero-visual">
         <div class="hero-art-wrap">
-          <img src="{hero_art_uri}" alt="Ilustración científica de morfometría dermatoscópica bi-temporal" />
+          <img src="{hero_art_uri}" alt="Ilustración científica de comparación dermatoscópica bi-temporal" />
         </div>
         <figcaption class="art-caption">
-          <strong>FIG. 01 · MORFOMETRÍA T0 → T1</strong>
-          <span>DullRazor · CIE L*a*b* ΔE76 · ABCDE</span>
+          <strong>FIG. 01 · SEGUIMIENTO BI-TEMPORAL T0 → T1</strong>
+          <span>Análisis morfológico ABCDE en el borde</span>
         </figcaption>
       </figure>
     </section>
 
-    <!-- ==================== 3. BESPOKE SWISS ARCHITECTURE SCHEMATIC ==================== -->
+    <!-- ==================== 3. THREE BIG PILLARS ==================== -->
+    <section class="pillars-band">
+      <div class="pillar">
+        <div class="pillar-num teal">0<span class="pillar-unit">fotos</span></div>
+        <div class="pillar-title">Privacidad desde el diseño</div>
+        <p class="pillar-desc">Las imágenes dermatoscópicas nunca viajan a la nube; el análisis visual ocurre en el computador de la clínica.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-num">2<span class="pillar-unit">nubes</span></div>
+        <div class="pillar-title">Resiliencia + modo offline</div>
+        <p class="pillar-desc">Combina Microsoft Azure y Google Cloud Santiago, con continuidad local si se cae internet en una posta rural.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-num crimson">&lt; $7<span class="pillar-unit">CLP</span></div>
+        <div class="pillar-title">Costo proyectado por caso</div>
+        <p class="pillar-desc">Proyección técnica de cómputo de ~$6.90 USD cada 1.000 casos, pensada para escalar en atención primaria.</p>
+      </div>
+    </section>
+
+    <!-- ==================== 4. CLEAN 3-CLOUD FLOW ==================== -->
     <section class="arch-chapter">
       <div class="chapter-head">
         <div class="chapter-title">
           <span class="chapter-roman">I.</span>
-          <h2 class="chapter-name">Arquitectura Multi-Cloud &amp; Soberanía de Datos</h2>
+          <h2 class="chapter-name">Cómo funciona la arquitectura Multi-Cloud</h2>
         </div>
-        <span class="chapter-aside">Plan C: Edge Local + Microsoft Azure + Google Cloud Santiago (southamerica-west1)</span>
+        <span class="chapter-aside">Clínica Local &nbsp;→&nbsp; Microsoft Azure &nbsp;→&nbsp; Google Cloud Chile</span>
       </div>
 
       <div class="arch-svg-wrap">
-        <svg viewBox="0 0 1546 470" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', 'Segoe UI', sans-serif">
+        <svg viewBox="0 0 1530 404" width="1530" height="404" style="display:block;width:100%;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', 'Segoe UI', sans-serif">
           <defs>
-            <marker id="m-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <marker id="m-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
               <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0f222d"/>
             </marker>
-            <marker id="m-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <marker id="m-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
               <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#b42318"/>
             </marker>
-            <marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
               <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0d6e6e"/>
             </marker>
           </defs>
 
-          <!-- ===== COLUMN 1: EDGE LOCAL (CLINICA) ===== -->
-          <rect x="0" y="0" width="444" height="458" fill="#fbfaf7" stroke="#0f222d" stroke-width="1.6"/>
-          <rect x="0" y="0" width="444" height="44" fill="#0f222d"/>
-          <text x="20" y="27" font-size="13" font-weight="700" letter-spacing="1.4" fill="#f6f5f0">01 · CLÍNICA / CESFAM (EDGE LOCAL)</text>
-          <text x="424" y="27" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11.5" fill="#99f6e4">192.168.10.0/24</text>
+          <!-- ===== 01: EN LA CLÍNICA ===== -->
+          <rect x="0" y="0" width="440" height="338" fill="#fbfaf7" stroke="#0f222d" stroke-width="1.8"/>
+          <rect x="0" y="0" width="440" height="54" fill="#0f222d"/>
+          <text x="26" y="34" font-size="16" font-weight="800" letter-spacing="1.2" fill="#f6f5f0">01 · EN LA CLÍNICA</text>
+          <text x="414" y="34" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#99f6e4">EDGE LOCAL</text>
 
-          <!-- Edge internal flow -->
-          <line x1="22" y1="68" x2="422" y2="68" stroke="#0d6e6e" stroke-width="2"/>
-          <text x="22" y="88" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#b42318">BARRERA LEY 20.584 · 0 FOTOGRAFÍAS SALEN DE LA CLÍNICA</text>
+          <text x="26" y="92" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#b42318">BARRERA LEY 20.584 · 0 FOTOS SALEN</text>
+          <line x1="26" y1="106" x2="414" y2="106" stroke="rgba(15,34,45,0.16)" stroke-width="1"/>
 
-          <!-- Step 1 -->
-          <rect x="22" y="106" width="400" height="58" fill="#f6f5f0" stroke="rgba(15,34,45,0.22)" stroke-width="1"/>
-          <text x="36" y="129" font-size="14" font-weight="800" fill="#0f222d">Estación Clínica React</text>
-          <text x="408" y="129" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="10.8" fill="#647480">Vista Médica + Técnico</text>
-          <text x="36" y="150" font-size="11.8" fill="#364954">Carga T0/T1, ROI, anamnesis APS, firma PDF y FHIR R4</text>
+          <text x="26" y="140" font-size="18" font-weight="800" fill="#0d6e6e">Visión local en &lt; 0,2 segundos</text>
+          <text x="26" y="166" font-size="14.5" fill="#364954">Filtra vello, mide cambios ABCDE entre</text>
+          <text x="26" y="187" font-size="14.5" fill="#364954">controles T0 → T1 y entiende anamnesis APS.</text>
 
-          <!-- Step 2 -->
-          <line x1="222" y1="164" x2="222" y2="184" stroke="#0f222d" stroke-width="1.5" marker-end="url(#m-ink)"/>
-          <rect x="22" y="188" width="400" height="72" fill="#f6f5f0" stroke="#0d6e6e" stroke-width="1.4"/>
-          <text x="36" y="211" font-size="13.6" font-weight="800" fill="#0d6e6e">Visión OpenCV + Guardrail + NLP</text>
-          <text x="408" y="211" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="10.8" font-weight="700" fill="#0d6e6e">168 ms · $0</text>
-          <text x="36" y="232" font-size="11.7" fill="#364954">DullRazor · CIE L*a*b* ΔE76 (Fitzpatrick I–VI) · ABCDE</text>
-          <text x="36" y="249" font-size="11.4" fill="#647480">Anti-Prompt Injection (100%) · Modismos APS → Glasgow</text>
+          <line x1="26" y1="212" x2="414" y2="212" stroke="rgba(15,34,45,0.12)" stroke-width="1"/>
 
-          <!-- Step 3 -->
-          <line x1="222" y1="260" x2="222" y2="280" stroke="#0f222d" stroke-width="1.5" marker-end="url(#m-ink)"/>
-          <rect x="22" y="284" width="400" height="62" fill="#fdf2f2" stroke="#b42318" stroke-width="1.4"/>
-          <text x="36" y="308" font-size="13.5" font-weight="800" fill="#b42318">Motor de Triage Determinista (PROT-DERMA)</text>
-          <text x="36" y="330" font-size="11.7" fill="#364954">N1 Rojo (&lt;=48–72h) · N2 (&lt;=15d) · N3 (&lt;=30d) · N4 Anual</text>
+          <text x="26" y="245" font-size="18" font-weight="800" fill="#b42318">Prioridad determinista + Offline</text>
+          <text x="26" y="271" font-size="14.5" fill="#364954">Clasifica urgencia sin alucinaciones y opera</text>
+          <text x="26" y="292" font-size="14.5" fill="#364954">incluso sin conexión en postas rurales.</text>
 
-          <!-- Step 4 Offline -->
-          <rect x="22" y="366" width="400" height="72" fill="#eceae1" stroke="rgba(15,34,45,0.22)" stroke-width="1"/>
-          <text x="36" y="390" font-size="13.5" font-weight="800" fill="#0f222d">Continuidad Offline (Posta Rural / Sin WAN)</text>
-          <text x="36" y="411" font-size="11.8" fill="#364954">Espejo ChromaDB (KB1+KB2) · SQLite SHA-256</text>
-          <text x="36" y="428" font-size="11.4" fill="#647480">Anillo 3: LM Studio Local (:1234) · Anillo 4: Determinista</text>
+          <!-- ===== PRIVACY WALL ===== -->
+          <line x1="492" y1="0" x2="492" y2="394" stroke="#0d6e6e" stroke-width="1.8" stroke-dasharray="7 6"/>
+          <line x1="440" y1="158" x2="536" y2="158" stroke="#0f222d" stroke-width="2.4" marker-end="url(#m-ink)"/>
+          <rect x="450" y="72" width="84" height="62" fill="#f6f5f0"/>
+          <text x="492" y="96" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#0d6e6e">SOLO</text>
+          <text x="492" y="114" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f222d">Métricas</text>
+          <text x="492" y="130" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f222d">anónimas</text>
 
-          <!-- ===== PRIVACY GATE VERTICAL LINE ===== -->
-          <line x1="496" y1="6" x2="496" y2="454" stroke="#0d6e6e" stroke-width="1.5" stroke-dasharray="6 5"/>
-          <rect x="462" y="182" width="68" height="100" fill="#f6f5f0"/>
-          <text x="496" y="205" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#0d6e6e">HTTPS</text>
-          <text x="496" y="221" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="#0d6e6e">:443</text>
-          <text x="496" y="241" text-anchor="middle" font-size="10" font-weight="700" fill="#364954">Solo JSON</text>
-          <text x="496" y="255" text-anchor="middle" font-size="10" font-weight="700" fill="#364954">anonim.</text>
-          <text x="496" y="269" text-anchor="middle" font-size="10" font-weight="700" fill="#364954">+ FHIR</text>
+          <!-- ===== 02: MICROSOFT AZURE ===== -->
+          <rect x="545" y="0" width="440" height="338" fill="#fbfaf7" stroke="#155e95" stroke-width="1.8"/>
+          <rect x="545" y="0" width="440" height="54" fill="#155e95"/>
+          <text x="571" y="34" font-size="16" font-weight="800" letter-spacing="1.2" fill="#ffffff">02 · MICROSOFT AZURE</text>
+          <text x="959" y="34" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#dbeafe">STATELESS</text>
 
-          <!-- Arrow Edge -> Azure -->
-          <line x1="444" y1="150" x2="544" y2="150" stroke="#0f222d" stroke-width="2" marker-end="url(#m-ink)"/>
-          <!-- Arrow Edge -> GCP (lower bypass) -->
-          <path d="M 444 398 L 496 398 L 496 426 L 1066 426 L 1066 398" fill="none" stroke="#0d6e6e" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#m-teal)"/>
-          <rect x="692" y="413" width="234" height="22" fill="#f6f5f0"/>
-          <text x="809" y="428" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#0d6e6e">SHA-256 + FHIR + Failover Activo</text>
+          <text x="571" y="92" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#155e95">ANÁLISIS CLÍNICO PRIMARIO · GPT-5.5</text>
+          <line x1="571" y1="106" x2="959" y2="106" stroke="rgba(15,34,45,0.16)" stroke-width="1"/>
 
-          <!-- ===== COLUMN 2: MICROSOFT AZURE ===== -->
-          <rect x="550" y="0" width="444" height="392" fill="#fbfaf7" stroke="#155e95" stroke-width="1.6"/>
-          <rect x="550" y="0" width="444" height="44" fill="#155e95"/>
-          <text x="570" y="27" font-size="13" font-weight="700" letter-spacing="1.4" fill="#ffffff">02 · MICROSOFT AZURE</text>
-          <text x="974" y="27" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="10.8" fill="#dbeafe">eastus2 · southcentralus</text>
+          <text x="571" y="140" font-size="18" font-weight="800" fill="#0f222d">Síntesis alineada a guías MINSAL</text>
+          <text x="571" y="166" font-size="14.5" fill="#364954">Consulta protocolos oficiales en Azure AI</text>
+          <text x="571" y="187" font-size="14.5" fill="#364954">Search y redacta apoyo médico claro.</text>
 
-          <rect x="572" y="64" width="400" height="106" fill="#f6f5f0" stroke="#155e95" stroke-width="1.4"/>
-          <text x="588" y="88" font-size="14.5" font-weight="800" fill="#155e95">Azure AI Foundry · GPT-5.5</text>
-          <text x="956" y="88" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#155e95">Anillo 1 · 5.0/5</text>
-          <text x="588" y="111" font-size="11.8" fill="#364954">Síntesis clínica primaria en lenguaje dermatológico MINSAL</text>
-          <text x="588" y="131" font-size="11.3" fill="#647480">Embeddings text-embedding-3-small (1536d) · GlobalStd</text>
-          <text x="588" y="153" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#0f222d">Zero Data Retention · Stateless (sin fichas)</text>
+          <line x1="571" y1="212" x2="959" y2="212" stroke="rgba(15,34,45,0.12)" stroke-width="1"/>
 
-          <rect x="572" y="186" width="400" height="94" fill="#f6f5f0" stroke="rgba(15,34,45,0.22)" stroke-width="1"/>
-          <text x="588" y="210" font-size="14.5" font-weight="800" fill="#0f222d">Azure AI Search (RAG Híbrido)</text>
-          <text x="956" y="210" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#0d6e6e">Free · $0/mes</text>
-          <text x="588" y="233" font-size="11.8" fill="#364954">HNSW Vector + BM25 · KB1 (515 guías) + KB2 (9 protoc.)</text>
-          <text x="588" y="255" font-size="11.5" fill="#647480">Actualización centralizada para toda la red de clínicas</text>
+          <text x="571" y="245" font-size="18" font-weight="800" fill="#0f222d">Cero retención de fichas</text>
+          <text x="571" y="271" font-size="14.5" fill="#364954">Procesa el caso al vuelo sin almacenar</text>
+          <text x="571" y="292" font-size="14.5" fill="#364954">datos clínicos ni identidades fuera de Chile.</text>
 
-          <rect x="572" y="296" width="400" height="76" fill="#eceae1" stroke="rgba(15,34,45,0.22)" stroke-width="1"/>
-          <text x="588" y="320" font-size="13.8" font-weight="800" fill="#0f222d">Azure Blob Storage + NSG Zero-Trust</text>
-          <text x="588" y="341" font-size="11.6" fill="#364954">Corpus oficial PDFs/MD (TLS 1.2+) · NSG P100/P110/P200</text>
-          <text x="588" y="359" font-family="'IBM Plex Mono', monospace" font-size="10.4" fill="#647480">VNet: 10.10.0.0/16 (snet-inference + snet-rag)</text>
+          <!-- ===== DOUBLE READ BRIDGE ===== -->
+          <line x1="985" y1="158" x2="1081" y2="158" stroke="#b42318" stroke-width="2.6" marker-end="url(#m-crimson)"/>
+          <rect x="990" y="88" width="94" height="54" fill="#fdf2f2" stroke="#b42318" stroke-width="1.3"/>
+          <text x="1037" y="110" text-anchor="middle" font-size="12" font-weight="800" fill="#b42318">2ª Opinión</text>
+          <text x="1037" y="129" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#b42318">Nivel 1 Rojo</text>
 
-          <!-- ===== CROSS-CLOUD DOUBLE READ BRIDGE ===== -->
-          <line x1="994" y1="120" x2="1094" y2="120" stroke="#b42318" stroke-width="2.4" marker-end="url(#m-crimson)"/>
-          <rect x="998" y="64" width="96" height="46" fill="#fdf2f2" stroke="#b42318" stroke-width="1.2"/>
-          <text x="1046" y="83" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b42318">Doble Lectura</text>
-          <text x="1046" y="99" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="9.5" font-weight="700" fill="#b42318">SOLO N1 Rojo</text>
+          <!-- ===== 03: GOOGLE CLOUD CHILE ===== -->
+          <rect x="1090" y="0" width="440" height="338" fill="#fbfaf7" stroke="#1b6b45" stroke-width="1.8"/>
+          <rect x="1090" y="0" width="440" height="54" fill="#1b6b45"/>
+          <text x="1116" y="34" font-size="16" font-weight="800" letter-spacing="1.2" fill="#ffffff">03 · GOOGLE CLOUD</text>
+          <text x="1504" y="34" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#dcfce7">SANTIAGO, CL</text>
 
-          <!-- ===== COLUMN 3: GOOGLE CLOUD SANTIAGO ===== -->
-          <rect x="1102" y="0" width="444" height="392" fill="#fbfaf7" stroke="#1b6b45" stroke-width="1.6"/>
-          <rect x="1102" y="0" width="444" height="44" fill="#1b6b45"/>
-          <text x="1122" y="27" font-size="13" font-weight="700" letter-spacing="1.4" fill="#ffffff">03 · GOOGLE CLOUD (CHILE)</text>
-          <text x="1526" y="27" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="10.8" fill="#dcfce7">southamerica-west1</text>
+          <text x="1116" y="92" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#1b6b45">AUDITORÍA Y RESPALDO · GEMINI 3</text>
+          <line x1="1116" y1="106" x2="1504" y2="106" stroke="rgba(15,34,45,0.16)" stroke-width="1"/>
 
-          <rect x="1124" y="64" width="400" height="106" fill="#f6f5f0" stroke="#1b6b45" stroke-width="1.4"/>
-          <text x="1140" y="88" font-size="14.5" font-weight="800" fill="#1b6b45">Vertex AI · Gemini 3 Flash</text>
-          <text x="1508" y="88" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#1b6b45">Anillo 2 · 4.55/5</text>
-          <text x="1140" y="111" font-size="11.8" fill="#364954">Auditor clínico independiente (100% concordancia N1 Rojo)</text>
-          <text x="1140" y="131" font-size="11.4" fill="#647480">Failover activo 37% más rápido (9.8s) y 4.5× más barato</text>
-          <text x="1140" y="153" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#0f222d">Elimina single-model bias y vendor lock-in</text>
+          <text x="1116" y="140" font-size="18" font-weight="800" fill="#0f222d">Segunda lectura y failover activo</text>
+          <text x="1116" y="166" font-size="14.5" fill="#364954">Audita casos urgentes para evitar sesgo de</text>
+          <text x="1116" y="187" font-size="14.5" fill="#364954">un solo modelo y toma el relevo si Azure cae.</text>
 
-          <rect x="1124" y="186" width="400" height="94" fill="#f6f5f0" stroke="rgba(15,34,45,0.22)" stroke-width="1"/>
-          <text x="1140" y="210" font-size="14.5" font-weight="800" fill="#0f222d">Custodia Forense en Santiago</text>
-          <text x="1508" y="210" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="700" fill="#1b6b45">CMEK 90d</text>
-          <text x="1140" y="233" font-size="11.8" fill="#364954">Cloud Firestore (SHA-256) + GCS WORM (HL7 FHIR R4)</text>
-          <text x="1140" y="255" font-size="11.5" fill="#647480">Cifrado Cloud KMS en territorio chileno · Anti-alteración</text>
+          <line x1="1116" y1="212" x2="1504" y2="212" stroke="rgba(15,34,45,0.12)" stroke-width="1"/>
 
-          <rect x="1124" y="296" width="400" height="76" fill="#eceae1" stroke="rgba(15,34,45,0.22)" stroke-width="1"/>
-          <text x="1140" y="320" font-size="13.8" font-weight="800" fill="#0f222d">GCS KB Mirror + Secret Manager + IAM</text>
-          <text x="1140" y="341" font-size="11.6" fill="#364954">Espejo guías MINSAL en Chile · SA mínimo privilegio</text>
-          <text x="1140" y="359" font-family="'IBM Plex Mono', monospace" font-size="10.4" fill="#647480">VPC: 10.20.0.0/16 (snet-vertex + snet-forensic-cl)</text>
+          <text x="1116" y="245" font-size="18" font-weight="800" fill="#0f222d">Custodia forense en Chile</text>
+          <text x="1116" y="271" font-size="14.5" fill="#364954">Guarda sellos criptográficos SHA-256 y</text>
+          <text x="1116" y="292" font-size="14.5" fill="#364954">registros HL7 FHIR cifrados en Santiago.</text>
+
+          <!-- ===== LOWER FAILOVER + AUDIT PATH ===== -->
+          <path d="M 220 338 L 220 382 L 1310 382 L 1310 347" fill="none" stroke="#0d6e6e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#m-teal)"/>
+          <rect x="550" y="368" width="430" height="28" fill="#f6f5f0"/>
+          <text x="765" y="387" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="13" font-weight="700" fill="#0d6e6e">Auditoría SHA-256 en Santiago · Failover Automático</text>
         </svg>
-      </div>
-
-      <div class="arch-ledger">
-        <div class="ledger-col">
-          <div class="ledger-kicker">Infraestructura como Código</div>
-          <div class="ledger-title">Terraform · 28 Recursos en 2 Stacks</div>
-          <p class="ledger-text">Estados independientes (<code>azure/</code> 8 recursos + <code>gcp/</code> 20 recursos) para aislamiento de <em>blast-radius</em>, reproducibilidad total y cero secretos en Git.</p>
-        </div>
-        <div class="ledger-col">
-          <div class="ledger-kicker">Orquestación Multi-Agente</div>
-          <div class="ledger-title">Jerarquía ADK · 3 Niveles / 10 Nodos</div>
-          <p class="ledger-text"><strong>L1</strong> Clinical_Orchestrator → <strong>L2</strong> Visión, RAG, Inferencia, Persistencia → <strong>L3</strong> 5 workers especializados incluyendo <em>Cross_Cloud_Auditor</em> con trazas en SQLite.</p>
-        </div>
-        <div class="ledger-col">
-          <div class="ledger-kicker">Alta Disponibilidad &amp; Integridad</div>
-          <div class="ledger-title">4 Anillos Chaos Mode + Tamper Test</div>
-          <p class="ledger-text">Failover en vivo: Azure → GCP → LM Studio → Determinista. Cualquier alteración local en SQLite dispara alerta forense al contrastar <code>SHA-256</code> contra GCP Santiago.</p>
-        </div>
       </div>
     </section>
 
-    <!-- ==================== 4. VALIDATION & CLINICAL EDGE SPREAD ==================== -->
+    <!-- ==================== 5. BENCHMARK & INTERACTIVE DEMO ==================== -->
     <section class="lower-spread">
-      <!-- LEFT: CROSS-CLOUD EVALUATION VISUALIZATION -->
+      <!-- LEFT: SIMPLE VISUAL COMPARISON -->
       <div>
         <div class="chapter-head">
           <div class="chapter-title">
             <span class="chapter-roman">II.</span>
-            <h2 class="chapter-name">Evaluación Cross-Cloud (100 Casos)</h2>
+            <h2 class="chapter-name">Comparación Multi-Cloud</h2>
           </div>
-          <span class="chapter-aside">LLM-as-a-Judge Cruzado · Cero sesgo</span>
+          <span class="chapter-aside">Evaluación cruzada</span>
         </div>
 
-        <!-- Custom Publication-Style Paired Bar Chart -->
-        <div class="chart-block">
-          <div class="sub-kicker">Azure GPT-5.5 (auditado por GCP) &nbsp;vs.&nbsp; GCP Gemini 3 Flash (auditado por Azure)</div>
-          <svg viewBox="0 0 740 242" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', sans-serif">
-            <!-- Legend -->
-            <rect x="0" y="4" width="14" height="10" fill="#155e95"/>
-            <text x="20" y="13" font-size="12" font-weight="700" fill="#0f222d">Azure OpenAI gpt-5.5 (100% disp. · $6.50 / 1k pac.)</text>
-            <rect x="372" y="4" width="14" height="10" fill="#1b6b45"/>
-            <text x="392" y="13" font-size="12" font-weight="700" fill="#0f222d">GCP Vertex gemini-3-flash (100% disp. · $1.45 / 1k)</text>
+        <p class="chart-intro">
+          Evaluamos ambos modelos en forma cruzada (<strong>Azure audita a GCP y GCP audita a Azure</strong>) para elegir la mejor nube en cada escenario.
+        </p>
 
-            <!-- Grid lines -->
-            <line x1="175" y1="32" x2="175" y2="226" stroke="rgba(15,34,45,0.28)" stroke-width="1"/>
-            <line x1="365" y1="32" x2="365" y2="226" stroke="rgba(15,34,45,0.10)" stroke-dasharray="3 3"/>
-            <line x1="555" y1="32" x2="555" y2="226" stroke="rgba(15,34,45,0.10)" stroke-dasharray="3 3"/>
-            <line x1="650" y1="32" x2="650" y2="226" stroke="rgba(15,34,45,0.16)"/>
+        <svg viewBox="0 0 720 220" width="720" height="220" style="display:block;width:100%;height:220px;" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', sans-serif">
+          <!-- Legend -->
+          <rect x="0" y="4" width="16" height="12" fill="#155e95"/>
+          <text x="24" y="15" font-size="14" font-weight="700" fill="#0f222d">Microsoft Azure · GPT-5.5</text>
+          <rect x="278" y="4" width="16" height="12" fill="#1b6b45"/>
+          <text x="302" y="15" font-size="14" font-weight="700" fill="#0f222d">Google Cloud · Gemini 3 Flash</text>
 
-            <!-- Metric 1: Seguridad Clínica (out of 5.0 -> 475px max) -->
-            <text x="0" y="54" font-size="12.5" font-weight="700" fill="#0f222d">Seguridad Clínica</text>
-            <rect x="175" y="38" width="475" height="12" fill="#155e95"/>
-            <text x="660" y="48" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#155e95">5.00 / 5</text>
-            <rect x="175" y="53" width="469" height="12" fill="#1b6b45"/>
-            <text x="660" y="63" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#1b6b45">4.94 / 5</text>
+          <!-- Axis -->
+          <line x1="176" y1="36" x2="176" y2="216" stroke="rgba(15,34,45,0.3)" stroke-width="1.2"/>
+          <line x1="590" y1="36" x2="590" y2="216" stroke="rgba(15,34,45,0.12)" stroke-dasharray="3 3"/>
 
-            <!-- Metric 2: Plazos GES -->
-            <text x="0" y="102" font-size="12.5" font-weight="700" fill="#0f222d">Exactitud Plazos GES</text>
-            <rect x="175" y="86" width="475" height="12" fill="#155e95"/>
-            <text x="660" y="96" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#155e95">5.00 / 5</text>
-            <rect x="175" y="101" width="475" height="12" fill="#1b6b45"/>
-            <text x="660" y="111" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#1b6b45">5.00 / 5</text>
+          <!-- Metric 1: Score Clínico Técnico -->
+          <text x="0" y="64" font-size="15" font-weight="700" fill="#0f222d">Calidad Técnica</text>
+          <rect x="176" y="44" width="414" height="15" fill="#155e95"/>
+          <text x="602" y="56" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="700" fill="#155e95">5.0 / 5</text>
+          <rect x="176" y="63" width="377" height="15" fill="#1b6b45"/>
+          <text x="602" y="75" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="700" fill="#1b6b45">4.55 / 5</text>
 
-            <!-- Metric 3: Score Global -->
-            <text x="0" y="150" font-size="12.5" font-weight="700" fill="#0f222d">Score Clínico Global</text>
-            <rect x="175" y="134" width="475" height="12" fill="#155e95"/>
-            <text x="660" y="144" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#155e95">5.00 / 5</text>
-            <rect x="175" y="149" width="432" height="12" fill="#1b6b45"/>
-            <text x="660" y="159" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#1b6b45">4.55 / 5</text>
+          <!-- Metric 2: Velocidad (Latencia p50) -->
+          <text x="0" y="128" font-size="15" font-weight="700" fill="#0f222d">Latencia Mediana</text>
+          <rect x="176" y="108" width="340" height="15" fill="#155e95" opacity="0.72"/>
+          <text x="528" y="120" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="700" fill="#155e95">15.7 s</text>
+          <rect x="176" y="127" width="212" height="15" fill="#1b6b45"/>
+          <text x="400" y="139" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="700" fill="#1b6b45">9.8 s (-37%)</text>
 
-            <!-- Metric 4: Latencia p50 (lower is better; scale 20s = 475px) -->
-            <text x="0" y="198" font-size="12.5" font-weight="700" fill="#0f222d">Latencia Mediana p50</text>
-            <rect x="175" y="182" width="373" height="12" fill="#155e95" opacity="0.65"/>
-            <text x="558" y="192" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="600" fill="#364954">15.7 s</text>
-            <rect x="175" y="197" width="233" height="12" fill="#1b6b45"/>
-            <text x="418" y="207" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#1b6b45">9.8 s (-37%)</text>
-          </svg>
-        </div>
+          <!-- Metric 3: Costo / 1k casos -->
+          <text x="0" y="192" font-size="15" font-weight="700" fill="#0f222d">Costo / 1.000</text>
+          <rect x="176" y="172" width="350" height="15" fill="#155e95" opacity="0.72"/>
+          <text x="538" y="184" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="700" fill="#155e95">$6.50 USD</text>
+          <rect x="176" y="191" width="78" height="15" fill="#1b6b45"/>
+          <text x="266" y="203" font-family="'IBM Plex Mono', monospace" font-size="14" font-weight="700" fill="#1b6b45">$1.45 USD (4.5× menor)</text>
+        </svg>
 
-        <div class="eval-bottom-pair">
+        <div class="bench-summary">
           <div>
-            <div class="sub-kicker">Matriz de Confusión 4×4 (100/100)</div>
-            <table class="cm-editorial">
-              <thead>
-                <tr><th>Real \ Pred</th><th>N1</th><th>N2</th><th>N3</th><th>N4</th></tr>
-              </thead>
-              <tbody>
-                <tr><td class="row-lbl">N1 Rojo</td><td class="hit-red">68</td><td>0</td><td>0</td><td>0</td></tr>
-                <tr><td class="row-lbl">N2 Naranjo</td><td>0</td><td class="hit">12</td><td>0</td><td>0</td></tr>
-                <tr><td class="row-lbl">N3 Amarillo</td><td>0</td><td>0</td><td class="hit">5</td><td>0</td></tr>
-                <tr><td class="row-lbl">N4 Verde</td><td>0</td><td>0</td><td>0</td><td class="hit">15</td></tr>
-              </tbody>
-            </table>
+            <div class="bs-val crimson">100%</div>
+            <div class="bs-lbl">Priorización en casos de prueba</div>
+            <div class="bs-sub">Detección completa de alertas críticas en banco sintético controlado.</div>
           </div>
-
           <div>
-            <div class="sub-kicker">Telemetría Real por Etapa (Nivel 1 Rojo)</div>
-            <div class="wf-editorial">
-              <div class="wf-item">
-                <span class="wf-name">Edge OpenCV</span>
-                <div class="wf-rail"><div class="wf-fill edge" style="width:4%"></div></div>
-                <span class="wf-val">168 ms</span>
-              </div>
-              <div class="wf-item">
-                <span class="wf-name">Azure AI Search</span>
-                <div class="wf-rail"><div class="wf-fill az" style="width:16%"></div></div>
-                <span class="wf-val">1.90 s</span>
-              </div>
-              <div class="wf-item">
-                <span class="wf-name">Azure GPT-5.5</span>
-                <div class="wf-rail"><div class="wf-fill az" style="width:66%"></div></div>
-                <span class="wf-val">13.27 s</span>
-              </div>
-              <div class="wf-item">
-                <span class="wf-name">GCP Doble Lectura</span>
-                <div class="wf-rail"><div class="wf-fill gcp" style="width:19%"></div></div>
-                <span class="wf-val">3.55 s</span>
-              </div>
-              <div class="wf-item">
-                <span class="wf-name">GCP WORM Santiago</span>
-                <div class="wf-rail"><div class="wf-fill gcp" style="width:8%"></div></div>
-                <span class="wf-val">1.38 s</span>
-              </div>
-            </div>
+            <div class="bs-val teal">100%</div>
+            <div class="bs-lbl">Protección adversarial</div>
+            <div class="bs-sub">Bloqueo de intentos de manipulación (Prompt Injection) antes de la nube.</div>
           </div>
         </div>
+
+        <p class="scope-note">
+          * Métricas obtenidas mediante validación técnica sobre casos sintéticos controlados; no constituyen validación de eficacia clínica en pacientes reales.
+        </p>
       </div>
 
-      <!-- RIGHT: CLINICAL EDGE CASES & REAL-WORLD SCALABILITY -->
+      <!-- RIGHT: INVITATION TO INTERACT AT THE BOOTH -->
       <div class="lower-right">
         <div class="chapter-head">
           <div class="chapter-title">
             <span class="chapter-roman">III.</span>
-            <h2 class="chapter-name">Casos Borde &amp; Escalabilidad</h2>
+            <h2 class="chapter-name">Pruébalo en vivo en el stand</h2>
           </div>
-          <span class="chapter-aside">36/36 Tests · HL7 FHIR R4</span>
+          <span class="chapter-aside">Demo real</span>
         </div>
 
-        <div class="edge-list">
-          <div class="edge-row">
-            <span class="edge-idx">01</span>
-            <div class="edge-copy">
-              <h4>Vello (DullRazor) y Equidad Fitzpatrick I–VI</h4>
-              <p>Eliminación morfológica de vello y segmentación cromática relativa a la piel sana del paciente, evitando sesgo en fototipos oscuros.</p>
+        <div class="demo-list">
+          <div class="demo-row">
+            <span class="demo-idx">01</span>
+            <div class="demo-copy">
+              <h4>Evaluación dermatoscópica en tiempo real</h4>
+              <p>Sube dos controles fotográficos (T0 → T1), mira cómo la estación limpia vello y mide cambios ABCDE localmente, y revisa el informe médico listo para imprimir.</p>
             </div>
-            <span class="edge-stat teal">Dif. &lt; 15%</span>
           </div>
 
-          <div class="edge-row">
-            <span class="edge-idx crimson">02</span>
-            <div class="edge-copy">
-              <h4>Regresión Tumoral Contraintuitiva (-100%)</h4>
-              <p>Si la lesión desaparece sin cirugía previa, nunca se marca como curación: eleva alerta inmediata <strong>Nivel 1 Rojo (&lt;= 48–72h)</strong>.</p>
+          <div class="demo-row">
+            <span class="demo-idx crimson">02</span>
+            <div class="demo-copy">
+              <h4>Simula la caída de una nube (Chaos Mode)</h4>
+              <p>Desconectamos Microsoft Azure frente a ti y verás cómo DermaGuard conmuta automáticamente a Google Cloud Santiago —o a modo local offline— sin perder el caso.</p>
             </div>
-            <span class="edge-stat crimson">15 / 15</span>
           </div>
 
-          <div class="edge-row">
-            <span class="edge-idx">03</span>
-            <div class="edge-copy">
-              <h4>Dialecto Chileno APS + Guardrail Adversarial</h4>
-              <p>Normaliza expresiones reales (<em>"me pica caleta"</em>, <em>"me sangró"</em>, respetando negaciones) a Glasgow y bloquea <em>Prompt Injection</em> previo al LLM.</p>
+          <div class="demo-row">
+            <span class="demo-idx">03</span>
+            <div class="demo-copy">
+              <h4>Prueba anti-manipulación contra Santiago</h4>
+              <p>Alteramos un registro clínico local en 1 clic para ver cómo salta la alerta forense al contrastar su huella criptográfica SHA-256 con Google Cloud Chile.</p>
             </div>
-            <span class="edge-stat teal">100% blq.</span>
-          </div>
-
-          <div class="edge-row">
-            <span class="edge-idx">04</span>
-            <div class="edge-copy">
-              <h4>Producto Clínico Real (Estación Médica)</h4>
-              <p>Vista clínica limpia sin jerga cloud, stepper de 4 pasos, buscador/visor de historial, firma médica para PDF, exportación <strong>HL7 FHIR R4</strong> y Modo Técnico (<code>Ctrl+Shift+D</code>).</p>
-            </div>
-            <span class="edge-stat">Docker + IaC</span>
-          </div>
-        </div>
-
-        <div class="scale-ledger">
-          <div class="scale-step">
-            <div class="sk">1 Clínica · 1k/mes</div>
-            <div class="sv">$6.90</div>
-            <div class="sd">USD/mes · Edge $0 + AI Search Free</div>
-          </div>
-          <div class="scale-step">
-            <div class="sk">Red Regional · 10k</div>
-            <div class="sv">~$70</div>
-            <div class="sd">USD/mes · Guías MINSAL centralizadas</div>
-          </div>
-          <div class="scale-step accent">
-            <div class="sk">500 CESFAM · 100k</div>
-            <div class="sv">~$765</div>
-            <div class="sd">USD/mes · &lt; $7 CLP / paciente</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 5. COLOPHON FOOTER ==================== -->
+    <!-- ==================== 6. COLOPHON FOOTER ==================== -->
     <footer class="colophon">
       <div>
         <p class="colophon-quote">
-          “La nube correcta para cada carga clínica: privacidad biométrica en el borde, máxima precisión en Azure, soberanía y segunda lectura independiente en Google Cloud Santiago.”
+          “La nube correcta para cada tarea: privacidad biométrica en la clínica, máxima precisión en Azure, respaldo y soberanía en Google Cloud Santiago.”
         </p>
         <p class="colophon-legal">
-          DermaGuard AI es una herramienta de apoyo cuantitativo y priorización dermatoscópica. No reemplaza la evaluación presencial ni la indicación terapéutica del médico especialista · Cumplimiento Ley 20.584 (Chile).
+          DermaGuard AI es un prototipo de apoyo cuantitativo y priorización dermatoscópica. No reemplaza la evaluación presencial ni el criterio diagnóstico del médico especialista · Diseño alineado a la Ley 20.584 (Chile).
         </p>
       </div>
 
       <div class="qr-colophon">
-        <div class="qr-box">
-          {qr_svg}
-        </div>
+        <div class="qr-box">{qr_svg}</div>
         <div class="qr-copy">
-          <span class="qr-title">Código &amp; Terraform</span>
-          <span class="qr-desc">Escanea para explorar los stacks IaC, 36 pruebas automatizadas y el evaluador de 100 casos.</span>
+          <span class="qr-title">Explora el proyecto</span>
+          <span class="qr-desc">Código abierto, infraestructura Terraform en dos nubes y suite de pruebas técnicas.</span>
           <span class="qr-link">github.com/Azekk1/<br/>Proyecto-1-IA-Multicloud</span>
         </div>
       </div>
@@ -1148,65 +869,65 @@ def _build_poster_html() -> str:
 """
 
 
-def main() -> None:
-    html_content = _build_poster_html()
-    html_path = os.path.join(DOCS_DIR, "poster_a0_dermaguard.html")
-    pdf_path = os.path.join(DOCS_DIR, "poster_a0_dermaguard.pdf")
-    png_path = os.path.join(DOCS_DIR, "poster_a0_dermaguard.png")
-
-    with open(html_path, "w", encoding="utf-8") as f:
-        f.write(html_content)
-    print(f"HTML generado: {html_path}")
-
-    edge_candidates = [
+def _find_edge_binary() -> str:
+    candidates = [
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     ]
-    browser = next((p for p in edge_candidates if os.path.exists(p)), None)
-    if not browser:
-        raise RuntimeError("No se encontró Edge/Chrome para exportar el póster.")
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    raise FileNotFoundError("No se encontró Microsoft Edge ni Google Chrome.")
 
+
+def build_poster() -> None:
+    os.makedirs(DOCS_DIR, exist_ok=True)
+    html_path = os.path.join(DOCS_DIR, "poster_a0_dermaguard.html")
+    pdf_path = os.path.join(DOCS_DIR, "poster_a0_dermaguard.pdf")
+    png_path = os.path.join(DOCS_DIR, "poster_a0_dermaguard.png")
+
+    html = _build_poster_html()
+    with open(html_path, "w", encoding="utf-8") as f:
+        f.write(html)
+    print(f"HTML generado: {html_path}")
+
+    edge = _find_edge_binary()
     file_url = "file:///" + html_path.replace("\\", "/")
 
-    # 1. PDF vectorial A0 exacto (841mm × 1189mm), esperando Google Fonts
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof1:
-        subprocess.run(
-            [
-                browser,
-                "--headless=new",
-                "--disable-gpu",
-                "--no-first-run",
-                f"--user-data-dir={prof1}",
-                "--virtual-time-budget=5000",
-                "--no-pdf-header-footer",
-                f"--print-to-pdf={pdf_path}",
-                file_url,
-            ],
-            check=True,
-        )
-    print(f"PDF A0 vectorial generado: {pdf_path} ({os.path.getsize(pdf_path):,} bytes)")
+    with tempfile.TemporaryDirectory(prefix="dermaguard_poster_") as tmp_profile:
+        pdf_cmd = [
+            edge,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--virtual-time-budget=5000",
+            f"--user-data-dir={tmp_profile}",
+            "--no-pdf-header-footer",
+            "--print-to-pdf-no-header",
+            f"--print-to-pdf={pdf_path}",
+            file_url,
+        ]
+        subprocess.run(pdf_cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        print(f"PDF A0 vectorial generado: {pdf_path} ({os.path.getsize(pdf_path):,} bytes)")
 
-    # 2. PNG 2x retina exacto (3364 × 4756 px)
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof2:
-        subprocess.run(
-            [
-                browser,
-                "--headless=new",
-                "--disable-gpu",
-                "--no-first-run",
-                f"--user-data-dir={prof2}",
-                "--virtual-time-budget=5000",
-                "--force-device-scale-factor=2",
-                "--window-size=1682,2378",
-                "--hide-scrollbars",
-                f"--screenshot={png_path}",
-                file_url,
-            ],
-            check=True,
-        )
-    print(f"PNG alta resolucion generado: {png_path} ({os.path.getsize(png_path):,} bytes)")
+    with tempfile.TemporaryDirectory(prefix="dermaguard_poster_png_") as tmp_profile_png:
+        png_cmd = [
+            edge,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--virtual-time-budget=5000",
+            f"--user-data-dir={tmp_profile_png}",
+            "--window-size=1682,2378",
+            "--force-device-scale-factor=2",
+            "--hide-scrollbars",
+            f"--screenshot={png_path}",
+            file_url,
+        ]
+        subprocess.run(png_cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        print(f"PNG alta resolucion generado: {png_path} ({os.path.getsize(png_path):,} bytes)")
 
 
 if __name__ == "__main__":
-    main()
+    build_poster()
