@@ -164,6 +164,8 @@ cd frontend && npm run lint && npm run build
 ## Materiales de Feria y Defensa
 
 - **Póster A0 Vertical (ISO `841 × 1189 mm`, listo para imprenta):** [`docs/poster_a0_dermaguard.pdf`](docs/poster_a0_dermaguard.pdf)
+- **Lámina Única Pitch 2 Minutos (16:9 PDF + PNG 4K):** [`docs/lamina_pitch_dermaguard.pdf`](docs/lamina_pitch_dermaguard.pdf) · [`docs/lamina_pitch_dermaguard.png`](docs/lamina_pitch_dermaguard.png)
+- **Guion Cronometrado Pitch 2:00 (3 integrantes):** [`docs/guion_pitch_2min.md`](docs/guion_pitch_2min.md)
 - **Guía de Defensa Técnica Q&A (10 preguntas de jurado):** [`docs/guia_qa_jurado_feria.md`](docs/guia_qa_jurado_feria.md)
 - **Evidencia Integral Multi-Cloud en Vivo:** [`docs/evidencia_ejecucion_integral.md`](docs/evidencia_ejecucion_integral.md) · [`docs/evidence_pack.json`](docs/evidence_pack.json)
 - **Evaluación Golden Set 300 × 3:** [`docs/reporte_golden_set_300_3corridas.md`](docs/reporte_golden_set_300_3corridas.md) · [`docs/golden_set_300.json`](docs/golden_set_300.json)
