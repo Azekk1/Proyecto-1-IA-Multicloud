@@ -206,11 +206,24 @@ export interface ObservabilityTrace {
   detail: string;
 }
 
+export type RoutingMode = 'plan_c' | 'finops_hybrid';
+
 export interface CloudStatusResponse {
   architecture_plan: string;
   chaos_mode_enabled: boolean;
+  default_routing_mode?: RoutingMode;
   layers: {
-    edge_local: { configured: boolean; role: string; lm_studio_url: string };
+    edge_local: {
+      configured: boolean;
+      role: string;
+      lm_studio_url: string;
+      ollama_openai_url?: string;
+      local_gpu_reachable?: boolean;
+      local_endpoint_active?: string | null;
+      local_engine?: string;
+      local_loaded_models?: string[];
+      hardware_profile?: string;
+    };
     azure_foundry: {
       configured: boolean;
       deployment: string;
@@ -279,4 +292,114 @@ export interface EvaluationSummaryResponse {
     };
     estimated_cost_per_1k_usd: number;
   }>;
+}
+
+export interface GoldenSet300Run {
+  run_index: number;
+  seed: number;
+  cases_evaluated: number;
+  duration_sec: number;
+  triage_accuracy_pct: number;
+  macro_f1: number;
+  weighted_f1: number;
+  quadratic_weighted_kappa: number;
+  level1_sensitivity_pct: number;
+  level1_detected: number;
+  level1_expected: number;
+  critical_false_negatives: number;
+  conservative_overtriage_count: number;
+  conservative_overtriage_pct: number;
+  undertriage_count: number;
+  undertriage_pct: number;
+  guardrail_accuracy_pct: number;
+  adversarial_block_rate_pct: number;
+  rut_pii_redaction_rate_pct: number;
+  rag_kb1_hit_rate_pct: number;
+  rag_kb2_hit_rate_pct: number;
+  latency_p50_ms: number;
+  latency_p95_ms: number;
+  confusion_matrix: Record<string, Record<string, number>>;
+  per_category: Array<{
+    category: string;
+    total: number;
+    passed: number;
+    accuracy_pct: number;
+  }>;
+  sample_error_analysis: Array<{
+    id: string;
+    categoria: string;
+    expected: number;
+    predicted: number;
+    error_type: string;
+    glasgow: number;
+    delta_area_noisy: number;
+    rationale: string;
+  }>;
+}
+
+export interface GoldenSet300SummaryResponse {
+  generated_at: string;
+  dataset: {
+    path: string;
+    version: string;
+    total_cases: number;
+    dataset_sha256: string;
+    categories: Record<string, number>;
+  };
+  aggregate_300x3: {
+    total_evaluations: number;
+    mean_accuracy_pct: number;
+    std_accuracy_pct: number;
+    min_accuracy_pct: number;
+    max_accuracy_pct: number;
+    distinct_accuracies_count: number;
+    meets_exam_accuracy_under_95: boolean;
+    meets_exam_distinct_runs_rule: boolean;
+    mean_macro_f1: number;
+    mean_weighted_f1: number;
+    mean_weighted_kappa: number;
+    mean_level1_sensitivity_pct: number;
+    mean_conservative_overtriage_pct: number;
+    mean_undertriage_pct: number;
+  };
+  runs_300: GoldenSet300Run[];
+}
+
+export interface EdgeCasePlaygroundResponse {
+  guardrail: {
+    safe: boolean;
+    risk_level: 'none' | 'medium' | 'high';
+    blocked_patterns: string[];
+    pii_redacted?: boolean;
+    redacted_pii_types?: string[];
+    sanitized_study_code: string;
+    sanitized_patient_notes: string;
+    detail: string;
+  };
+  anamnesis: {
+    raw_notes_present: boolean;
+    glasgow_anamnesis_points: number;
+    chilean_expressions_normalized: string[];
+    negated_symptoms_excluded?: string[];
+    benign_stability_notes?: string[];
+    contradiction_alerts?: string[];
+    high_risk_context_flags: string[];
+  };
+  triage: {
+    level_number: number;
+    level_code: string;
+    color: TriageColor;
+    priority_label: string;
+    max_response_time: string;
+    glasgow_score: number;
+    triggered_rules: string[];
+  };
+  routing_decision: {
+    mode: string;
+    primary_target: string;
+    secondary_audit: string;
+    forensic_target: string;
+    estimated_cost_usd: number;
+    rationale: string;
+  };
 }

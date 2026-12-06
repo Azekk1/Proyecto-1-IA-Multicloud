@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from adk_agents import (
     VALID_CHAOS_MODES,
+    VALID_ROUTING_MODES,
     get_clinical_record_by_id,
     get_trace_by_id,
     list_clinical_records,
@@ -28,10 +29,13 @@ from adk_agents import (
     simulate_local_record_tamper,
     verify_clinical_record_cross_cloud,
 )
+from clinical_nlp import analyze_chilean_anamnesis, detect_clinical_contradictions
 from config import get_cloud_readiness, get_settings, resolve_azure_api_key
 from demo_cases import get_demo_cases
 from fhir_exporter import build_hl7_fhir_diagnostic_report
+from guardrails import inspect_and_sanitize_inputs
 from rag import populate_initial_guidelines, warmup_rag_models
+from triage import evaluate_clinical_triage
 
 logger = logging.getLogger("DermaGuard.API")
 
@@ -196,6 +200,7 @@ async def analyze_dermatology(
     patient_notes: str = Form(""),
     apply_dullrazor: bool = Form(True),
     simulate_outage: str = Form("none"),
+    routing_mode: str = Form("plan_c"),
 ):
     bytes_1 = await _read_and_validate_image(file_control_1, "Control 1")
     bytes_2 = await _read_and_validate_image(file_control_2, "Control 2")
@@ -207,6 +212,13 @@ async def analyze_dermatology(
         raise HTTPException(
             status_code=400,
             detail=f"Modo simulate_outage inválido ({simulate_outage}). Valores: {sorted(VALID_CHAOS_MODES)}.",
+        )
+
+    eff_routing = routing_mode.strip().lower()
+    if eff_routing not in VALID_ROUTING_MODES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Modo routing_mode inválido ({routing_mode}). Valores: {sorted(VALID_ROUTING_MODES)}.",
         )
 
     clinical_context = {
@@ -225,6 +237,7 @@ async def analyze_dermatology(
             clinical_context=clinical_context,
             apply_dullrazor=apply_dullrazor,
             simulate_outage=chaos_mode,
+            routing_mode=eff_routing,
         )
     except ValueError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))
@@ -337,3 +350,91 @@ async def get_evaluation_summary():
         )
     with open(summary_path, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+@app.get("/api/evaluation-golden-300", dependencies=[Depends(verify_api_key)])
+async def get_evaluation_golden_300():
+    """Retorna el reporte de las 3 corridas independientes sobre el Golden Set de 320 casos."""
+    import os
+
+    golden_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "eval_golden_300_summary.json")
+    if not os.path.exists(golden_path):
+        raise HTTPException(
+            status_code=404,
+            detail="Aún no se ha ejecutado scripts/evaluar_golden_set_300.py (eval_golden_300_summary.json no encontrado).",
+        )
+    with open(golden_path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+class EdgeCasePlaygroundInput(BaseModel):
+    study_code: str = Field(default="DEMO-EDGE-CL-01", max_length=120)
+    anatomical_site: str = Field(default="Dorso superior / Escápula", max_length=120)
+    patient_notes: str = Field(default="", max_length=1200)
+    delta_area_percent: float = Field(default=12.0, ge=-100.0, le=500.0)
+    control_2_circularity: float = Field(default=0.76, ge=0.0, le=1.0)
+    control_2_asymmetry: float = Field(default=0.18, ge=0.0, le=1.0)
+    polychromy_warning: bool = False
+    routing_mode: str = Field(default="finops_hybrid")
+
+
+@app.post("/api/edge-case-playground", dependencies=[Depends(verify_api_key)])
+async def run_edge_case_playground(body: EdgeCasePlaygroundInput):
+    """
+    Laboratorio interactivo en vivo (<50 ms) para demostrar en examen:
+      1) Guardrail Anti-Injection + Anonimización de RUT chileno (Ley 20.584).
+      2) Parser NLP de dialecto chileno APS por cláusulas adversativas + Contradicciones.
+      3) Triage Determinista PROT-DERMA-2026-V2 + Decisión de Enrutamiento Híbrido FinOps.
+    """
+    guardrail = inspect_and_sanitize_inputs(body.study_code, body.patient_notes)
+    a1 = 1000.0
+    a2 = round(max(0.0, a1 * (1.0 + body.delta_area_percent / 100.0)), 2)
+    metrics = {
+        "control_1_area": a1,
+        "control_2_area": a2,
+        "delta_area_percent": body.delta_area_percent,
+        "control_1_circularity": 0.80,
+        "control_2_circularity": body.control_2_circularity,
+        "delta_circularity": round(body.control_2_circularity - 0.80, 3),
+        "control_2_asymmetry": body.control_2_asymmetry,
+        "polychromy_warning": body.polychromy_warning,
+    }
+    anamnesis = analyze_chilean_anamnesis(guardrail.sanitized_patient_notes, body.anatomical_site)
+    detect_clinical_contradictions(metrics, guardrail.sanitized_patient_notes, anamnesis=anamnesis)
+    triage = evaluate_clinical_triage(metrics, anamnesis=anamnesis)
+
+    mode = body.routing_mode if body.routing_mode in VALID_ROUTING_MODES else "finops_hybrid"
+    if mode == "finops_hybrid" and triage.level_number == 4:
+        route = {
+            "mode": mode,
+            "primary_target": "Edge On-Premise GPU (LM Studio / Ollama — RX 9070 XT)",
+            "secondary_audit": "Omitida (Nivel 4 benigno — ahorro FinOps)",
+            "forensic_target": "GCP Santiago (Firestore SHA-256)",
+            "estimated_cost_usd": 0.00005,
+            "rationale": "65% del volumen APS es benigno: se resuelve localmente a $0 en tokens cloud con Zero Data Egress.",
+        }
+    elif triage.level_number == 1:
+        route = {
+            "mode": mode,
+            "primary_target": "Microsoft Azure AI Foundry (GPT-5.5) + Azure AI Search (KB1+KB2)",
+            "secondary_audit": "Google Cloud Vertex AI (Gemini 3 Flash — Doble Lectura Obligatoria N1 Rojo)",
+            "forensic_target": "GCP Santiago southamerica-west1 (Firestore SHA-256 + GCS WORM KMS)",
+            "estimated_cost_usd": 0.0080,
+            "rationale": "Sospecha oncológica crítica: activa consenso independiente Cross-Cloud (elimina single-model bias).",
+        }
+    else:
+        route = {
+            "mode": mode,
+            "primary_target": "Microsoft Azure AI Foundry (GPT-5.5) + Azure AI Search (KB1+KB2)",
+            "secondary_audit": "Failover Activo listo en GCP Vertex AI Gemini 3 Flash",
+            "forensic_target": "GCP Santiago southamerica-west1 (Firestore SHA-256 + GCS WORM KMS)",
+            "estimated_cost_usd": 0.00655,
+            "rationale": "Atipia moderada/límite: síntesis clínica primaria con guías MINSAL en la nube.",
+        }
+
+    return {
+        "guardrail": guardrail.model_dump(),
+        "anamnesis": anamnesis.model_dump(),
+        "triage": triage.model_dump(),
+        "routing_decision": route,
+    }
