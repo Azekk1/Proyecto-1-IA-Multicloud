@@ -90,6 +90,11 @@ def build_clinical_prompt(
         anamnesis_lines.append(
             "- Factores de riesgo y antecedentes: " + "; ".join(anamnesis.high_risk_context_flags)
         )
+    contradictions = getattr(anamnesis, "contradiction_alerts", None) if anamnesis else None
+    if contradictions:
+        anamnesis_lines.append(
+            "- Discrepancia clínica paciente vs. medición objetiva: " + "; ".join(contradictions)
+        )
     anamnesis_block = "\n".join(anamnesis_lines) if anamnesis_lines else "- Sin síntomas adicionales referidos."
 
     rules_str = "; ".join(triage_obj.triggered_rules) if triage_obj.triggered_rules else "Sin criterios de alarma"
@@ -171,7 +176,9 @@ def _adapt_payload_for_azure_deployment(payload: Dict[str, Any], deployment: str
 
 async def call_azure_openai(payload: Dict[str, Any], timeout_sec: Optional[float] = None) -> str:
     """
-    Anillo 1: Invoca Azure AI Foundry (gpt-5.5 / gpt-4o) de forma stateless.
+    Anillo 1: Invoca Azure AI Foundry (gpt-5.5 / gpt-oss-120b / gpt-4o) de forma stateless.
+    Soporta tanto el formato moderno Foundry OpenAI v1 (`/openai/v1/chat/completions` + `model`)
+    como el formato clásico Azure OpenAI (`/openai/deployments/{deployment}/chat/completions`).
     Lanza excepción explícita ante fallo o falta de credenciales.
     """
     settings = get_settings()
@@ -181,22 +188,33 @@ async def call_azure_openai(payload: Dict[str, Any], timeout_sec: Optional[float
         raise RuntimeError("Credenciales de Azure OpenAI no configuradas.")
 
     azure_base = settings.azure_openai_endpoint.rstrip("/")
-    azure_url = (
-        f"{azure_base}/openai/deployments/{settings.azure_openai_deployment}"
-        f"/chat/completions?api-version={settings.azure_openai_api_version}"
-    )
-    headers = {
-        "api-key": api_key,
-        "Content-Type": "application/json",
-    }
     adapted_payload = _adapt_payload_for_azure_deployment(payload, settings.azure_openai_deployment)
+
+    if azure_base.endswith("/openai/v1") or azure_base.endswith("/v1"):
+        azure_url = f"{azure_base}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "api-key": api_key,
+            "Content-Type": "application/json",
+        }
+        adapted_payload["model"] = settings.azure_openai_deployment
+    else:
+        azure_url = (
+            f"{azure_base}/openai/deployments/{settings.azure_openai_deployment}"
+            f"/chat/completions?api-version={settings.azure_openai_api_version}"
+        )
+        headers = {
+            "api-key": api_key,
+            "Content-Type": "application/json",
+        }
 
     timeout = timeout_sec if timeout_sec is not None else settings.azure_timeout_sec
     async with httpx.AsyncClient(timeout=timeout) as client:
         res = await client.post(azure_url, headers=headers, json=adapted_payload)
         res.raise_for_status()
         data = res.json()
-        content = data["choices"][0]["message"].get("content") or ""
+        msg = data["choices"][0]["message"]
+        content = msg.get("content") or msg.get("reasoning_content") or ""
         if not content.strip():
             raise ValueError("Azure OpenAI devolvió una respuesta vacía.")
         return content
@@ -381,19 +399,38 @@ Responde EXCLUSIVAMENTE un JSON válido con esta estructura:
 
 async def call_lm_studio(payload: Dict[str, Any], timeout_sec: Optional[float] = None) -> str:
     """
-    Anillo 3 (Edge Local): Invoca LM Studio (:1234) como contingencia offline sin internet.
+    Anillo 3 / Nodo On-Premise GPU (Edge Local):
+    Invoca LM Studio (:1234) y, si no está disponible, intenta automáticamente Ollama (:11434)
+    mediante endpoint compatible OpenAI `/v1/chat/completions`.
     """
     settings = get_settings()
     timeout = timeout_sec if timeout_sec is not None else settings.lm_studio_timeout_sec
+    errors: List[str] = []
+
+    endpoints: List[tuple[str, str, Optional[str]]] = [
+        ("LM Studio", settings.lm_studio_url, None),
+    ]
+    if settings.ollama_openai_url and settings.ollama_openai_url != settings.lm_studio_url:
+        endpoints.append(("Ollama", settings.ollama_openai_url, settings.local_llm_model))
+
     async with httpx.AsyncClient(timeout=timeout) as client:
-        response = await client.post(settings.lm_studio_url, json=payload)
-        response.raise_for_status()
-        data = response.json()
-        choice = data["choices"][0]["message"]
-        content = choice.get("content") or choice.get("reasoning_content") or ""
-        if not content.strip():
-            raise ValueError("LM Studio devolvió una respuesta vacía.")
-        return content
+        for engine_name, url, default_model in endpoints:
+            body = dict(payload)
+            if default_model and not body.get("model"):
+                body["model"] = default_model
+            try:
+                response = await client.post(url, json=body)
+                response.raise_for_status()
+                data = response.json()
+                choice = data["choices"][0]["message"]
+                content = choice.get("content") or choice.get("reasoning_content") or ""
+                if not content.strip():
+                    raise ValueError(f"{engine_name} devolvió una respuesta vacía.")
+                return content
+            except Exception as exc:
+                errors.append(f"{engine_name} ({url}): {exc}")
+
+    raise RuntimeError(" | ".join(errors))
 
 
 def build_deterministic_fallback(

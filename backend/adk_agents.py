@@ -30,7 +30,30 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import httpx
 from pydantic import BaseModel, Field
 
-from clinical_nlp import AnamnesisAnalysis, analyze_chilean_anamnesis
+try:
+    import google.adk as _google_adk_pkg
+    from google.adk.agents import BaseAgent as _ADKBaseAgent
+    from google.adk.agents import ParallelAgent as _ADKParallelAgent
+    from google.adk.agents import SequentialAgent as _ADKSequentialAgent
+    from google.adk.events import Event as _ADKEvent
+    from google.adk.events import EventActions as _ADKEventActions
+    from google.adk.sessions import InMemorySessionService as _ADKInMemorySessionService
+    from google.adk.tools import FunctionTool as _ADKFunctionTool
+
+    GOOGLE_ADK_AVAILABLE = True
+    GOOGLE_ADK_VERSION = str(getattr(_google_adk_pkg, "__version__", "unknown"))
+except Exception:  # pragma: no cover
+    GOOGLE_ADK_AVAILABLE = False
+    GOOGLE_ADK_VERSION = "unavailable"
+    _ADKBaseAgent = None
+    _ADKParallelAgent = None
+    _ADKSequentialAgent = None
+    _ADKEvent = None
+    _ADKEventActions = None
+    _ADKInMemorySessionService = None
+    _ADKFunctionTool = None
+
+from clinical_nlp import AnamnesisAnalysis, analyze_chilean_anamnesis, detect_clinical_contradictions
 from cloud_logging import CloudLoggingShipResult, ship_trace_batch_to_cloud_logging
 from config import get_cloud_readiness, get_settings, resolve_azure_api_key
 from fhir_exporter import build_hl7_fhir_diagnostic_report
@@ -59,6 +82,7 @@ DB_PATH = os.path.join(BASE_DIR, "dermaguard_clinical.db")
 LOG_PATH = os.path.join(BASE_DIR, "dermaguard_observability.log")
 
 VALID_CHAOS_MODES = {"none", "azure", "azure_gcp", "all_cloud"}
+VALID_ROUTING_MODES = {"plan_c", "finops_hybrid"}
 
 # Mapa canónico de delegación jerárquica de 3 niveles (10 agentes diferenciados)
 AGENT_PARENT_MAP: Dict[str, Optional[str]] = {
@@ -712,6 +736,171 @@ class ADKAgentNode:
         self.tools = tools or []
 
 
+def _build_adk_function_tools() -> List[Any]:
+    """Registra las herramientas clínicas y multi-cloud en el SDK oficial `google-adk`."""
+    raw_tools = [
+        process_lesion_image,
+        calculate_differential_metrics,
+        query_kb1_criterios_clinicos,
+        query_kb2_protocolos_triage,
+        evaluate_clinical_triage,
+        call_azure_openai,
+        call_gcp_gemini,
+        call_lm_studio,
+        audit_clinical_report_cross_cloud,
+        database_write_tool,
+        build_hl7_fhir_diagnostic_report,
+        sync_record_to_gcp_santiago,
+    ]
+    if not GOOGLE_ADK_AVAILABLE or _ADKFunctionTool is None:
+        return []
+    return [_ADKFunctionTool(func=fn) for fn in raw_tools]
+
+
+if GOOGLE_ADK_AVAILABLE and _ADKBaseAgent is not None:
+
+    class _DermaGuardADKLeafAgent(_ADKBaseAgent):
+        """Agente operativo hoja nativo de Google ADK (Nivel 2/3) con trazabilidad de estado."""
+
+        adk_level: str = "ADK-L3"
+        tool_names: List[str] = Field(default_factory=list)
+
+        async def _run_async_impl(self, ctx):
+            yield _ADKEvent(
+                author=self.name,
+                actions=_ADKEventActions(
+                    state_delta={f"agent_{self.name}_level": self.adk_level}
+                ),
+            )
+
+else:  # pragma: no cover
+    _DermaGuardADKLeafAgent = None
+
+
+def build_google_adk_hierarchy() -> Optional[Any]:
+    """
+    Construye el grafo nativo de 3 niveles de profundidad (10 agentes) usando
+    primitivas oficiales de `google-adk`:
+      - L1 Root: `SequentialAgent` (`Clinical_Orchestrator_Agent`)
+      - L2 Coordinators: `Vision_Coordinator`, `Clinical_RAG_Coord` (`ParallelAgent`),
+        `LLM_Inference_Coord` (`SequentialAgent`), `Persistence_Coord` (`SequentialAgent`)
+      - L3 Workers: 5 agentes hoja con herramientas registradas vía `FunctionTool`.
+    """
+    if not GOOGLE_ADK_AVAILABLE or _DermaGuardADKLeafAgent is None:
+        return None
+
+    kb1_agent = _DermaGuardADKLeafAgent(
+        name="Guidelines_KB_Agent",
+        description="Consulta KB1 (Consenso Melanoma + Guía Clínica MINSAL).",
+        adk_level="ADK-L3",
+        tool_names=["query_kb1_criterios_clinicos"],
+    )
+    kb2_agent = _DermaGuardADKLeafAgent(
+        name="Triage_Protocol_Agent",
+        description="Evalúa motor determinista PROT-DERMA-2026-V2 y consulta KB2.",
+        adk_level="ADK-L3",
+        tool_names=["evaluate_clinical_triage", "query_kb2_protocolos_triage"],
+    )
+    synthesis_worker = _DermaGuardADKLeafAgent(
+        name="Prompt_Synthesis_Worker",
+        description="Inferencia Multi-Cloud de 4 anillos (Azure / GCP / Edge GPU / Math).",
+        adk_level="ADK-L3",
+        tool_names=["call_azure_openai", "call_gcp_gemini", "call_lm_studio", "build_deterministic_fallback"],
+    )
+    cross_auditor = _DermaGuardADKLeafAgent(
+        name="Cross_Cloud_Clinical_Auditor",
+        description="Doble lectura oncológica independiente en GCP Gemini (Nivel 1 Rojo).",
+        adk_level="ADK-L3",
+        tool_names=["audit_clinical_report_cross_cloud"],
+    )
+    audit_worker = _DermaGuardADKLeafAgent(
+        name="Audit_Security_Worker",
+        description="Persistencia SQLite SHA-256 + HL7 FHIR R4 + GCP Santiago WORM/Firestore.",
+        adk_level="ADK-L3",
+        tool_names=["database_write_tool", "build_hl7_fhir_diagnostic_report", "sync_record_to_gcp_santiago"],
+    )
+
+    vision_coord = _DermaGuardADKLeafAgent(
+        name="Vision_Coordinator",
+        description="Segmentación cromática CIE LAB ΔE76 + DullRazor en Edge local.",
+        adk_level="ADK-L2",
+        tool_names=["process_lesion_image", "calculate_differential_metrics"],
+    )
+    rag_coord = _ADKParallelAgent(
+        name="Clinical_RAG_Coord",
+        description="Coordinador paralelo de recuperación KB1 y protocolo KB2.",
+        sub_agents=[kb1_agent, kb2_agent],
+    )
+    llm_coord = _ADKSequentialAgent(
+        name="LLM_Inference_Coord",
+        description="Coordinador secuencial de inferencia Multi-Cloud y Doble Lectura.",
+        sub_agents=[synthesis_worker, cross_auditor],
+    )
+    persistence_coord = _ADKSequentialAgent(
+        name="Persistence_Coord",
+        description="Coordinador de custodia forense SQLite SHA-256 + GCP Santiago.",
+        sub_agents=[audit_worker],
+    )
+
+    return _ADKSequentialAgent(
+        name="Clinical_Orchestrator_Agent",
+        description="Orquestador raíz Multi-Cloud (Edge On-Premise GPU + Azure + GCP Santiago).",
+        sub_agents=[vision_coord, rag_coord, llm_coord, persistence_coord],
+    )
+
+
+ADK_FUNCTION_TOOLS: List[Any] = _build_adk_function_tools()
+GOOGLE_ADK_ROOT_AGENT: Optional[Any] = build_google_adk_hierarchy()
+_ADK_SESSION_SERVICE: Optional[Any] = (
+    _ADKInMemorySessionService() if (GOOGLE_ADK_AVAILABLE and _ADKInMemorySessionService is not None) else None
+)
+
+
+async def _record_adk_session_events(
+    trace_id: str,
+    pipeline_logs: List[Dict[str, Any]],
+    triage: TriageAssessment,
+    llm_provider: str,
+    routing_mode: str,
+) -> Dict[str, Any]:
+    """
+    Registra una sesión real en `google.adk.sessions.InMemorySessionService` con eventos
+    `google.adk.events.Event` + `EventActions(state_delta=...)` para cada etapa del pipeline.
+    """
+    if not GOOGLE_ADK_AVAILABLE or _ADK_SESSION_SERVICE is None or _ADKEvent is None or _ADKEventActions is None:
+        return {"adk_session_id": None, "adk_events_emitted": 0}
+    try:
+        session = await _ADK_SESSION_SERVICE.create_session(
+            app_name="dermaguard_ai",
+            user_id="clinical_station",
+            session_id=trace_id,
+            state={
+                "trace_id": trace_id,
+                "routing_mode": routing_mode,
+                "triage_level": triage.level_code,
+                "llm_provider": llm_provider,
+            },
+        )
+        emitted = 0
+        for lg in pipeline_logs:
+            ev = _ADKEvent(
+                author=str(lg.get("agent", "Clinical_Orchestrator_Agent")),
+                invocation_id=trace_id,
+                actions=_ADKEventActions(
+                    state_delta={
+                        "last_agent": str(lg.get("agent", "")),
+                        "last_status": str(lg.get("status", "OK")),
+                    }
+                ),
+            )
+            await _ADK_SESSION_SERVICE.append_event(session=session, event=ev)
+            emitted += 1
+        return {"adk_session_id": session.id, "adk_events_emitted": emitted}
+    except Exception as exc:  # pragma: no cover
+        logger.debug("No se pudo registrar sesión ADK en memoria: %s", exc)
+        return {"adk_session_id": None, "adk_events_emitted": 0}
+
+
 # --- NIVEL 3: SUB-AGENTES DE TAREA OPERATIVA (5 Agentes) ---
 
 class GuidelinesKBAgent(ADKAgentNode):
@@ -859,9 +1048,11 @@ class PromptSynthesisWorker(ADKAgentNode):
         triage: Optional[TriageAssessment] = None,
         anamnesis: Optional[AnamnesisAnalysis] = None,
         simulate_outage: str = "none",
+        routing_mode: str = "plan_c",
     ) -> Dict[str, Any]:
         settings = get_settings()
         chaos = simulate_outage if (settings.enable_chaos_mode and simulate_outage in VALID_CHAOS_MODES) else "none"
+        effective_routing = routing_mode if routing_mode in VALID_ROUTING_MODES else "plan_c"
         max_retries = max(1, settings.llm_max_retries)
         base_delay = settings.llm_retry_base_delay_sec
         payload = build_clinical_prompt(metrics, merged_context, clinical_context, triage, anamnesis)
@@ -869,6 +1060,44 @@ class PromptSynthesisWorker(ADKAgentNode):
         logs: List[Dict[str, Any]] = []
         error_chain: List[str] = []
         attempts_total = 0
+
+        # --- ENRUTAMIENTO HÍBRIDO FINOPS (Nivel 4 Verde -> On-Premise GPU $0 USD primero) ---
+        if effective_routing == "finops_hybrid" and triage is not None and triage.level_number == 4 and chaos == "none":
+            attempts_total += 1
+            t_edge = time.perf_counter()
+            try:
+                report = await asyncio.wait_for(
+                    call_lm_studio(payload, timeout_sec=settings.lm_studio_timeout_sec),
+                    timeout=settings.lm_studio_timeout_sec + 2.0,
+                )
+                dt = (time.perf_counter() - t_edge) * 1000
+                logs.append(
+                    emit_agent_log(
+                        trace_id, self.level, self.name,
+                        "finops_hybrid_onpremise_gpu_n4",
+                        dt, "OK", f"provider=lm_studio_local routing=finops_hybrid cost_usd=0.0 report_chars={len(report)}",
+                    )
+                )
+                return {
+                    "result": LLMInferenceResult(
+                        report=report,
+                        provider="lm_studio_local",
+                        fallback_triggered=False,
+                        attempts=attempts_total,
+                    ),
+                    "logs": logs,
+                }
+            except Exception as edge_exc:
+                dt = (time.perf_counter() - t_edge) * 1000
+                edge_err = str(edge_exc) or edge_exc.__class__.__name__
+                error_chain.append(f"On-Premise GPU (FinOps N4): {edge_err}")
+                logs.append(
+                    emit_agent_log(
+                        trace_id, self.level, self.name,
+                        "finops_hybrid_onpremise_gpu_unavailable",
+                        dt, "FALLBACK", f"Escalando Nivel 4 a nube económica | {edge_err[:140]}",
+                    )
+                )
 
         # --- ANILLO 1: Microsoft Azure AI Foundry (gpt-5.5) con backoff exponencial ---
         if chaos in ("azure", "azure_gcp", "all_cloud"):
@@ -1412,6 +1641,7 @@ class LLMInferenceCoordinator(ADKAgentNode):
         triage: Optional[TriageAssessment] = None,
         anamnesis: Optional[AnamnesisAnalysis] = None,
         simulate_outage: str = "none",
+        routing_mode: str = "plan_c",
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         triage_obj = triage or evaluate_clinical_triage(metrics, anamnesis=anamnesis)
@@ -1424,6 +1654,7 @@ class LLMInferenceCoordinator(ADKAgentNode):
             triage_obj,
             anamnesis=anamnesis,
             simulate_outage=simulate_outage,
+            routing_mode=routing_mode,
         )
         llm_res: LLMInferenceResult = worker_res["result"]
 
@@ -1536,18 +1767,26 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         settings = get_settings()
         _, secret_source = resolve_azure_api_key(settings)
         return {
-            "framework": "Arquitectura Multi-Agente Jerárquica de 3 Niveles (Patrón ADK en Python asyncio — Plan C Multi-Cloud)",
+            "framework": (
+                f"Google ADK ({GOOGLE_ADK_VERSION}) — Arquitectura Multi-Agente Jerárquica de 3 Niveles "
+                "(Plan C Multi-Cloud + Híbrido FinOps On-Premise GPU)"
+            ),
+            "adk_sdk_version": GOOGLE_ADK_VERSION,
+            "adk_native_graph": GOOGLE_ADK_ROOT_AGENT is not None,
+            "adk_root_class": type(GOOGLE_ADK_ROOT_AGENT).__name__ if GOOGLE_ADK_ROOT_AGENT is not None else None,
+            "adk_registered_tools": [getattr(t, "name", str(t)) for t in ADK_FUNCTION_TOOLS],
             "depth_levels": 3,
             "total_agents": 10,
             "secret_source": secret_source,
             "protocol_version": PROTOCOL_VERSION,
+            "routing_modes_supported": sorted(VALID_ROUTING_MODES),
             "cloud_readiness": get_cloud_readiness(settings),
             "level_1_root": self.name,
             "level_2_coordinators": [a.name for a in self.sub_agents],
             "level_3_workers_and_kb_agents": [
                 "Guidelines_KB_Agent (KB1: Azure AI Search + Espejo Edge ChromaDB — Consenso Melanoma + Guía MINSAL)",
                 "Triage_Protocol_Agent (KB2: Azure AI Search + Espejo Edge ChromaDB — Protocolos Triage PROT-DERMA-2026-V2 N1-N4)",
-                f"Prompt_Synthesis_Worker (Azure {settings.azure_openai_deployment} -> GCP {settings.gcp_gemini_model} -> Edge LM Studio -> Math)",
+                f"Prompt_Synthesis_Worker (Azure {settings.azure_openai_deployment} -> GCP {settings.gcp_gemini_model} -> Edge GPU LM Studio/Ollama -> Math)",
                 f"Cross_Cloud_Clinical_Auditor (Plan C: Doble Lectura GCP {settings.gcp_gemini_model} con KB1+KB2 solo en Nivel 1 Rojo)",
                 "Audit_Security_Worker (SQLite SHA-256 + HL7 FHIR R4 + GCP Firestore/GCS WORM Santiago)",
             ],
@@ -1562,7 +1801,9 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         clinical_context: Optional[Dict[str, str]] = None,
         apply_dullrazor: bool = True,
         simulate_outage: str = "none",
+        routing_mode: str = "plan_c",
     ) -> Dict[str, Any]:
+        effective_routing = routing_mode if routing_mode in VALID_ROUTING_MODES else "plan_c"
         trace_id = f"adk-{uuid.uuid4().hex[:8]}"
         t_start = time.perf_counter()
         pipeline_logs: List[Dict[str, Any]] = []
@@ -1626,6 +1867,7 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         )
         pipeline_logs.append(vis_res["log"])
         metrics = vis_res["metrics"]
+        detect_clinical_contradictions(metrics, ctx.get("patient_notes", ""), anamnesis=anamnesis)
 
         # Paso 2: RAG Dual + Triage Determinista N1-N4 + Escala Glasgow (Nivel 2 -> Nivel 3)
         rag_res = await self.rag_coord.run(trace_id, metrics, ctx, anamnesis=anamnesis)
@@ -1641,6 +1883,7 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
             triage,
             anamnesis=anamnesis,
             simulate_outage=simulate_outage,
+            routing_mode=effective_routing,
         )
         pipeline_logs.extend(llm_res_wrap["logs"])
         llm_result: LLMInferenceResult = llm_res_wrap["llm_result"]
@@ -1673,6 +1916,13 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         # Envío en lote de trazas estructuradas (INFO/WARNING/ERROR) a Google Cloud Logging
         cloud_logging_res: CloudLoggingShipResult = await ship_trace_batch_to_cloud_logging(pipeline_logs)
         delegation_tree = build_delegation_tree(pipeline_logs)
+        adk_session_meta = await _record_adk_session_events(
+            trace_id=trace_id,
+            pipeline_logs=pipeline_logs,
+            triage=triage,
+            llm_provider=llm_result.provider,
+            routing_mode=effective_routing,
+        )
 
         # Construye waterfall limpio de etapas operativas y costo estimado real de esta consulta
         stage_meta_map = {
@@ -1731,6 +1981,11 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
                 "fallback_triggered": llm_result.fallback_triggered,
                 "llm_attempts": llm_result.attempts,
                 "chaos_mode_used": simulate_outage,
+                "routing_mode": effective_routing,
+                "adk_sdk_version": GOOGLE_ADK_VERSION,
+                "adk_native_graph": GOOGLE_ADK_ROOT_AGENT is not None,
+                "adk_session_id": adk_session_meta["adk_session_id"],
+                "adk_events_emitted": adk_session_meta["adk_events_emitted"],
                 "total_latency_ms": round(total_ms, 2),
                 "estimated_query_cost_usd": round(est_cost_usd, 5),
                 "agent_timeline": agent_timeline,

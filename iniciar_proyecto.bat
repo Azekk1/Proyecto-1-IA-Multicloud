@@ -24,10 +24,10 @@ if not exist "%~dp0backend\.env" (
 )
 
 REM Iniciar Backend en una nueva ventana
-start "DermaGuard AI - Backend (FastAPI :8000)" cmd /k "cd /d %~dp0backend && .venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000"
+start "DermaGuard AI - Backend (FastAPI :8000)" cmd /k "cd /d "%~dp0backend" && .venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000"
 
 REM Iniciar Frontend en una nueva ventana
-start "DermaGuard AI - Frontend (Vite :5173)" cmd /k "cd /d %~dp0frontend && npm run dev"
+start "DermaGuard AI - Frontend (Vite :5173)" cmd /k "cd /d "%~dp0frontend" && npm run dev"
 
 REM Esperar 3 segundos y abrir el navegador en localhost:5173
 timeout /t 3 /nobreak >nul

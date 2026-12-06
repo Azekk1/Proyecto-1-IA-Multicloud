@@ -65,8 +65,11 @@ class Settings(BaseSettings):
     gcp_secret_edge_api_key: str = "dermaguard-edge-api-key"
     enable_chaos_mode: bool = True  # Permite simular caídas de nube en vivo
 
-    # --- Capa Edge: Contingencia Local (LM Studio) ---
+    # --- Capa Edge: Contingencia Local / On-Premise GPU (LM Studio :1234 / Ollama :11434) ---
     lm_studio_url: str = "http://127.0.0.1:1234/v1/chat/completions"
+    ollama_openai_url: str = "http://127.0.0.1:11434/v1/chat/completions"
+    local_llm_model: str = "qwen2.5-14b-instruct"
+    default_routing_mode: str = "plan_c"  # "plan_c" | "finops_hybrid"
 
     # --- RAG ---
     rag_embedding_provider: str = "local"  # "local" | "azure"
@@ -278,6 +281,41 @@ async def get_gcp_access_token() -> Optional[str]:
     return await asyncio.to_thread(_get_gcp_access_token_sync)
 
 
+def probe_local_gpu_endpoint(settings: Optional[Settings] = None) -> Dict[str, Any]:
+    """
+    Sondea rápidamente (<0.35s) si existe un servidor LLM On-Premise activo en
+    LM Studio (:1234) u Ollama (:11434) para enrutamiento híbrido FinOps / contingencia WAN Off.
+    """
+    cfg = settings or get_settings()
+    candidates = [
+        ("lm_studio", cfg.lm_studio_url),
+        ("ollama", cfg.ollama_openai_url),
+    ]
+    for name, chat_url in candidates:
+        if not chat_url:
+            continue
+        models_url = chat_url.replace("/chat/completions", "/models")
+        try:
+            res = httpx.get(models_url, timeout=0.35)
+            if res.status_code == 200:
+                body = res.json()
+                models = [m.get("id") for m in (body.get("data") or []) if isinstance(m, dict) and m.get("id")]
+                return {
+                    "reachable": True,
+                    "engine": name,
+                    "active_url": chat_url,
+                    "loaded_models": models[:5],
+                }
+        except Exception:
+            continue
+    return {
+        "reachable": False,
+        "engine": "none",
+        "active_url": cfg.lm_studio_url,
+        "loaded_models": [],
+    }
+
+
 def get_cloud_readiness(settings: Optional[Settings] = None) -> Dict[str, Any]:
     """Resume el estado de configuración de cada capa Multi-Cloud + Edge (sin exponer secretos)."""
     cfg = settings or get_settings()
@@ -286,14 +324,22 @@ def get_cloud_readiness(settings: Optional[Settings] = None) -> Dict[str, Any]:
     azure_search_ready = bool(cfg.azure_search_endpoint and cfg.azure_search_api_key)
     gcp_gemini_ready = bool(cfg.gemini_api_key or cfg.gcp_project_id)
     gcp_forensic_ready = bool(cfg.gcp_project_id and cfg.enable_cross_cloud_audit)
+    local_gpu = probe_local_gpu_endpoint(cfg)
 
     return {
-        "architecture_plan": "Plan C — Edge + Microsoft Azure + Google Cloud (Santiago southamerica-west1)",
+        "architecture_plan": "Plan C + FinOps Híbrido — Edge GPU On-Premise + Microsoft Azure + Google Cloud (Santiago southamerica-west1)",
+        "default_routing_mode": cfg.default_routing_mode,
         "layers": {
             "edge_local": {
                 "configured": True,
-                "role": "Visión CIE LAB ΔE76 (Zero Biometric Leakage) + ChromaDB Mirror + LM Studio",
+                "role": "Visión CIE LAB ΔE76 (Zero Biometric Leakage) + ChromaDB Mirror + On-Premise GPU (LM Studio / Ollama)",
                 "lm_studio_url": cfg.lm_studio_url,
+                "ollama_openai_url": cfg.ollama_openai_url,
+                "local_gpu_reachable": local_gpu["reachable"],
+                "local_endpoint_active": local_gpu["active_url"] if local_gpu["reachable"] else None,
+                "local_engine": local_gpu["engine"],
+                "local_loaded_models": local_gpu["loaded_models"],
+                "hardware_profile": "Edge On-Premise GPU (OpenAI-compatible :1234 / :11434)",
             },
             "azure_foundry": {
                 "configured": azure_ready,
