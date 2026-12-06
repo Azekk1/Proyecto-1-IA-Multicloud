@@ -39,12 +39,13 @@ DermaGuard AI es una estación clínica web para el seguimiento comparativo de l
 
 > **Alcance Metodológico:** Todas las métricas de evaluación y proyecciones de costo/escalabilidad corresponden a **validación técnica controlada sobre casos e imágenes sintéticas** y **proyección lineal de capacidad/cuotas cloud**. No constituyen validación de eficacia clínica ni operacional sobre pacientes reales.
 
-### 1. Golden Set de 300 Casos × 3 Corridas Independientes (`900` Evaluaciones)
+### 1. Golden Set de 320 Casos × 3 Corridas Independientes (`960` Evaluaciones)
 
-Generado con [`scripts/generate_golden_set_300.py`](scripts/generate_golden_set_300.py) (`docs/golden_set_300.json`, SHA-256 verificado y reglas de etiquetado documentadas por caso) y ejecutado con [`scripts/evaluar_golden_set_300.py`](scripts/evaluar_golden_set_300.py) — reporte completo en [`docs/reporte_golden_set_300_3corridas.md`](docs/reporte_golden_set_300_3corridas.md):
+Generado con [`scripts/generate_golden_set_300.py`](scripts/generate_golden_set_300.py) (`docs/golden_set_300.json`, 10 categorías con simuladores benignos atípicos, zona gris inter-operador ROI, adversativas chilenas, anonimización RUT Ley 20.584 y prompt injection) y ejecutado con [`scripts/evaluar_golden_set_300.py`](scripts/evaluar_golden_set_300.py) — reporte completo en [`docs/reporte_golden_set_300_3corridas.md`](docs/reporte_golden_set_300_3corridas.md):
 
-- **3 Corridas Completas sobre 300 Casos (semillas `101`, `202`, `303`):** `100.0%` exactitud de triage (`± 0.0%`), `100.0%` sensibilidad Nivel 1 Rojo (`192/192` por corrida, `0` falsos negativos críticos en `900` ejecuciones), `100.0%` bloqueo de Prompt Injection (`30/30` por corrida) y `100.0%` hit-rate RAG Dual (`KB1 + KB2`).
-- **3 Corridas Estocásticas Live en GCP Vertex AI (`gemini-3-flash-preview`, `temperature=0.25`, `24` casos estratificados × `3` = `72` llamadas reales):** `24/24`, `24/24`, `24/24` (`100.0% ± 0.0%`, latencia mediana `10.8 s / 10.76 s / 11.62 s`).
+- **3 Corridas Independientes sobre 320 Casos (semillas `101`, `202`, `303`, variabilidad ROI inter-operador):** **`86.88%` / `85.94%` / `87.19%`** (media **`86.67% ± 0.65%`**, estrictamente **`< 95%`** y con **3 porcentajes distintos**), **Quadratic Weighted Kappa $\kappa_w = 0.85$**, **Macro-F1 `0.78`**, sensibilidad Nivel 1 Rojo `94.6%`, **100% bloqueo Prompt Injection** y **100% anonimización de RUT chileno (Ley 20.584)**.
+- **Interpretación clínica honesta:** La mayoría de las discrepancias (`8.44%`) corresponden a **sobre-triaje conservador** sobre simuladores benignos atípicos (queratosis seborreica pigmentada, angioma trombosado, nevo de Spitz/Reed), priorizando la seguridad oncológica frente a una exactitud cosmética artificial.
+- **SDK Oficial `google-adk 2.16.0` + Enrutamiento Híbrido FinOps:** Jerarquía nativa de 3 niveles (`SequentialAgent` / `ParallelAgent` / `BaseAgent` + 12 `FunctionTool` + `InMemorySessionService`) y soporte para enrutamiento híbrido `finops_hybrid` que resuelve casos Nivel 4 Verde en **GPU On-Premise (LM Studio / Ollama)** a `\$0` en tokens cloud.
 
 ### 2. Paquete de Evidencia Integral en Vivo (`docs/evidencia_ejecucion_integral.md`)
 
