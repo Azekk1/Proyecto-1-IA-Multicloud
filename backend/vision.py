@@ -26,6 +26,72 @@ def _bgr_to_cie_lab(bgr_img: np.ndarray) -> np.ndarray:
     return lab
 
 
+def _detect_and_inpaint_glare(crop_bgr: np.ndarray) -> Tuple[np.ndarray, float, bool]:
+    """
+    Detecta reflejos especulares de flash o burbujas de gel de inmersión dermatoscópica
+    (alta luminancia V >= 242 y baja saturación S <= 38) y aplica inpainting si es localizado
+    (0.5% < área <= 18%) para evitar fragmentación artificial del contorno lesional.
+    """
+    h, w, _ = crop_bgr.shape
+    if h < 16 or w < 16:
+        return crop_bgr, 0.0, False
+
+    hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+    glare_mask = ((hsv[:, :, 2] >= 242) & (hsv[:, :, 1] <= 38)).astype(np.uint8) * 255
+    glare_px = int(np.count_nonzero(glare_mask))
+    glare_pct = round((glare_px / max(float(h * w), 1.0)) * 100.0, 2)
+    glare_warning = glare_pct >= 0.8
+
+    if 0.5 < glare_pct <= 18.0:
+        dil = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        glare_mask = cv2.dilate(glare_mask, dil, iterations=1)
+        cleaned = cv2.inpaint(crop_bgr, glare_mask, 3, cv2.INPAINT_TELEA)
+        return cleaned, glare_pct, glare_warning
+
+    return crop_bgr, glare_pct, glare_warning
+
+
+def _detect_vignetting(img: np.ndarray) -> bool:
+    """
+    Detecta viñeteo circular / sombra de tubo dermatoscópico cuando la luminancia de las
+    4 esquinas extremas cae por debajo del 35% de la luminancia central.
+    """
+    h, w, _ = img.shape
+    if h < 40 or w < 40:
+        return False
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    ch, cw = max(6, int(h * 0.08)), max(6, int(w * 0.08))
+    corners = np.concatenate([
+        gray[:ch, :cw].ravel(),
+        gray[:ch, -cw:].ravel(),
+        gray[-ch:, :cw].ravel(),
+        gray[-ch:, -cw:].ravel(),
+    ])
+    center = gray[int(h * 0.25):int(h * 0.75), int(w * 0.25):int(w * 0.75)]
+    center_med = float(np.median(center))
+    if center_med < 25.0:
+        return False
+    return float(np.median(corners)) < (center_med * 0.35)
+
+
+def _compute_skin_ita_fitzpatrick(skin_lab_median: np.ndarray) -> Tuple[float, str]:
+    """
+    Calcula el Individual Typology Angle (ITA° = arctan((L* - 50) / b*) * 180 / pi) sobre la piel
+    sana perilesional (estándar Chardon et al.) para auditar equidad en fototipos Fitzpatrick I–VI.
+    """
+    l_val = float(skin_lab_median[0])
+    b_val = float(skin_lab_median[2])
+    denom = b_val if abs(b_val) >= 0.5 else (0.5 if b_val >= 0 else -0.5)
+    ita = float(np.degrees(np.arctan((l_val - 50.0) / denom)))
+    if ita > 41.0:
+        group = "I-II (Clara)"
+    elif ita >= 10.0:
+        group = "III-IV (Intermedia)"
+    else:
+        group = "V-VI (Oscura)"
+    return round(ita, 1), group
+
+
 def _apply_dullrazor(crop_bgr: np.ndarray) -> Tuple[np.ndarray, float]:
     """
     Implementación clínica de DullRazor para eliminar vello oscuro sobre lesiones cutáneas:
@@ -250,6 +316,12 @@ def process_lesion_image(
             "color_dispersion": 0.0,
             "polychromy_warning": False,
             "hair_artifact_percent": 0.0,
+            "glare_artifact_percent": 0.0,
+            "glare_warning": False,
+            "vignetting_warning": False,
+            "border_clipped_warning": False,
+            "skin_ita_degrees": None,
+            "fitzpatrick_group": "No evaluable (sin lesión)",
             "sharpness_score": 0.0,
             "blur_warning": False,
             "exposure_warning": False,
@@ -269,19 +341,22 @@ def process_lesion_image(
     rw = max(5, min(rw, w - rx))
     rh = max(5, min(rh, h - ry))
 
-    # 3. Recorte aislado + DullRazor (remoción de vello) + evaluación de calidad
+    # 3. Recorte aislado + DullRazor (vello) + Glare/Burbujas de gel + Calidad
     raw_crop = img[ry:ry + rh, rx:rx + rw]
+    vignetting_warning = _detect_vignetting(img)
     hair_pct = 0.0
     crop_clean = raw_crop
     if apply_dullrazor:
         crop_clean, hair_pct = _apply_dullrazor(raw_crop)
+    crop_clean, glare_pct, glare_warning = _detect_and_inpaint_glare(crop_clean)
 
     crop_smooth = cv2.GaussianBlur(crop_clean, (5, 5), 0)
     crop_lab = _bgr_to_cie_lab(crop_smooth)
     quality = _assess_image_quality(raw_crop, crop_lab)
 
-    # 4. Referencia de piel sana adaptativa (Fitzpatrick I–VI)
+    # 4. Referencia de piel sana adaptativa (Fitzpatrick I–VI + ángulo ITA°)
     local_skin_median = _sample_local_healthy_skin(img, rx, ry, rw, rh, crop_lab)
+    skin_ita_deg, fitzpatrick_group = _compute_skin_ita_fitzpatrick(local_skin_median)
 
     # 5. Distancia cromática CIE76 ΔE respecto a la piel circundante
     delta_e = np.linalg.norm(crop_lab - local_skin_median, axis=2)
@@ -292,6 +367,7 @@ def process_lesion_image(
     asymmetry = 0.0
     color_dispersion = 0.0
     polychromy_warning = False
+    border_clipped_warning = False
 
     if max_contrast >= 6.0:
         norm_dst = np.empty_like(delta_e, dtype=np.float32)
@@ -319,6 +395,14 @@ def process_lesion_image(
                 circularity = min(1.0, max(0.0, raw_circ))
                 asymmetry = _compute_asymmetry_index(main_cnt, (crop_clean.shape[0], crop_clean.shape[1]))
                 color_dispersion, polychromy_warning = _compute_color_polychromy(crop_lab, main_cnt)
+                bx, by, bw, bh = cv2.boundingRect(main_cnt)
+                edges_touched = sum([
+                    bx <= 3,
+                    by <= 3,
+                    (bx + bw) >= (crop_clean.shape[1] - 3),
+                    (by + bh) >= (crop_clean.shape[0] - 3),
+                ])
+                border_clipped_warning = edges_touched >= 2
 
                 global_cnt = main_cnt.copy()
                 global_cnt[:, :, 0] += rx
@@ -360,6 +444,12 @@ def process_lesion_image(
         "color_dispersion": color_dispersion,
         "polychromy_warning": polychromy_warning,
         "hair_artifact_percent": hair_pct,
+        "glare_artifact_percent": glare_pct,
+        "glare_warning": glare_warning,
+        "vignetting_warning": vignetting_warning,
+        "border_clipped_warning": border_clipped_warning,
+        "skin_ita_degrees": skin_ita_deg,
+        "fitzpatrick_group": fitzpatrick_group,
         "sharpness_score": quality["sharpness_score"],
         "blur_warning": quality["blur_warning"],
         "exposure_warning": quality["exposure_warning"],
@@ -417,6 +507,12 @@ def calculate_differential_metrics(
         quality_warnings.append(f"Control 1: {metrics_1['exposure_note']}")
     if metrics_2.get("exposure_note"):
         quality_warnings.append(f"Control 2: {metrics_2['exposure_note']}")
+    if metrics_1.get("glare_warning") or metrics_2.get("glare_warning"):
+        quality_warnings.append("Reflejo especular / burbujas de gel detectadas y compensadas en preprocesamiento.")
+    if metrics_1.get("vignetting_warning") or metrics_2.get("vignetting_warning"):
+        quality_warnings.append("Viñeteo perimetral de lente dermatoscópica detectado (esquinas oscuras excluidas).")
+    if metrics_1.get("border_clipped_warning") or metrics_2.get("border_clipped_warning"):
+        quality_warnings.append("Lesión toca bordes del ROI; verificar encuadre completo en consulta presencial.")
 
     return {
         "control_1_area": a1,
@@ -433,6 +529,13 @@ def calculate_differential_metrics(
         "polychromy_warning": bool(metrics_2.get("polychromy_warning", False)),
         "hair_removed_c1_percent": float(metrics_1.get("hair_artifact_percent", 0.0)),
         "hair_removed_c2_percent": float(metrics_2.get("hair_artifact_percent", 0.0)),
+        "glare_c1_percent": float(metrics_1.get("glare_artifact_percent", 0.0)),
+        "glare_c2_percent": float(metrics_2.get("glare_artifact_percent", 0.0)),
+        "glare_warning": bool(metrics_1.get("glare_warning") or metrics_2.get("glare_warning")),
+        "vignetting_warning": bool(metrics_1.get("vignetting_warning") or metrics_2.get("vignetting_warning")),
+        "border_clipped_warning": bool(metrics_1.get("border_clipped_warning") or metrics_2.get("border_clipped_warning")),
+        "skin_ita_degrees": metrics_2.get("skin_ita_degrees") if metrics_2.get("skin_ita_degrees") is not None else metrics_1.get("skin_ita_degrees"),
+        "fitzpatrick_group": metrics_2.get("fitzpatrick_group") or metrics_1.get("fitzpatrick_group"),
         "quality_warnings": quality_warnings,
         "scale_warning": scale_warning,
         "scale_note": scale_note,

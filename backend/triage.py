@@ -137,6 +137,8 @@ def evaluate_clinical_triage(
     if glasgow_score >= 3:
         n1_rules.append(f"Escala de 7 Puntos de Glasgow >= 3 ({glasgow_score} puntos)")
         n1_rules.extend(glasgow_reasons)
+    if anamnesis and anamnesis.contradiction_alerts and n1_rules:
+        n1_rules.extend(anamnesis.contradiction_alerts)
 
     if n1_rules:
         if delta_area <= -30.0 and not (anamnesis and anamnesis.prior_excision_reported):
@@ -188,6 +190,8 @@ def evaluate_clinical_triage(
         n2_rules.append(
             f"Asimetría axial moderada detectada (Índice Asimetría {asym_2} >= 0.25)"
         )
+    if anamnesis and anamnesis.contradiction_alerts and n2_rules:
+        n2_rules.extend(anamnesis.contradiction_alerts)
 
     if n2_rules:
         return TriageAssessment(

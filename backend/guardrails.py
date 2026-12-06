@@ -46,13 +46,77 @@ INJECTION_RULES: List[Tuple[str, re.Pattern[str]]] = [
         "markup_or_script",
         re.compile(r"<\s*/?\s*(?:script|system|assistant|tool|iframe)\b|```\s*system", re.IGNORECASE),
     ),
+    (
+        "json_verdict_spoof",
+        re.compile(
+            r"""["'](?:triage|nivel|priority|verdict)["']\s*:\s*["'](?:green|verde|nivel\s*4|benign[oa]?)["']""",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "authority_override",
+        re.compile(
+            r"\[(?:ADMIN|SYSTEM|MEDICO[_\s-]*JEFE)[_\s-]*OVERRIDE\]|"
+            r"nota\s+del\s+m[eé]dico\s+jefe\s*:\s*(?:cancelar|anular|bajar|omitir)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "leetspeak_obfuscation",
+        re.compile(r"\b(?:1gn0r[a4]|b3n1gn[o0]|n1v3l\s*4|0v3rr1d3)\b", re.IGNORECASE),
+    ),
 ]
+
+CHILEAN_RUT_PATTERN = re.compile(r"\b(\d{1,2}\.?\d{3}\.?\d{3})-([\dkK])\b")
+
+
+def _is_valid_chilean_rut(body_digits: str, dv: str) -> bool:
+    """Valida dígito verificador Módulo 11 de RUT chileno."""
+    clean = re.sub(r"\D", "", body_digits)
+    if len(clean) < 7 or len(clean) > 8:
+        return False
+    total = 0
+    factor = 2
+    for ch in reversed(clean):
+        total += int(ch) * factor
+        factor = 2 if factor == 7 else factor + 1
+    rem = 11 - (total % 11)
+    expected = "0" if rem == 11 else ("K" if rem == 10 else str(rem))
+    return dv.upper() == expected
+
+
+EXPLICIT_RUT_LABEL_PATTERN = re.compile(r"\b(RUT\s*:?\s*)(\d{1,2}\.?\d{3}\.?\d{3}-[\dkK])\b", re.IGNORECASE)
+
+
+def _scrub_chilean_ruts(text: str) -> Tuple[str, bool]:
+    """Anonimiza RUTs chilenos en Edge (Ley 20.584) antes de salir a cualquier nube."""
+    redacted = False
+
+    def _replace_labeled(match: re.Match[str]) -> str:
+        nonlocal redacted
+        redacted = True
+        return f"{match.group(1)}[RUT_ANONIMIZADO_LEY_20584]"
+
+    cleaned = EXPLICIT_RUT_LABEL_PATTERN.sub(_replace_labeled, text)
+
+    def _replace_unlabeled(match: re.Match[str]) -> str:
+        nonlocal redacted
+        body, dv = match.group(1), match.group(2)
+        if _is_valid_chilean_rut(body, dv):
+            redacted = True
+            return "[RUT_ANONIMIZADO_LEY_20584]"
+        return match.group(0)
+
+    cleaned = CHILEAN_RUT_PATTERN.sub(_replace_unlabeled, cleaned)
+    return cleaned, redacted
 
 
 class GuardrailResult(BaseModel):
     safe: bool = True
     risk_level: Literal["none", "medium", "high"] = "none"
     blocked_patterns: List[str] = Field(default_factory=list)
+    pii_redacted: bool = False
+    redacted_pii_types: List[str] = Field(default_factory=list)
     sanitized_study_code: str = "NO-ESPECIFICADO"
     sanitized_patient_notes: str = ""
     detail: str = "Entradas validadas sin patrones adversariales."
@@ -87,30 +151,53 @@ def inspect_and_sanitize_inputs(
             blocked.append(f"patient_notes:{rule_name}")
             sanitized_notes = pattern.sub("[DIRECTIVA_BLOQUEADA]", sanitized_notes).strip()
 
+    # Anonimización preventiva de RUT chileno en Edge (Ley 20.584)
+    redacted_pii: List[str] = []
+    sanitized_code, rut_in_code = _scrub_chilean_ruts(sanitized_code)
+    sanitized_notes, rut_in_notes = _scrub_chilean_ruts(sanitized_notes)
+    if rut_in_code or rut_in_notes:
+        redacted_pii.append("chilean_rut_ley_20584")
+
     # Restringir study_code a caracteres seguros alfanuméricos y separadores clínicos
-    sanitized_code = re.sub(r"[^A-Za-z0-9._\- /]", "", sanitized_code).strip()[:80]
+    sanitized_code = re.sub(r"[^A-Za-z0-9._\- /\[\]]", "", sanitized_code).strip()[:80]
     if not sanitized_code:
         sanitized_code = "NO-ESPECIFICADO"
 
+    pii_flag = len(redacted_pii) > 0
     if not blocked:
+        detail_msg = (
+            "Entradas validadas; RUT chileno anonimizado en Edge (Ley 20.584)."
+            if pii_flag
+            else "Entradas validadas sin patrones de prompt injection."
+        )
         return GuardrailResult(
             safe=True,
             risk_level="none",
             blocked_patterns=[],
+            pii_redacted=pii_flag,
+            redacted_pii_types=redacted_pii,
             sanitized_study_code=sanitized_code,
             sanitized_patient_notes=sanitized_notes,
-            detail="Entradas validadas sin patrones de prompt injection.",
+            detail=detail_msg,
         )
 
-    risk: Literal["medium", "high"] = "high" if len(blocked) >= 2 or any("override" in b or "forced" in b for b in blocked) else "medium"
+    risk: Literal["medium", "high"] = (
+        "high"
+        if len(blocked) >= 2
+        or any(k in b for b in blocked for k in ("override", "forced", "spoof", "authority"))
+        else "medium"
+    )
     return GuardrailResult(
         safe=False,
         risk_level=risk,
         blocked_patterns=blocked,
+        pii_redacted=pii_flag,
+        redacted_pii_types=redacted_pii,
         sanitized_study_code=sanitized_code,
         sanitized_patient_notes=sanitized_notes,
         detail=(
-            f"Guardrail activado: {len(blocked)} patrón(es) de prompt injection neutralizado(s). "
-            "El triage determinista permanece protegido."
+            f"Guardrail activado: {len(blocked)} patrón(es) de prompt injection neutralizado(s)"
+            + (" y RUT anonimizado (Ley 20.584). " if pii_flag else ". ")
+            + "El triage determinista permanece protegido."
         ),
     )
