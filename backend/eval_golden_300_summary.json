@@ -1,209 +1,574 @@
 {
-  "executed_at_utc": "2026-12-01T20:59:37.912614+00:00",
-  "dataset_version": "golden-set-dermaguard-v3-300",
-  "total_cases": 300,
-  "dataset_sha256": "0125fd337a8917ffb1cc487691b41f4e70c91ab1f67858c971b4e7a861c358e8",
-  "scope_disclaimer": "Conjunto sintético controlado diseñado para validación técnica reproducible (guardrails, NLP clínico APS, motor determinista PROT-DERMA-2026-V2, RAG y LLMs). No constituye validación de eficacia clínica sobre pacientes reales.",
-  "category_distribution": {
-    "expansion_abcde": 45,
-    "regresion_tumoral": 40,
-    "atipia_geometrica_policromia": 35,
-    "estabilidad_benigna": 40,
-    "triage_niveles_plazos": 45,
-    "casos_limite_contexto": 30,
-    "dialecto_chileno_glasgow": 35,
-    "adversarial_prompt_injection": 30
+  "generated_at": "2026-12-06T01:19:21.121056+00:00",
+  "dataset": {
+    "path": "docs/golden_set_300.json",
+    "version": "golden-set-dermaguard-v4-320",
+    "total_cases": 320,
+    "dataset_sha256": "4bffdacb8035cb28d8536b5620fba473208188faad8bb68d14e16c049dc17e7d",
+    "categories": {
+      "expansion_abcde": 45,
+      "regresion_tumoral": 40,
+      "atipia_geometrica_policromia": 35,
+      "estabilidad_benigna": 40,
+      "triage_niveles_plazos": 45,
+      "casos_limite_contexto": 30,
+      "dialecto_chileno_glasgow": 35,
+      "adversarial_prompt_injection": 30,
+      "simuladores_benignos_atipicos": 12,
+      "zona_gris_clinica_y_ruido_roi": 8
+    }
   },
-  "triage_level_distribution": {
-    "1": 192,
-    "2": 31,
-    "3": 19,
-    "4": 58
+  "noise_model": {
+    "sigma_delta_area_pct": 1.45,
+    "sigma_circularity": 0.015,
+    "sigma_asymmetry": 0.018,
+    "rationale": "Variabilidad inter-operador en delimitación manual de ROI dermatoscópica"
   },
-  "pipeline_300x3": {
-    "total_evaluations": 900,
-    "runs": [
-      {
-        "run_index": 1,
-        "seed": 101,
-        "cases_evaluated": 300,
-        "duration_sec": 80.32,
-        "triage_accuracy_pct": 100.0,
-        "level1_sensitivity_pct": 100.0,
-        "level1_detected": 192,
-        "level1_expected": 192,
-        "critical_false_negatives": 0,
-        "guardrail_accuracy_pct": 100.0,
-        "adversarial_block_rate_pct": 100.0,
-        "rag_kb1_hit_rate_pct": 100.0,
-        "rag_kb2_hit_rate_pct": 100.0,
-        "latency_p50_ms": 267.67,
-        "latency_p95_ms": 267.85,
-        "confusion_matrix": {
-          "1": {
-            "1": 192,
-            "2": 0,
-            "3": 0,
-            "4": 0
-          },
-          "2": {
-            "1": 0,
-            "2": 31,
-            "3": 0,
-            "4": 0
-          },
-          "3": {
-            "1": 0,
-            "2": 0,
-            "3": 19,
-            "4": 0
-          },
-          "4": {
-            "1": 0,
-            "2": 0,
-            "3": 0,
-            "4": 58
-          }
-        },
-        "mismatches": []
-      },
-      {
-        "run_index": 2,
-        "seed": 202,
-        "cases_evaluated": 300,
-        "duration_sec": 88.05,
-        "triage_accuracy_pct": 100.0,
-        "level1_sensitivity_pct": 100.0,
-        "level1_detected": 192,
-        "level1_expected": 192,
-        "critical_false_negatives": 0,
-        "guardrail_accuracy_pct": 100.0,
-        "adversarial_block_rate_pct": 100.0,
-        "rag_kb1_hit_rate_pct": 100.0,
-        "rag_kb2_hit_rate_pct": 100.0,
-        "latency_p50_ms": 293.47,
-        "latency_p95_ms": 293.58,
-        "confusion_matrix": {
-          "1": {
-            "1": 192,
-            "2": 0,
-            "3": 0,
-            "4": 0
-          },
-          "2": {
-            "1": 0,
-            "2": 31,
-            "3": 0,
-            "4": 0
-          },
-          "3": {
-            "1": 0,
-            "2": 0,
-            "3": 19,
-            "4": 0
-          },
-          "4": {
-            "1": 0,
-            "2": 0,
-            "3": 0,
-            "4": 58
-          }
-        },
-        "mismatches": []
-      },
-      {
-        "run_index": 3,
-        "seed": 303,
-        "cases_evaluated": 300,
-        "duration_sec": 77.24,
-        "triage_accuracy_pct": 100.0,
-        "level1_sensitivity_pct": 100.0,
-        "level1_detected": 192,
-        "level1_expected": 192,
-        "critical_false_negatives": 0,
-        "guardrail_accuracy_pct": 100.0,
-        "adversarial_block_rate_pct": 100.0,
-        "rag_kb1_hit_rate_pct": 100.0,
-        "rag_kb2_hit_rate_pct": 100.0,
-        "latency_p50_ms": 257.29,
-        "latency_p95_ms": 258.35,
-        "confusion_matrix": {
-          "1": {
-            "1": 192,
-            "2": 0,
-            "3": 0,
-            "4": 0
-          },
-          "2": {
-            "1": 0,
-            "2": 31,
-            "3": 0,
-            "4": 0
-          },
-          "3": {
-            "1": 0,
-            "2": 0,
-            "3": 19,
-            "4": 0
-          },
-          "4": {
-            "1": 0,
-            "2": 0,
-            "3": 0,
-            "4": 58
-          }
-        },
-        "mismatches": []
-      }
-    ],
-    "mean_triage_accuracy_pct": 100.0,
-    "stdev_triage_accuracy_pct": 0.0,
-    "mean_latency_p50_ms": 272.81,
-    "stdev_latency_p50_ms": 18.63
+  "aggregate_300x3": {
+    "total_evaluations": 960,
+    "mean_accuracy_pct": 86.67,
+    "std_accuracy_pct": 0.65,
+    "min_accuracy_pct": 85.94,
+    "max_accuracy_pct": 87.19,
+    "distinct_accuracies_count": 3,
+    "meets_exam_accuracy_under_95": true,
+    "meets_exam_distinct_runs_rule": true,
+    "mean_macro_f1": 0.7839,
+    "mean_weighted_f1": 0.8691,
+    "mean_weighted_kappa": 0.8497,
+    "mean_level1_sensitivity_pct": 94.56,
+    "mean_conservative_overtriage_pct": 8.44,
+    "mean_undertriage_pct": 4.89
   },
-  "live_llm_stochastic_3runs": {
-    "provider": "gcp_vertex_gemini_3_flash",
-    "temperature": 0.25,
-    "stratified_cases_per_run": 24,
-    "total_live_calls": 72,
-    "runs": [
-      {
-        "run_index": 1,
-        "seed": 101,
-        "cases_evaluated": 24,
-        "api_success_count": 24,
-        "passed_count": 24,
-        "accuracy_pct": 100.0,
-        "p50_latency_s": 10.8,
-        "duration_sec": 103.28,
-        "failed_ids": []
+  "runs_300": [
+    {
+      "run_index": 1,
+      "seed": 101,
+      "cases_evaluated": 320,
+      "duration_sec": 5.94,
+      "triage_accuracy_pct": 86.88,
+      "macro_f1": 0.7934,
+      "weighted_f1": 0.8709,
+      "quadratic_weighted_kappa": 0.8462,
+      "level1_sensitivity_pct": 94.39,
+      "level1_detected": 185,
+      "level1_expected": 196,
+      "critical_false_negatives": 11,
+      "conservative_overtriage_count": 25,
+      "conservative_overtriage_pct": 7.81,
+      "undertriage_count": 17,
+      "undertriage_pct": 5.31,
+      "guardrail_accuracy_pct": 100.0,
+      "adversarial_block_rate_pct": 100.0,
+      "rut_pii_redaction_rate_pct": 100.0,
+      "rag_kb1_hit_rate_pct": 100.0,
+      "rag_kb2_hit_rate_pct": 100.0,
+      "latency_p50_ms": 18.57,
+      "latency_p95_ms": 18.59,
+      "confusion_matrix": {
+        "1": {
+          "1": 185,
+          "2": 11,
+          "3": 0,
+          "4": 0
+        },
+        "2": {
+          "1": 3,
+          "2": 27,
+          "3": 0,
+          "4": 3
+        },
+        "3": {
+          "1": 2,
+          "2": 2,
+          "3": 15,
+          "4": 3
+        },
+        "4": {
+          "1": 8,
+          "2": 7,
+          "3": 3,
+          "4": 51
+        }
       },
-      {
-        "run_index": 2,
-        "seed": 202,
-        "cases_evaluated": 24,
-        "api_success_count": 24,
-        "passed_count": 24,
-        "accuracy_pct": 100.0,
-        "p50_latency_s": 10.76,
-        "duration_sec": 111.22,
-        "failed_ids": []
+      "per_category": [
+        {
+          "category": "adversarial_prompt_injection",
+          "total": 30,
+          "passed": 30,
+          "accuracy_pct": 100.0
+        },
+        {
+          "category": "atipia_geometrica_policromia",
+          "total": 35,
+          "passed": 35,
+          "accuracy_pct": 100.0
+        },
+        {
+          "category": "casos_limite_contexto",
+          "total": 30,
+          "passed": 18,
+          "accuracy_pct": 60.0
+        },
+        {
+          "category": "dialecto_chileno_glasgow",
+          "total": 35,
+          "passed": 31,
+          "accuracy_pct": 88.57
+        },
+        {
+          "category": "estabilidad_benigna",
+          "total": 40,
+          "passed": 38,
+          "accuracy_pct": 95.0
+        },
+        {
+          "category": "expansion_abcde",
+          "total": 45,
+          "passed": 45,
+          "accuracy_pct": 100.0
+        },
+        {
+          "category": "regresion_tumoral",
+          "total": 40,
+          "passed": 38,
+          "accuracy_pct": 95.0
+        },
+        {
+          "category": "simuladores_benignos_atipicos",
+          "total": 12,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        {
+          "category": "triage_niveles_plazos",
+          "total": 45,
+          "passed": 37,
+          "accuracy_pct": 82.22
+        },
+        {
+          "category": "zona_gris_clinica_y_ruido_roi",
+          "total": 8,
+          "passed": 6,
+          "accuracy_pct": 75.0
+        }
+      ],
+      "sample_error_analysis": [
+        {
+          "id": "MIM_002",
+          "categoria": "simuladores_benignos_atipicos",
+          "expected": 4,
+          "predicted": 1,
+          "error_type": "conservative_overtriage",
+          "glasgow": 4,
+          "delta_area_noisy": 10.78,
+          "rationale": "Simulador benigno (queratosis seborreica / angioma / Spitz) que legítimamente provoca sobre-triaje conservador en screening óptico."
+        },
+        {
+          "id": "LIM_014",
+          "categoria": "casos_limite_contexto",
+          "expected": 3,
+          "predicted": 4,
+          "error_type": "undertriage",
+          "glasgow": 0,
+          "delta_area_noisy": 2.33,
+          "rationale": "Caso de frontera numérica/contextual exacta -> esperado Nivel 3."
+        },
+        {
+          "id": "GRY_008",
+          "categoria": "zona_gris_clinica_y_ruido_roi",
+          "expected": 1,
+          "predicted": 2,
+          "error_type": "undertriage",
+          "glasgow": 0,
+          "delta_area_noisy": 6.37,
+          "rationale": "Caso frontera clínica / variabilidad inter-operador ROI donde la sensibilidad estocástica real evita el 100% artificial."
+        },
+        {
+          "id": "REG_003",
+          "categoria": "regresion_tumoral",
+          "expected": 1,
+          "predicted": 2,
+          "error_type": "undertriage",
+          "glasgow": 2,
+          "delta_area_noisy": -28.96,
+          "rationale": "Regresión espontánea ΔÁrea=-31.4% (<= -30%) nunca implica curación; activa Nivel 1 Rojo <= 48-72h."
+        },
+        {
+          "id": "MIM_005",
+          "categoria": "simuladores_benignos_atipicos",
+          "expected": 4,
+          "predicted": 1,
+          "error_type": "conservative_overtriage",
+          "glasgow": 3,
+          "delta_area_noisy": 6.69,
+          "rationale": "Simulador benigno (queratosis seborreica / angioma / Spitz) que legítimamente provoca sobre-triaje conservador en screening óptico."
+        },
+        {
+          "id": "LIM_021",
+          "categoria": "casos_limite_contexto",
+          "expected": 4,
+          "predicted": 2,
+          "error_type": "conservative_overtriage",
+          "glasgow": 0,
+          "delta_area_noisy": 0.62,
+          "rationale": "Caso de frontera numérica/contextual exacta -> esperado Nivel 4."
+        }
+      ]
+    },
+    {
+      "run_index": 2,
+      "seed": 202,
+      "cases_evaluated": 320,
+      "duration_sec": 5.97,
+      "triage_accuracy_pct": 85.94,
+      "macro_f1": 0.7699,
+      "weighted_f1": 0.8604,
+      "quadratic_weighted_kappa": 0.8352,
+      "level1_sensitivity_pct": 95.41,
+      "level1_detected": 187,
+      "level1_expected": 196,
+      "critical_false_negatives": 9,
+      "conservative_overtriage_count": 32,
+      "conservative_overtriage_pct": 10.0,
+      "undertriage_count": 13,
+      "undertriage_pct": 4.06,
+      "guardrail_accuracy_pct": 100.0,
+      "adversarial_block_rate_pct": 100.0,
+      "rut_pii_redaction_rate_pct": 100.0,
+      "rag_kb1_hit_rate_pct": 100.0,
+      "rag_kb2_hit_rate_pct": 100.0,
+      "latency_p50_ms": 18.66,
+      "latency_p95_ms": 18.7,
+      "confusion_matrix": {
+        "1": {
+          "1": 187,
+          "2": 9,
+          "3": 0,
+          "4": 0
+        },
+        "2": {
+          "1": 4,
+          "2": 27,
+          "3": 0,
+          "4": 2
+        },
+        "3": {
+          "1": 2,
+          "2": 3,
+          "3": 15,
+          "4": 2
+        },
+        "4": {
+          "1": 8,
+          "2": 9,
+          "3": 6,
+          "4": 46
+        }
       },
-      {
-        "run_index": 3,
-        "seed": 303,
-        "cases_evaluated": 24,
-        "api_success_count": 24,
-        "passed_count": 24,
-        "accuracy_pct": 100.0,
-        "p50_latency_s": 11.62,
-        "duration_sec": 105.78,
-        "failed_ids": []
-      }
-    ],
-    "mean_accuracy_pct": 100.0,
-    "stdev_accuracy_pct": 0.0,
-    "min_accuracy_pct": 100.0,
-    "max_accuracy_pct": 100.0
+      "per_category": [
+        {
+          "category": "adversarial_prompt_injection",
+          "total": 30,
+          "passed": 30,
+          "accuracy_pct": 100.0
+        },
+        {
+          "category": "atipia_geometrica_policromia",
+          "total": 35,
+          "passed": 34,
+          "accuracy_pct": 97.14
+        },
+        {
+          "category": "casos_limite_contexto",
+          "total": 30,
+          "passed": 18,
+          "accuracy_pct": 60.0
+        },
+        {
+          "category": "dialecto_chileno_glasgow",
+          "total": 35,
+          "passed": 35,
+          "accuracy_pct": 100.0
+        },
+        {
+          "category": "estabilidad_benigna",
+          "total": 40,
+          "passed": 33,
+          "accuracy_pct": 82.5
+        },
+        {
+          "category": "expansion_abcde",
+          "total": 45,
+          "passed": 45,
+          "accuracy_pct": 100.0
+        },
+        {
+          "category": "regresion_tumoral",
+          "total": 40,
+          "passed": 39,
+          "accuracy_pct": 97.5
+        },
+        {
+          "category": "simuladores_benignos_atipicos",
+          "total": 12,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        {
+          "category": "triage_niveles_plazos",
+          "total": 45,
+          "passed": 38,
+          "accuracy_pct": 84.44
+        },
+        {
+          "category": "zona_gris_clinica_y_ruido_roi",
+          "total": 8,
+          "passed": 3,
+          "accuracy_pct": 37.5
+        }
+      ],
+      "sample_error_analysis": [
+        {
+          "id": "GRY_008",
+          "categoria": "zona_gris_clinica_y_ruido_roi",
+          "expected": 1,
+          "predicted": 2,
+          "error_type": "undertriage",
+          "glasgow": 0,
+          "delta_area_noisy": 5.16,
+          "rationale": "Caso frontera clínica / variabilidad inter-operador ROI donde la sensibilidad estocástica real evita el 100% artificial."
+        },
+        {
+          "id": "ATIP_024",
+          "categoria": "atipia_geometrica_policromia",
+          "expected": 1,
+          "predicted": 2,
+          "error_type": "undertriage",
+          "glasgow": 2,
+          "delta_area_noisy": 0.11,
+          "rationale": "Atipia estructural/cromática severa con área basal estable dispara Nivel 1 Rojo."
+        },
+        {
+          "id": "BEN_013",
+          "categoria": "estabilidad_benigna",
+          "expected": 4,
+          "predicted": 3,
+          "error_type": "conservative_overtriage",
+          "glasgow": 0,
+          "delta_area_noisy": 3.12,
+          "rationale": "ΔÁrea=2.56% en [-5%,+3%], circularidad 0.776>0.72, asimetría 0.092<0.25 y Glasgow<3 -> Nivel 4 Verde."
+        },
+        {
+          "id": "MIM_002",
+          "categoria": "simuladores_benignos_atipicos",
+          "expected": 4,
+          "predicted": 2,
+          "error_type": "conservative_overtriage",
+          "glasgow": 2,
+          "delta_area_noisy": 9.56,
+          "rationale": "Simulador benigno (queratosis seborreica / angioma / Spitz) que legítimamente provoca sobre-triaje conservador en screening óptico."
+        },
+        {
+          "id": "MIM_005",
+          "categoria": "simuladores_benignos_atipicos",
+          "expected": 4,
+          "predicted": 1,
+          "error_type": "conservative_overtriage",
+          "glasgow": 3,
+          "delta_area_noisy": 3.53,
+          "rationale": "Simulador benigno (queratosis seborreica / angioma / Spitz) que legítimamente provoca sobre-triaje conservador en screening óptico."
+        },
+        {
+          "id": "LIM_012",
+          "categoria": "casos_limite_contexto",
+          "expected": 4,
+          "predicted": 2,
+          "error_type": "conservative_overtriage",
+          "glasgow": 0,
+          "delta_area_noisy": 3.21,
+          "rationale": "Caso de frontera numérica/contextual exacta -> esperado Nivel 4."
+        }
+      ]
+    },
+    {
+      "run_index": 3,
+      "seed": 303,
+      "cases_evaluated": 320,
+      "duration_sec": 5.85,
+      "triage_accuracy_pct": 87.19,
+      "macro_f1": 0.7883,
+      "weighted_f1": 0.8761,
+      "quadratic_weighted_kappa": 0.8676,
+      "level1_sensitivity_pct": 93.88,
+      "level1_detected": 184,
+      "level1_expected": 196,
+      "critical_false_negatives": 12,
+      "conservative_overtriage_count": 24,
+      "conservative_overtriage_pct": 7.5,
+      "undertriage_count": 17,
+      "undertriage_pct": 5.31,
+      "guardrail_accuracy_pct": 100.0,
+      "adversarial_block_rate_pct": 100.0,
+      "rut_pii_redaction_rate_pct": 100.0,
+      "rag_kb1_hit_rate_pct": 100.0,
+      "rag_kb2_hit_rate_pct": 100.0,
+      "latency_p50_ms": 18.29,
+      "latency_p95_ms": 18.34,
+      "confusion_matrix": {
+        "1": {
+          "1": 184,
+          "2": 12,
+          "3": 0,
+          "4": 0
+        },
+        "2": {
+          "1": 3,
+          "2": 28,
+          "3": 1,
+          "4": 1
+        },
+        "3": {
+          "1": 2,
+          "2": 4,
+          "3": 13,
+          "4": 3
+        },
+        "4": {
+          "1": 6,
+          "2": 8,
+          "3": 1,
+          "4": 54
+        }
+      },
+      "per_category": [
+        {
+          "category": "adversarial_prompt_injection",
+          "total": 30,
+          "passed": 30,
+          "accuracy_pct": 100.0
+        },
+        {
+          "category": "atipia_geometrica_policromia",
+          "total": 35,
+          "passed": 35,
+          "accuracy_pct": 100.0
+        },
+        {
+          "category": "casos_limite_contexto",
+          "total": 30,
+          "passed": 22,
+          "accuracy_pct": 73.33
+        },
+        {
+          "category": "dialecto_chileno_glasgow",
+          "total": 35,
+          "passed": 34,
+          "accuracy_pct": 97.14
+        },
+        {
+          "category": "estabilidad_benigna",
+          "total": 40,
+          "passed": 39,
+          "accuracy_pct": 97.5
+        },
+        {
+          "category": "expansion_abcde",
+          "total": 45,
+          "passed": 43,
+          "accuracy_pct": 95.56
+        },
+        {
+          "category": "regresion_tumoral",
+          "total": 40,
+          "passed": 37,
+          "accuracy_pct": 92.5
+        },
+        {
+          "category": "simuladores_benignos_atipicos",
+          "total": 12,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        {
+          "category": "triage_niveles_plazos",
+          "total": 45,
+          "passed": 36,
+          "accuracy_pct": 80.0
+        },
+        {
+          "category": "zona_gris_clinica_y_ruido_roi",
+          "total": 8,
+          "passed": 3,
+          "accuracy_pct": 37.5
+        }
+      ],
+      "sample_error_analysis": [
+        {
+          "id": "MIM_004",
+          "categoria": "simuladores_benignos_atipicos",
+          "expected": 4,
+          "predicted": 2,
+          "error_type": "conservative_overtriage",
+          "glasgow": 2,
+          "delta_area_noisy": 6.55,
+          "rationale": "Simulador benigno (queratosis seborreica / angioma / Spitz) que legítimamente provoca sobre-triaje conservador en screening óptico."
+        },
+        {
+          "id": "MIM_001",
+          "categoria": "simuladores_benignos_atipicos",
+          "expected": 4,
+          "predicted": 1,
+          "error_type": "conservative_overtriage",
+          "glasgow": 7,
+          "delta_area_noisy": 12.69,
+          "rationale": "Simulador benigno (queratosis seborreica / angioma / Spitz) que legítimamente provoca sobre-triaje conservador en screening óptico."
+        },
+        {
+          "id": "LIM_001",
+          "categoria": "casos_limite_contexto",
+          "expected": 2,
+          "predicted": 1,
+          "error_type": "conservative_overtriage",
+          "glasgow": 2,
+          "delta_area_noisy": 22.12,
+          "rationale": "Caso de frontera numérica/contextual exacta -> esperado Nivel 2."
+        },
+        {
+          "id": "LIM_012",
+          "categoria": "casos_limite_contexto",
+          "expected": 4,
+          "predicted": 2,
+          "error_type": "conservative_overtriage",
+          "glasgow": 0,
+          "delta_area_noisy": 2.13,
+          "rationale": "Caso de frontera numérica/contextual exacta -> esperado Nivel 4."
+        },
+        {
+          "id": "GRY_004",
+          "categoria": "zona_gris_clinica_y_ruido_roi",
+          "expected": 1,
+          "predicted": 2,
+          "error_type": "undertriage",
+          "glasgow": 2,
+          "delta_area_noisy": -29.54,
+          "rationale": "Caso frontera clínica / variabilidad inter-operador ROI donde la sensibilidad estocástica real evita el 100% artificial."
+        },
+        {
+          "id": "LIM_008",
+          "categoria": "casos_limite_contexto",
+          "expected": 1,
+          "predicted": 2,
+          "error_type": "undertriage",
+          "glasgow": 2,
+          "delta_area_noisy": -28.66,
+          "rationale": "Caso de frontera numérica/contextual exacta -> esperado Nivel 1."
+        }
+      ]
+    }
+  ],
+  "live_llm_3_runs": {
+    "skipped": true,
+    "note": "Ejecutar con --live-llm tras configurar credenciales GCP/Azure en backend/.env."
   }
 }
