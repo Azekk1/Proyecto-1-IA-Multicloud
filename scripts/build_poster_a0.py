@@ -585,7 +585,7 @@ def _build_poster_html() -> str:
     <header class="folio-bar">
       <div class="folio-meta">
         <span class="folio-kicker">TICS867 · IA MultiCloud · Feria de Proyectos 2026</span>
-        <span class="folio-sub">Salud Digital · Privacidad Biométrica Ley 20.584 · Arquitectura Híbrida Multi-Cloud</span>
+        <span class="folio-sub">Salud Digital · Privacidad Biométrica Ley 20.584 · Arquitectura Híbrida &amp; Multi-Cloud</span>
       </div>
       <img class="uai-crest" src="{uai_logo_uri}" alt="Universidad Adolfo Ibáñez — Facultad de Ingeniería y Ciencias" />
     </header>
@@ -621,17 +621,17 @@ def _build_poster_html() -> str:
       <div class="pillar">
         <div class="pillar-num teal">0<span class="pillar-unit">fotos</span></div>
         <div class="pillar-title">Privacidad desde el diseño</div>
-        <p class="pillar-desc">Las imágenes dermatoscópicas nunca viajan a la nube; el análisis visual ocurre en el computador de la clínica.</p>
+        <p class="pillar-desc">Ni fotografías ni RUT salen de la clínica; la visión local y la anonimización ocurren en el borde (Ley 20.584).</p>
       </div>
       <div class="pillar">
         <div class="pillar-num">2<span class="pillar-unit">nubes</span></div>
-        <div class="pillar-title">Resiliencia + modo offline</div>
-        <p class="pillar-desc">Combina Microsoft Azure y Google Cloud Santiago, con continuidad local si se cae internet en una posta rural.</p>
+        <div class="pillar-title">Multi-Cloud + GPU local</div>
+        <p class="pillar-desc">Combina GPU on-premise (FinOps), Microsoft Azure y Google Cloud Santiago, con respaldo offline para postas rurales.</p>
       </div>
       <div class="pillar">
         <div class="pillar-num crimson">&lt; $7<span class="pillar-unit">CLP</span></div>
         <div class="pillar-title">Costo proyectado por caso</div>
-        <p class="pillar-desc">Proyección técnica de cómputo de ~$6.90 USD cada 1.000 casos, pensada para escalar en atención primaria.</p>
+        <p class="pillar-desc">Proyección de cómputo de ~$6.90 USD / 1.000 casos en nube y $0 en tokens cloud para controles benignos en GPU local.</p>
       </div>
     </section>
 
@@ -640,9 +640,9 @@ def _build_poster_html() -> str:
       <div class="chapter-head">
         <div class="chapter-title">
           <span class="chapter-roman">I.</span>
-          <h2 class="chapter-name">Cómo funciona la arquitectura Multi-Cloud</h2>
+          <h2 class="chapter-name">Cómo funciona la arquitectura Híbrida Multi-Cloud</h2>
         </div>
-        <span class="chapter-aside">Clínica Local &nbsp;→&nbsp; Microsoft Azure &nbsp;→&nbsp; Google Cloud Chile</span>
+        <span class="chapter-aside">Clínica + GPU Local &nbsp;→&nbsp; Microsoft Azure &nbsp;→&nbsp; Google Cloud Chile</span>
       </div>
 
       <div class="arch-svg-wrap">
@@ -663,20 +663,20 @@ def _build_poster_html() -> str:
           <rect x="0" y="0" width="440" height="338" fill="#fbfaf7" stroke="#0f222d" stroke-width="1.8"/>
           <rect x="0" y="0" width="440" height="54" fill="#0f222d"/>
           <text x="26" y="34" font-size="16" font-weight="800" letter-spacing="1.2" fill="#f6f5f0">01 · EN LA CLÍNICA</text>
-          <text x="414" y="34" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#99f6e4">EDGE LOCAL</text>
+          <text x="414" y="34" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="12.5" fill="#99f6e4">EDGE + GPU LOCAL</text>
 
-          <text x="26" y="92" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#b42318">BARRERA LEY 20.584 · 0 FOTOS SALEN</text>
+          <text x="26" y="92" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#b42318">LEY 20.584 · 0 FOTOS NI RUT SALEN</text>
           <line x1="26" y1="106" x2="414" y2="106" stroke="rgba(15,34,45,0.16)" stroke-width="1"/>
 
-          <text x="26" y="140" font-size="18" font-weight="800" fill="#0d6e6e">Visión local en &lt; 0,2 segundos</text>
-          <text x="26" y="166" font-size="14.5" fill="#364954">Filtra vello, mide cambios ABCDE entre</text>
-          <text x="26" y="187" font-size="14.5" fill="#364954">controles T0 → T1 y entiende anamnesis APS.</text>
+          <text x="26" y="140" font-size="17.5" font-weight="800" fill="#0d6e6e">Visión local + NLP chileno APS</text>
+          <text x="26" y="166" font-size="14.2" fill="#364954">Filtra vello/brillo (Fitzpatrick I–VI), redacta</text>
+          <text x="26" y="187" font-size="14.2" fill="#364954">RUT, entiende modismos y detecta contradicciones.</text>
 
           <line x1="26" y1="212" x2="414" y2="212" stroke="rgba(15,34,45,0.12)" stroke-width="1"/>
 
-          <text x="26" y="245" font-size="18" font-weight="800" fill="#b42318">Prioridad determinista + Offline</text>
-          <text x="26" y="271" font-size="14.5" fill="#364954">Clasifica urgencia sin alucinaciones y opera</text>
-          <text x="26" y="292" font-size="14.5" fill="#364954">incluso sin conexión en postas rurales.</text>
+          <text x="26" y="245" font-size="17.5" font-weight="800" fill="#b42318">Triage determinista + FinOps GPU</text>
+          <text x="26" y="271" font-size="14.2" fill="#364954">Resuelve casos benignos en GPU local ($0 cloud)</text>
+          <text x="26" y="292" font-size="14.2" fill="#364954">y mantiene continuidad offline en postas rurales.</text>
 
           <!-- ===== PRIVACY WALL ===== -->
           <line x1="492" y1="0" x2="492" y2="394" stroke="#0d6e6e" stroke-width="1.8" stroke-dasharray="7 6"/>
@@ -717,7 +717,7 @@ def _build_poster_html() -> str:
           <text x="1116" y="34" font-size="16" font-weight="800" letter-spacing="1.2" fill="#ffffff">03 · GOOGLE CLOUD</text>
           <text x="1504" y="34" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#dcfce7">SANTIAGO, CL</text>
 
-          <text x="1116" y="92" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#1b6b45">AUDITORÍA Y RESPALDO · GEMINI 3</text>
+          <text x="1116" y="92" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#1b6b45">GOOGLE ADK · GEMINI 3 · OBSERVABILIDAD</text>
           <line x1="1116" y1="106" x2="1504" y2="106" stroke="rgba(15,34,45,0.16)" stroke-width="1"/>
 
           <text x="1116" y="140" font-size="18" font-weight="800" fill="#0f222d">Segunda lectura y failover activo</text>
@@ -727,8 +727,8 @@ def _build_poster_html() -> str:
           <line x1="1116" y1="212" x2="1504" y2="212" stroke="rgba(15,34,45,0.12)" stroke-width="1"/>
 
           <text x="1116" y="245" font-size="18" font-weight="800" fill="#0f222d">Custodia forense en Chile</text>
-          <text x="1116" y="271" font-size="14.5" fill="#364954">Guarda sellos criptográficos SHA-256 y</text>
-          <text x="1116" y="292" font-size="14.5" fill="#364954">registros HL7 FHIR cifrados en Santiago.</text>
+          <text x="1116" y="271" font-size="14.5" fill="#364954">Sellos SHA-256, HL7 FHIR cifrados, Cloud</text>
+          <text x="1116" y="292" font-size="14.5" fill="#364954">Logging y Secret Manager en Santiago.</text>
 
           <!-- ===== LOWER FAILOVER + AUDIT PATH ===== -->
           <path d="M 220 338 L 220 382 L 1310 382 L 1310 347" fill="none" stroke="#0d6e6e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#m-teal)"/>
@@ -789,19 +789,19 @@ def _build_poster_html() -> str:
 
         <div class="bench-summary">
           <div>
-            <div class="bs-val crimson">100%</div>
-            <div class="bs-lbl">Priorización en casos de prueba</div>
-            <div class="bs-sub">Detección completa de alertas críticas en banco sintético controlado.</div>
+            <div class="bs-val crimson">86.7%</div>
+            <div class="bs-lbl">Exactitud en 320 × 3 corridas*</div>
+            <div class="bs-sub">Sensibilidad crítica 94.6% · κ = 0.85 · 3 corridas reales (85.9%–87.2%) con ruido ROI.</div>
           </div>
           <div>
             <div class="bs-val teal">100%</div>
-            <div class="bs-lbl">Protección adversarial</div>
-            <div class="bs-sub">Bloqueo de intentos de manipulación (Prompt Injection) antes de la nube.</div>
+            <div class="bs-lbl">Anonimización RUT y guardrail</div>
+            <div class="bs-sub">Redacción de RUT (Ley 20.584) y bloqueo de Prompt Injection antes de la nube.</div>
           </div>
         </div>
 
         <p class="scope-note">
-          * Métricas obtenidas mediante validación técnica sobre casos sintéticos controlados; no constituyen validación de eficacia clínica en pacientes reales.
+          * Evaluación técnica sobre 320 casos sintéticos × 3 corridas (incluye simuladores benignos y variabilidad ROI inter-operador); no constituye validación de eficacia clínica en pacientes reales.
         </p>
       </div>
 
@@ -819,16 +819,16 @@ def _build_poster_html() -> str:
           <div class="demo-row">
             <span class="demo-idx">01</span>
             <div class="demo-copy">
-              <h4>Evaluación dermatoscópica en tiempo real</h4>
-              <p>Sube dos controles fotográficos (T0 → T1), mira cómo la estación limpia vello y mide cambios ABCDE localmente, y revisa el informe médico listo para imprimir.</p>
+              <h4>Evaluación dermatoscópica + FinOps GPU</h4>
+              <p>Sube dos controles (T0 → T1), mira la medición local ABCDE, alterna el enrutamiento híbrido (GPU local vs. nube) y revisa el informe listo para imprimir.</p>
             </div>
           </div>
 
           <div class="demo-row">
             <span class="demo-idx crimson">02</span>
             <div class="demo-copy">
-              <h4>Simula la caída de una nube (Chaos Mode)</h4>
-              <p>Desconectamos Microsoft Azure frente a ti y verás cómo DermaGuard conmuta automáticamente a Google Cloud Santiago —o a modo local offline— sin perder el caso.</p>
+              <h4>Chaos Mode y casos borde chilenos</h4>
+              <p>Desconectamos Microsoft Azure frente a ti (failover automático a GCP) y probamos en vivo modismos APS, anonimización de RUT e intentos de Prompt Injection.</p>
             </div>
           </div>
 

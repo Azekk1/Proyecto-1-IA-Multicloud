@@ -349,7 +349,7 @@ def _build_slide_html() -> str:
     <!-- 1. TOP FOLIO -->
     <header class="top-bar">
       <div class="top-left">
-        <span class="kicker">TICS867 · IA MultiCloud · Pitch 2 Minutos</span>
+        <span class="kicker">TICS867 · IA MultiCloud · Feria de Proyectos 2026</span>
         <span class="team">Agustín Zapata &nbsp;·&nbsp; Pietroangelo Zancudi &nbsp;·&nbsp; Tomás Calquín</span>
       </div>
       <img class="uai-crest" src="{uai_logo_uri}" alt="Universidad Adolfo Ibáñez — Facultad de Ingeniería y Ciencias" />
@@ -361,7 +361,7 @@ def _build_slide_html() -> str:
         <span class="eyebrow">Detección temprana de melanoma · Privacidad Biométrica Ley 20.584</span>
         <h1 class="title">DermaGuard <em>AI</em></h1>
         <p class="subtitle">
-          Apoyo dermatoscópico bi-temporal (T0 → T1) en dos nubes — <strong>sin que una sola fotografía del paciente salga de la clínica.</strong>
+          Apoyo dermatoscópico bi-temporal (T0 → T1) híbrido y Multi-Cloud — <strong>sin que fotos ni RUT del paciente salgan de la clínica.</strong>
         </p>
       </div>
       <div class="hero-art">
@@ -388,11 +388,11 @@ def _build_slide_html() -> str:
         <rect x="0" y="0" width="510" height="192" fill="#fbfaf7" stroke="#0f222d" stroke-width="1.8"/>
         <rect x="0" y="0" width="510" height="48" fill="#0f222d"/>
         <text x="24" y="30" font-size="16" font-weight="800" letter-spacing="1.2" fill="#f6f5f0">01 · EN LA CLÍNICA</text>
-        <text x="486" y="30" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#99f6e4">EDGE LOCAL</text>
-        <text x="24" y="84" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#b42318">0 FOTOGRAFÍAS SALEN · MODO OFFLINE</text>
-        <text x="24" y="116" font-size="18.5" font-weight="800" fill="#0f222d">Visión local ABCDE + Triage determinista</text>
-        <text x="24" y="145" font-size="15" fill="#364954">Filtra vello, normaliza dialecto chileno (Glasgow),</text>
-        <text x="24" y="168" font-size="15" fill="#364954">bloquea Prompt Injection y clasifica urgencia al instante.</text>
+        <text x="486" y="30" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="12.5" fill="#99f6e4">EDGE + GPU LOCAL</text>
+        <text x="24" y="84" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#b42318">0 FOTOS NI RUT SALEN · FINOPS GPU + OFFLINE</text>
+        <text x="24" y="116" font-size="18" font-weight="800" fill="#0f222d">Visión ABCDE + NLP chileno + Guardrails</text>
+        <text x="24" y="145" font-size="14.5" fill="#364954">Filtra vello/brillo (Fitzpatrick I–VI), redacta RUT,</text>
+        <text x="24" y="168" font-size="14.5" fill="#364954">entiende modismos APS y resuelve N4 en GPU local.</text>
 
         <!-- GATE 1 -->
         <line x1="566" y1="0" x2="566" y2="230" stroke="#0d6e6e" stroke-width="1.8" stroke-dasharray="6 5"/>
@@ -422,7 +422,7 @@ def _build_slide_html() -> str:
         <rect x="1266" y="0" width="510" height="48" fill="#1b6b45"/>
         <text x="1290" y="30" font-size="16" font-weight="800" letter-spacing="1.2" fill="#ffffff">03 · GOOGLE CLOUD</text>
         <text x="1752" y="30" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="13" fill="#dcfce7">SANTIAGO, CL</text>
-        <text x="1290" y="84" font-family="'IBM Plex Mono', monospace" font-size="12.5" font-weight="700" fill="#1b6b45">GEMINI 3 FLASH · KMS WORM · CLOUD LOGGING</text>
+        <text x="1290" y="84" font-family="'IBM Plex Mono', monospace" font-size="12" font-weight="700" fill="#1b6b45">GOOGLE ADK · GEMINI 3 · KMS WORM · LOGGING</text>
         <text x="1290" y="116" font-size="18.5" font-weight="800" fill="#0f222d">Respaldo activo y custodia en Chile</text>
         <text x="1290" y="145" font-size="15" fill="#364954">Audita casos críticos, releva a Azure si cae y guarda</text>
         <text x="1290" y="168" font-size="15" fill="#364954">sellos SHA-256 + HL7 FHIR cifrados en Santiago.</text>
@@ -440,23 +440,23 @@ def _build_slide_html() -> str:
         <div class="kpi-grid">
           <div class="kpi">
             <div class="kpi-val teal">0<span class="kpi-unit">fotos</span></div>
-            <div class="kpi-lbl">Enviadas a la nube</div>
-            <div class="kpi-sub">Privacidad biométrica en el borde (Ley 20.584).</div>
+            <div class="kpi-lbl">Privacidad en el borde</div>
+            <div class="kpi-sub">0 fotos y 100% redacción de RUT (Ley 20.584).</div>
           </div>
           <div class="kpi">
-            <div class="kpi-val crimson">300<span class="kpi-unit">× 3</span></div>
-            <div class="kpi-lbl">100% precisión técnica*</div>
-            <div class="kpi-sub">900 corridas sintéticas · 0 falsos negativos críticos.</div>
+            <div class="kpi-val crimson">86.7<span class="kpi-unit">%</span></div>
+            <div class="kpi-lbl">Exactitud en 320 × 3*</div>
+            <div class="kpi-sub">Sens. crítica 94.6% · κ = 0.85 · 3 corridas (85.9%–87.2%).</div>
           </div>
           <div class="kpi">
             <div class="kpi-val azure">33</div>
             <div class="kpi-lbl">Recursos Terraform reales</div>
-            <div class="kpi-sub">Azure + GCP Santiago · Cloud Logging + Secret Manager.</div>
+            <div class="kpi-sub">Azure + GCP Santiago · Google ADK, Logging y Secretos.</div>
           </div>
           <div class="kpi">
             <div class="kpi-val">&lt; $7<span class="kpi-unit">CLP</span></div>
             <div class="kpi-lbl">Costo proyectado / caso</div>
-            <div class="kpi-sub">~$6.90 USD / 1.000 casos (proyección de cómputo).</div>
+            <div class="kpi-sub">~$6.90 USD / 1.000 nube · $0 tokens en GPU local (FinOps).</div>
           </div>
         </div>
 
@@ -464,14 +464,14 @@ def _build_slide_html() -> str:
           <div class="qr-box">{qr_svg}</div>
           <div class="qr-meta">
             <span class="qr-title">Demo &amp; Terraform</span>
-            <span class="qr-desc">Pasa por el stand: Chaos Mode y Tamper Test en vivo.</span>
+            <span class="qr-desc">En el stand: FinOps GPU, Chaos Mode y Tamper Test.</span>
             <span class="qr-url">github.com/Azekk1/<br/>Proyecto-1-IA-Multicloud</span>
           </div>
         </div>
       </div>
 
       <p class="footnote">
-        * Validación técnica automatizada sobre banco sintético controlado (300 casos × 3 corridas + 72 evaluaciones live en Vertex AI) y proyección de cuotas cloud; no constituye validación de eficacia clínica en pacientes reales ni reemplaza al médico especialista.
+        * Validación técnica sobre 320 casos sintéticos × 3 corridas (960 evaluaciones con simuladores benignos y ruido ROI inter-operador; 100% bloqueo Prompt Injection y anonimización RUT) y proyección de cómputo; no constituye validación de eficacia clínica real.
       </p>
     </section>
   </main>

@@ -17,25 +17,25 @@
 
 ---
 
-## Bloque 2 · Arquitectura Multi-Cloud con Propósito (`0:35 – 1:15` · ~100 palabras) — *Integrante 2*
+## Bloque 2 · Arquitectura Híbrida Multi-Cloud con Propósito (`0:35 – 1:15` · ~100 palabras) — *Integrante 2*
 
-> «¿Por qué usamos dos nubes y borde local? Porque cada capa resuelve un problema concreto:
+> «¿Por qué combinamos GPU local y dos nubes? Porque cada capa resuelve un problema concreto:
 >
-> Primero, **en el computador de la clínica**, visión local limpia vello, mide cambios ABCDE en menos de 200 milisegundos, entiende modismos chilenos para la escala de Glasgow y asigna un triage determinista inmutable. Incluso opera offline en postas rurales.
+> Primero, **en la clínica**, visión local limpia vello y brillo en todos los fototipos, anonimiza el **RUT** automáticamente, entiende modismos chilenos para la escala de Glasgow y resuelve controles benignos en **GPU local a costo cero en nube**, incluso offline en postas rurales.
 >
-> Segundo, solo métricas anónimas viajan a **Microsoft Azure**, donde **GPT-5.5** consulta guías MINSAL en **Azure AI Search** sin guardar fichas clínicas.
+> Segundo, solo métricas anónimas viajan a **Microsoft Azure**, donde **GPT-5.5** consulta guías MINSAL en **Azure AI Search** sin guardar fichas.
 >
-> Y tercero, en **Google Cloud Santiago**, **Gemini 3 Flash** hace una segunda lectura independiente solo en casos críticos Nivel 1 Rojo, actúa como respaldo automático si Azure cae y guarda sellos criptográficos **SHA-256** cifrados en territorio chileno.»
+> Y tercero, orquestado con **Google ADK**, en **Google Cloud Santiago** **Gemini 3 Flash** hace segunda lectura en casos críticos, releva a Azure si cae y guarda sellos **SHA-256** en Chile.»
 
 ---
 
 ## Bloque 3 · Evidencia Real, Costo e Invitación al Stand (`1:15 – 1:55` · ~95 palabras) — *Integrante 3*
 
-> «Esto no es una maqueta en papel: desplegamos **33 recursos reales con Terraform** en Azure y Google Cloud, con **Cloud Logging** consultable, **Secret Manager** con mínimo privilegio y reintentos automáticos ante timeouts y caídas.
+> «Esto no es una maqueta en papel: desplegamos **33 recursos reales con Terraform** en Azure y Google Cloud, con **Cloud Logging** consultable, **Secret Manager** con mínimo privilegio y reintentos automáticos ante caídas.
 >
-> En nuestra validación técnica controlada de **300 casos repetidos 3 veces** —900 evaluaciones sintéticas— logramos **100% de detección de alertas críticas** y **100% de bloqueo de Prompt Injection**, con un costo de cómputo proyectado menor a **7 pesos chilenos por evaluación**.
+> En nuestra evaluación técnica controlada de **320 casos repetidos 3 veces** —960 corridas con simuladores benignos y ruido real de medición— obtuvimos **86,7% de exactitud promedio** (`κ = 0,85`), **94,6% de sensibilidad en alertas críticas** y **100% de protección en RUT y Prompt Injection**, proyectando menos de **7 pesos chilenos** por consulta cloud.
 >
-> Los invitamos a pasar por nuestro stand: en vivo desconectamos Azure con *Chaos Mode* y alteramos un registro local para que vean saltar la alerta forense contra Santiago. Muchas gracias.»
+> Pasa por nuestro stand: probamos FinOps en GPU local, Chaos Mode y Tamper Test en vivo. Muchas gracias.»
 
 ---
 
