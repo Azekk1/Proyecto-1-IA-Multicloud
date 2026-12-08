@@ -75,7 +75,12 @@ from llm_client import (
 )
 from rag import query_kb1_criterios_clinicos, query_kb2_protocolos_triage
 from triage import PROTOCOL_VERSION, TriageAssessment, evaluate_clinical_triage
-from vision import calculate_differential_metrics, process_lesion_image
+from vision import (
+    ImageQualityGuardrailError,
+    calculate_differential_metrics,
+    process_lesion_image,
+    validate_image_pair_coherence,
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "dermaguard_clinical.db")
@@ -1482,6 +1487,7 @@ class VisionCoordinator(ADKAgentNode):
         box_1: Optional[Dict[str, float]],
         box_2: Optional[Dict[str, float]],
         apply_dullrazor: bool = True,
+        bypass_image_validation: bool = False,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         (m1, mask_1), (m2, mask_2) = await asyncio.gather(
@@ -1495,6 +1501,21 @@ class VisionCoordinator(ADKAgentNode):
             ),
         )
         diff = calculate_differential_metrics(m1, m2)
+        if not bypass_image_validation:
+            try:
+                validate_image_pair_coherence(m1, m2, diff)
+            except ImageQualityGuardrailError as img_err:
+                dt = (time.perf_counter() - t0) * 1000
+                emit_agent_log(
+                    trace_id,
+                    self.level,
+                    self.name,
+                    "edge_image_quality_guardrail",
+                    dt,
+                    "GUARDRAIL_BLOCKED",
+                    "; ".join(img_err.reasons)[:300],
+                )
+                raise
         dt = (time.perf_counter() - t0) * 1000
         log = emit_agent_log(
             trace_id, self.level, self.name,
@@ -1802,6 +1823,7 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         apply_dullrazor: bool = True,
         simulate_outage: str = "none",
         routing_mode: str = "plan_c",
+        bypass_image_validation: bool = False,
     ) -> Dict[str, Any]:
         effective_routing = routing_mode if routing_mode in VALID_ROUTING_MODES else "plan_c"
         trace_id = f"adk-{uuid.uuid4().hex[:8]}"
@@ -1861,9 +1883,15 @@ class ClinicalOrchestratorAgent(ADKAgentNode):
         )
         pipeline_logs.append(start_log)
 
-        # Paso 1: Visión Perimetral Edge (DullRazor + CIE LAB ΔE76 + ABCDE en paralelo, 0 fotos a la nube)
+        # Paso 1: Visión Perimetral Edge (DullRazor + CIE LAB ΔE76 + ABCDE + Guardrail de Calidad, 0 fotos a la nube)
         vis_res = await self.vision_coord.run(
-            trace_id, bytes_1, bytes_2, box_1, box_2, apply_dullrazor=apply_dullrazor
+            trace_id,
+            bytes_1,
+            bytes_2,
+            box_1,
+            box_2,
+            apply_dullrazor=apply_dullrazor,
+            bypass_image_validation=bypass_image_validation,
         )
         pipeline_logs.append(vis_res["log"])
         metrics = vis_res["metrics"]

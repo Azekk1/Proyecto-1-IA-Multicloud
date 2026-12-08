@@ -216,3 +216,41 @@ async def test_end_to_end_plan_c_double_read_gcp_sync_verify_and_fhir(isolated_d
         assert fhir_json["resourceType"] == "DiagnosticReport"
         assert fhir_json["subject"]["identifier"]["value"] == "FICHA-E2E-99"
         assert len(fhir_json["contained"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_api_blocks_wrong_non_skin_image_with_422_and_zero_cloud_calls(isolated_db, monkeypatch):
+    cloud_called = {"n": 0}
+
+    async def fail_if_called(*args, **kwargs):
+        cloud_called["n"] += 1
+        return "SHOULD NOT RUN"
+
+    monkeypatch.setattr(adk_agents, "call_azure_openai", fail_if_called)
+    monkeypatch.setattr(adk_agents, "call_gcp_gemini", fail_if_called)
+    api_main._RATE_BUCKETS.clear()
+
+    # Imagen Control 2 equivocada (documento blanco con rectángulo negro, sin piel)
+    doc_img = np.full((260, 260, 3), (250, 250, 250), dtype=np.uint8)
+    cv2.rectangle(doc_img, (80, 80), (180, 180), (20, 20, 20), -1)
+    _, doc_buf = cv2.imencode(".jpg", doc_img)
+
+    transport = httpx.ASGITransport(app=api_main.app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        r = await client.post(
+            "/api/dermatology-analyze",
+            files={
+                "file_control_1": ("c1.jpg", _synthetic_jpeg_bytes(32), "image/jpeg"),
+                "file_control_2": ("documento_equivocado.jpg", doc_buf.tobytes(), "image/jpeg"),
+            },
+            data={
+                "roi_1": json.dumps({"x": 0.15, "y": 0.15, "w": 0.7, "h": 0.7}),
+                "roi_2": json.dumps({"x": 0.15, "y": 0.15, "w": 0.7, "h": 0.7}),
+            },
+        )
+        assert r.status_code == 422
+        body = r.json()["detail"]
+        assert body["error_code"] == "INVALID_OR_MISMATCHED_IMAGES"
+        assert len(body["reasons"]) >= 1
+        assert len(body["recommendations"]) >= 1
+        assert cloud_called["n"] == 0

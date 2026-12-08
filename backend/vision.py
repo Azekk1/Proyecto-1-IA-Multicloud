@@ -7,10 +7,105 @@ Motor de Visión Computacional Perimetral Avanzado (Edge) — DermaGuard AI.
 """
 
 import base64
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
+
+
+class ImageQualityGuardrailError(ValueError):
+    """Error estructurado del guardrail de visión Edge ante imágenes inválidas o incompatibles."""
+
+    def __init__(
+        self,
+        message: str,
+        reasons: List[str],
+        recommendations: List[str],
+        diagnostics: Optional[Dict[str, Any]] = None,
+    ):
+        super().__init__(message)
+        self.message = message
+        self.reasons = reasons
+        self.recommendations = recommendations
+        self.diagnostics = diagnostics or {}
+
+
+def _estimate_skin_pixel_ratio(bgr_img: np.ndarray) -> float:
+    """
+    Estima la fracción de píxeles compatibles con tejido cutáneo humano en todos los
+    fototipos Fitzpatrick I–VI (espacio YCrCb + calidez R >= B), excluyendo fondos
+    no dermatológicos (documentos blancos, capturas de pantalla, paisajes o barras negras).
+    """
+    if bgr_img.size == 0:
+        return 0.0
+    ycrcb = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2YCrCb)
+    y = ycrcb[:, :, 0]
+    cr = ycrcb[:, :, 1]
+    cb = ycrcb[:, :, 2]
+    b = bgr_img[:, :, 0].astype(np.int16)
+    r = bgr_img[:, :, 2].astype(np.int16)
+    skin_mask = (
+        (y >= 20)
+        & (cr >= 130)
+        & (cr <= 185)
+        & (cb >= 72)
+        & (cb <= 136)
+        & (r >= b - 5)
+        & ((r - b) >= 4)
+    )
+    return round(float(np.mean(skin_mask)), 3)
+
+
+def _select_best_lesion_contour(
+    contours: Any,
+    crop_h: int,
+    crop_w: int,
+) -> Tuple[Optional[np.ndarray], bool, float, int]:
+    """
+    Selecciona el contorno más compatible con una lesión cutánea dentro del ROI.
+    Prioriza contornos compactos (circularidad >= 0.25) y contenidos (cobertura <= 72%
+    del ROI y <= 2 bordes tocados) para evitar que una ceja o sombra perimetral desplace
+    al lunar real dentro del recuadro.
+
+    Retorna: (contorno_elegido, non_lesion_artifact, roi_coverage_ratio, edges_touched).
+    """
+    roi_area = max(float(crop_h * crop_w), 1.0)
+    plausible: List[Tuple[float, np.ndarray, float, int]] = []
+    fallback: List[Tuple[float, np.ndarray, float, int]] = []
+
+    for cnt in contours:
+        area = float(cv2.contourArea(cnt))
+        if area < 30.0:
+            continue
+        perimeter = float(cv2.arcLength(cnt, True))
+        raw_circ = (4.0 * np.pi * area) / (perimeter ** 2) if perimeter > 0 else 0.0
+        circ = min(1.0, max(0.0, raw_circ))
+        cov = area / roi_area
+        bx, by, bw, bh = cv2.boundingRect(cnt)
+        edges_touched = sum([
+            bx <= 3,
+            by <= 3,
+            (bx + bw) >= (crop_w - 3),
+            (by + bh) >= (crop_h - 3),
+        ])
+        item = (area, cnt, cov, edges_touched)
+        fallback.append(item)
+        if circ >= 0.25 and cov <= 0.72 and edges_touched <= 2:
+            plausible.append(item)
+
+    if plausible:
+        _, best_cnt, cov, edges = max(plausible, key=lambda x: x[0])
+        return best_cnt, False, round(cov, 3), edges
+
+    if fallback:
+        _, best_cnt, cov, edges = max(fallback, key=lambda x: x[0])
+        perimeter = float(cv2.arcLength(best_cnt, True))
+        area = float(cv2.contourArea(best_cnt))
+        circ = min(1.0, max(0.0, (4.0 * np.pi * area) / (perimeter ** 2))) if perimeter > 0 else 0.0
+        is_artifact = circ < 0.24 or cov > 0.72 or edges >= 3
+        return best_cnt, is_artifact, round(cov, 3), edges
+
+    return None, False, 0.0, 0
 
 
 def _bgr_to_cie_lab(bgr_img: np.ndarray) -> np.ndarray:
@@ -320,6 +415,10 @@ def process_lesion_image(
             "glare_warning": False,
             "vignetting_warning": False,
             "border_clipped_warning": False,
+            "non_lesion_artifact": False,
+            "roi_coverage_ratio": 0.0,
+            "skin_pixel_ratio": _estimate_skin_pixel_ratio(img),
+            "roi_active": False,
             "skin_ita_degrees": None,
             "fitzpatrick_group": "No evaluable (sin lesión)",
             "sharpness_score": 0.0,
@@ -341,9 +440,12 @@ def process_lesion_image(
     rw = max(5, min(rw, w - rx))
     rh = max(5, min(rh, h - ry))
 
-    # 3. Recorte aislado + DullRazor (vello) + Glare/Burbujas de gel + Calidad
+    # 3. Recorte aislado + DullRazor (vello) + Glare/Burbujas de gel + Calidad + Dominio Piel
     raw_crop = img[ry:ry + rh, rx:rx + rw]
     vignetting_warning = _detect_vignetting(img)
+    skin_ratio_roi = _estimate_skin_pixel_ratio(raw_crop)
+    skin_ratio_full = _estimate_skin_pixel_ratio(img)
+    skin_pixel_ratio = max(skin_ratio_roi, skin_ratio_full)
     hair_pct = 0.0
     crop_clean = raw_crop
     if apply_dullrazor:
@@ -368,6 +470,8 @@ def process_lesion_image(
     color_dispersion = 0.0
     polychromy_warning = False
     border_clipped_warning = False
+    non_lesion_artifact = False
+    roi_coverage_ratio = 0.0
 
     if max_contrast >= 6.0:
         norm_dst = np.empty_like(delta_e, dtype=np.float32)
@@ -385,23 +489,18 @@ def process_lesion_image(
         contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
         if contours:
-            main_cnt = max(contours, key=cv2.contourArea)
-            area = float(cv2.contourArea(main_cnt))
+            main_cnt, non_lesion_artifact, roi_coverage_ratio, edges_touched = _select_best_lesion_contour(
+                contours, crop_clean.shape[0], crop_clean.shape[1]
+            )
+            area = float(cv2.contourArea(main_cnt)) if main_cnt is not None else 0.0
 
-            if area >= 30.0:
+            if main_cnt is not None and area >= 30.0:
                 selected_area = area
                 perimeter = float(cv2.arcLength(main_cnt, True))
                 raw_circ = (4.0 * np.pi * selected_area) / (perimeter ** 2) if perimeter > 0 else 0.0
                 circularity = min(1.0, max(0.0, raw_circ))
                 asymmetry = _compute_asymmetry_index(main_cnt, (crop_clean.shape[0], crop_clean.shape[1]))
                 color_dispersion, polychromy_warning = _compute_color_polychromy(crop_lab, main_cnt)
-                bx, by, bw, bh = cv2.boundingRect(main_cnt)
-                edges_touched = sum([
-                    bx <= 3,
-                    by <= 3,
-                    (bx + bw) >= (crop_clean.shape[1] - 3),
-                    (by + bh) >= (crop_clean.shape[0] - 3),
-                ])
                 border_clipped_warning = edges_touched >= 2
 
                 global_cnt = main_cnt.copy()
@@ -448,6 +547,10 @@ def process_lesion_image(
         "glare_warning": glare_warning,
         "vignetting_warning": vignetting_warning,
         "border_clipped_warning": border_clipped_warning,
+        "non_lesion_artifact": non_lesion_artifact,
+        "roi_coverage_ratio": roi_coverage_ratio,
+        "skin_pixel_ratio": skin_pixel_ratio,
+        "roi_active": True,
         "skin_ita_degrees": skin_ita_deg,
         "fitzpatrick_group": fitzpatrick_group,
         "sharpness_score": quality["sharpness_score"],
@@ -540,3 +643,94 @@ def calculate_differential_metrics(
         "scale_warning": scale_warning,
         "scale_note": scale_note,
     }
+
+
+def validate_image_pair_coherence(
+    metrics_1: Dict[str, Any],
+    metrics_2: Dict[str, Any],
+    diff: Dict[str, Any],
+) -> None:
+    """
+    Guardrail perimetral de calidad y coherencia de imágenes (Edge Local, < 5 ms, $0 cloud).
+    Detiene el análisis antes de invocar Azure/GCP o escribir registros forenses si detecta:
+      1) Imagen fuera de dominio dermatológico (sin proporción compatible de piel Fitzpatrick I–VI).
+      2) Artefacto no lesional dentro del ROI (ceja, sombra amplia o contorno pegado a bordes).
+      3) Encuadres u orientaciones incompatibles entre Control 1 y Control 2 (posible foto equivocada).
+      4) Salto de superficie físicamente implausible (ΔÁrea > +400%, p. ej. distinta escala/archivo).
+
+    Respeta el caso de regresión tumoral completa (-100% cuando Control 2 se marca sin lesión).
+    """
+    reasons: List[str] = []
+    recommendations: List[str] = []
+
+    for label, m in (("Control 1 (Basal)", metrics_1), ("Control 2 (Actual)", metrics_2)):
+        if not m.get("roi_active", True):
+            continue
+        skin_ratio = float(m.get("skin_pixel_ratio", 1.0))
+        if skin_ratio < 0.25:
+            reasons.append(
+                f"{label} no parece corresponder a una fotografía cutánea dermatológica "
+                f"(tejido cutáneo detectado: {round(skin_ratio * 100, 1)}%)."
+            )
+            recommendations.append(
+                f"Verifique que en {label} haya cargado una foto real de piel y no un documento, pantalla u objeto."
+            )
+        if float(m.get("area", 0.0)) > 0.0 and bool(m.get("non_lesion_artifact", False)):
+            reasons.append(
+                f"{label} segmentó un artefacto o sombra amplia en lugar de un lunar delimitado "
+                f"(circularidad {m.get('circularity')}, cobertura ROI {round(float(m.get('roi_coverage_ratio', 0.0)) * 100, 1)}%)."
+            )
+            recommendations.append(
+                f"Dibuje el recuadro azul en {label} ajustado directamente sobre el lunar, excluyendo cejas, vello denso o bordes oscuros."
+            )
+
+    a1 = float(diff.get("control_1_area", 0.0))
+    a2 = float(diff.get("control_2_area", 0.0))
+    both_rois_active = bool(metrics_1.get("roi_active", True) and metrics_2.get("roi_active", True))
+    if both_rois_active:
+        w1, h1 = int(metrics_1.get("image_width", 0)), int(metrics_1.get("image_height", 0))
+        w2, h2 = int(metrics_2.get("image_width", 0)), int(metrics_2.get("image_height", 0))
+        if w1 > 0 and h1 > 0 and w2 > 0 and h2 > 0:
+            asp1 = w1 / float(h1)
+            asp2 = w2 / float(h2)
+            aspect_ratio_jump = max(asp1 / asp2, asp2 / asp1)
+            if aspect_ratio_jump > 1.65:
+                reasons.append(
+                    f"Encuadre u orientación incompatible entre controles "
+                    f"(Control 1: {w1}×{h1} vs. Control 2: {w2}×{h2}; posible imagen equivocada)."
+                )
+                recommendations.append(
+                    "Cargue dos fotografías correspondientes a la misma lesión con orientación y distancia equivalentes."
+                )
+
+    if a1 > 0.0 and a2 > 0.0:
+        delta_area = float(diff.get("delta_area_percent", 0.0))
+        if delta_area > 400.0:
+            reasons.append(
+                f"Variación de superficie físicamente implausible (+{delta_area}%), "
+                "compatible con error de archivo, distinta distancia focal o encuadre incorrecto."
+            )
+            recommendations.append(
+                "Confirme que ambas imágenes sean del mismo lunar tomadas a distancia/zoom comparable."
+            )
+
+    if reasons:
+        # Eliminar recomendaciones duplicadas preservando orden
+        unique_recs = list(dict.fromkeys(recommendations))
+        raise ImageQualityGuardrailError(
+            message=(
+                "Captura bloqueada por el control de calidad local (posible imagen equivocada "
+                "o recuadro fuera del lunar). No se enviaron datos a la nube ni se guardó el registro."
+            ),
+            reasons=reasons,
+            recommendations=unique_recs,
+            diagnostics={
+                "control_1_area": a1,
+                "control_2_area": a2,
+                "delta_area_percent": diff.get("delta_area_percent"),
+                "control_1_skin_ratio": metrics_1.get("skin_pixel_ratio"),
+                "control_2_skin_ratio": metrics_2.get("skin_pixel_ratio"),
+                "control_1_non_lesion_artifact": metrics_1.get("non_lesion_artifact"),
+                "control_2_non_lesion_artifact": metrics_2.get("non_lesion_artifact"),
+            },
+        )

@@ -36,6 +36,7 @@ from fhir_exporter import build_hl7_fhir_diagnostic_report
 from guardrails import inspect_and_sanitize_inputs
 from rag import populate_initial_guidelines, warmup_rag_models
 from triage import evaluate_clinical_triage
+from vision import ImageQualityGuardrailError
 
 logger = logging.getLogger("DermaGuard.API")
 
@@ -201,6 +202,7 @@ async def analyze_dermatology(
     apply_dullrazor: bool = Form(True),
     simulate_outage: str = Form("none"),
     routing_mode: str = Form("plan_c"),
+    force_image_validation_override: bool = Form(False),
 ):
     bytes_1 = await _read_and_validate_image(file_control_1, "Control 1")
     bytes_2 = await _read_and_validate_image(file_control_2, "Control 2")
@@ -238,6 +240,19 @@ async def analyze_dermatology(
             apply_dullrazor=apply_dullrazor,
             simulate_outage=chaos_mode,
             routing_mode=eff_routing,
+            bypass_image_validation=force_image_validation_override,
+        )
+    except ImageQualityGuardrailError as img_err:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error_code": "INVALID_OR_MISMATCHED_IMAGES",
+                "title": "Captura no válida para comparación clínica",
+                "message": img_err.message,
+                "reasons": img_err.reasons,
+                "recommendations": img_err.recommendations,
+                "diagnostics": img_err.diagnostics,
+            },
         )
     except ValueError as val_err:
         raise HTTPException(status_code=400, detail=str(val_err))

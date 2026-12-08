@@ -267,6 +267,12 @@ export default function App() {
   const [progressStep, setProgressStep] = useState<number>(0);
   const [result, setResult] = useState<DermatologyAnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [imageGuardrailError, setImageGuardrailError] = useState<{
+    title: string;
+    message: string;
+    reasons: string[];
+    recommendations: string[];
+  } | null>(null);
 
   const inputRef1 = useRef<HTMLInputElement | null>(null);
   const inputRef2 = useRef<HTMLInputElement | null>(null);
@@ -452,6 +458,7 @@ export default function App() {
 
   const handleLoadDemoCase = async (demo: DemoCaseItem) => {
     setError(null);
+    setImageGuardrailError(null);
     setResult(null);
     const clinicalOverride = !techMode ? CLINICAL_DEMO_OVERRIDES[demo.id] : undefined;
     const f1 = await dataUrlToFile(demo.image_1_data_url, `${demo.id}_c1.jpg`);
@@ -518,6 +525,7 @@ export default function App() {
     setSimulateOutage('none');
     setResult(null);
     setError(null);
+    setImageGuardrailError(null);
     if (inputRef1.current) inputRef1.current.value = '';
     if (inputRef2.current) inputRef2.current.value = '';
   };
@@ -561,11 +569,12 @@ export default function App() {
     else setDragStart2(null);
   };
 
-  const handleAnalyze = async () => {
+  const handleAnalyze = async (forceOverride = false) => {
     if (!file1 || !file2) return;
     setProgressStep(0);
     setLoading(true);
     setError(null);
+    setImageGuardrailError(null);
 
     const formData = new FormData();
     formData.append('file_control_1', file1);
@@ -577,6 +586,7 @@ export default function App() {
     formData.append('apply_dullrazor', String(applyDullrazor));
     formData.append('simulate_outage', techMode ? simulateOutage : 'none');
     formData.append('routing_mode', techMode ? routingMode : 'plan_c');
+    formData.append('force_image_validation_override', String(forceOverride));
 
     const effectiveBox1 = box1 && box1.w > 0.01 ? box1 : { x: 0.2, y: 0.2, w: 0.6, h: 0.6 };
     formData.append('roi_1', JSON.stringify(effectiveBox1));
@@ -597,6 +607,23 @@ export default function App() {
 
       if (!response.ok) {
         const errBody = await response.json().catch(() => null);
+        if (
+          response.status === 422 &&
+          errBody?.detail &&
+          typeof errBody.detail === 'object' &&
+          errBody.detail.error_code === 'INVALID_OR_MISMATCHED_IMAGES'
+        ) {
+          setResult(null);
+          setImageGuardrailError({
+            title: String(errBody.detail.title || 'Captura no válida para comparación clínica'),
+            message: String(errBody.detail.message || 'Posible imagen equivocada o encuadre incompatible.'),
+            reasons: Array.isArray(errBody.detail.reasons) ? errBody.detail.reasons.map(String) : [],
+            recommendations: Array.isArray(errBody.detail.recommendations)
+              ? errBody.detail.recommendations.map(String)
+              : [],
+          });
+          return;
+        }
         const detail =
           errBody && typeof errBody.detail === 'string'
             ? errBody.detail
@@ -1162,6 +1189,92 @@ export default function App() {
                   })}
                 </div>
               </section>
+            )}
+
+            {imageGuardrailError && (
+              <div
+                role="alert"
+                style={{
+                  padding: '1.15rem 1.35rem',
+                  backgroundColor: '#fffbeb',
+                  border: '1px solid #fcd34d',
+                  borderLeft: '4px solid #d97706',
+                  borderRadius: '10px',
+                  color: '#78350f',
+                  marginBottom: '1.25rem',
+                  fontSize: '0.88rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+                  <AlertTriangle size={20} style={{ color: '#d97706', flexShrink: 0, marginTop: '2px' }} />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.96rem', color: '#92400e', marginBottom: '0.3rem' }}>
+                      {imageGuardrailError.title}
+                    </div>
+                    <p style={{ margin: '0 0 0.65rem 0', lineHeight: 1.45 }}>
+                      {imageGuardrailError.message}
+                    </p>
+                    {imageGuardrailError.reasons.length > 0 && (
+                      <div style={{ marginBottom: '0.6rem' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.82rem', marginBottom: '0.25rem' }}>
+                          Motivos detectados:
+                        </div>
+                        <ul style={{ margin: 0, paddingLeft: '1.2rem', lineHeight: 1.45 }}>
+                          {imageGuardrailError.reasons.map((r, i) => (
+                            <li key={i}>{r}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {imageGuardrailError.recommendations.length > 0 && (
+                      <div style={{ marginBottom: '0.8rem' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.82rem', marginBottom: '0.25rem' }}>
+                          Cómo corregirlo:
+                        </div>
+                        <ul style={{ margin: 0, paddingLeft: '1.2rem', lineHeight: 1.45 }}>
+                          {imageGuardrailError.recommendations.map((rec, i) => (
+                            <li key={i}>{rec}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setImageGuardrailError(null)}
+                        style={{
+                          padding: '0.45rem 0.9rem',
+                          borderRadius: '6px',
+                          border: '1px solid #d97706',
+                          backgroundColor: '#d97706',
+                          color: '#ffffff',
+                          fontWeight: 600,
+                          fontSize: '0.82rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Entendido, ajustar imágenes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleAnalyze(true)}
+                        style={{
+                          padding: '0.45rem 0.9rem',
+                          borderRadius: '6px',
+                          border: '1px solid #b45309',
+                          backgroundColor: '#ffffff',
+                          color: '#92400e',
+                          fontWeight: 600,
+                          fontSize: '0.82rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Analizar de todas formas (criterio médico)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
 
             {error && (
