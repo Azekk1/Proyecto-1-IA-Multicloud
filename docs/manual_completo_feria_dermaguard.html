@@ -5,37 +5,34 @@
 <title>DermaGuard AI — Manual Completo de Defensa, Stand y Pitch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   @page {
     size: letter portrait;
-    margin: 15mm 16mm 16mm 16mm;
+    margin: 17mm 19mm 18mm 19mm;
     @top-left {
-      content: "DERMAGUARD AI · MANUAL DE DEFENSA Y FERIA";
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 7pt;
-      color: #77828C;
-      letter-spacing: 0.08em;
+      content: "DermaGuard AI — Manual de Defensa, Stand y Pitch";
+      font-family: "Inter", "Segoe UI", Calibri, sans-serif;
+      font-size: 8pt;
+      color: #6b7280;
     }
     @top-right {
-      content: "TICS867 · IA MULTICLOUD · UAI 2026";
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 7pt;
-      color: #77828C;
-      letter-spacing: 0.08em;
+      content: "TICS867 · IA MultiCloud · UAI";
+      font-family: "Inter", "Segoe UI", Calibri, sans-serif;
+      font-size: 8pt;
+      color: #6b7280;
     }
     @bottom-left {
       content: "Agustín Zapata · Pietroangelo Zancudi · Tomás Calquín";
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 7.5pt;
-      color: #77828C;
+      font-family: "Inter", "Segoe UI", Calibri, sans-serif;
+      font-size: 8pt;
+      color: #6b7280;
     }
     @bottom-right {
       content: "Página " counter(page) " de " counter(pages);
-      font-family: "IBM Plex Mono", monospace;
-      font-size: 7.5pt;
-      color: #1A2229;
-      font-weight: 500;
+      font-family: "Inter", "Segoe UI", Calibri, sans-serif;
+      font-size: 8pt;
+      color: #374151;
     }
   }
 
@@ -44,964 +41,630 @@
     @top-right { content: none; }
   }
 
-  :root {
-    --paper: #f7f8f9;
-    --ink: #14191f;
-    --ink-soft: #313b44;
-    --muted: #68737e;
-    --rule: #dce1e6;
-    --rule-strong: #1e2933;
-    --accent: #1f3a52;
-  }
-
   * {
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
   }
 
   body {
-    font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
-    color: var(--ink);
+    font-family: "Inter", "Segoe UI", Calibri, Arial, sans-serif;
+    font-size: 9.4pt;
+    line-height: 1.46;
+    color: #1f2937;
     background: #ffffff;
-    font-size: 9pt;
-    line-height: 1.44;
+    margin: 0;
+    padding: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  .mono {
-    font-family: "IBM Plex Mono", Consolas, monospace;
-  }
-
-  /* ==================== COVER HEADER ==================== */
-  .cover-top {
+  /* Encabezado simple y natural de primera página */
+  .doc-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding-bottom: 11px;
-    border-bottom: 1.5px solid var(--rule-strong);
+    align-items: flex-start;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #1b4965;
     margin-bottom: 18px;
   }
 
-  .cover-kicker {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7.8pt;
-    font-weight: 600;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-    color: var(--accent);
+  .doc-header h1 {
+    font-size: 20pt;
+    font-weight: 700;
+    color: #111827;
+    margin: 0 0 4px 0;
+    line-height: 1.2;
   }
 
-  .cover-sub {
-    font-size: 8.6pt;
-    color: var(--muted);
-    margin-top: 3px;
+  .doc-subtitle {
+    font-size: 10.5pt;
+    color: #1b4965;
+    font-weight: 600;
+    margin: 0 0 6px 0;
+  }
+
+  .doc-meta {
+    font-size: 8.8pt;
+    color: #4b5563;
+    margin: 0;
+    line-height: 1.45;
   }
 
   .uai-logo {
-    height: 32px;
+    height: 36px;
     width: auto;
-    filter: grayscale(100%) contrast(1.06);
-    opacity: 0.88;
-  }
-
-  .doc-title {
-    font-family: "Fraunces", Georgia, serif;
-    font-size: 30pt;
-    font-weight: 700;
-    line-height: 1.04;
-    letter-spacing: -0.025em;
-    color: var(--ink);
-    margin-bottom: 8px;
-  }
-
-  .doc-title em {
-    font-style: italic;
-    font-weight: 400;
-    color: var(--accent);
-  }
-
-  .doc-lead {
-    font-size: 10.2pt;
-    line-height: 1.46;
-    color: var(--ink-soft);
-    margin-bottom: 16px;
-  }
-
-  .doc-lead strong {
-    color: var(--ink);
-    font-weight: 700;
-  }
-
-  /* Sober typographic KPI strip */
-  .kpi-strip {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    background: #ffffff;
-    border-top: 1.5px solid var(--rule-strong);
-    border-bottom: 1px solid var(--rule);
-    padding: 11px 4px;
-    margin-bottom: 16px;
-  }
-
-  .kpi-cell {
-    padding-right: 8px;
-  }
-
-  .kpi-cell + .kpi-cell {
-    border-left: 1px solid var(--rule);
-    padding-left: 11px;
-  }
-
-  .kpi-num {
-    font-family: "Fraunces", Georgia, serif;
-    font-size: 18pt;
-    font-weight: 700;
-    line-height: 1.06;
-    color: var(--ink);
-  }
-
-  .kpi-num.teal,
-  .kpi-num.crimson,
-  .kpi-num.azure {
-    color: var(--ink);
-  }
-
-  .kpi-lbl {
-    font-size: 8pt;
-    font-weight: 700;
-    margin-top: 3px;
-    color: var(--ink);
-  }
-
-  .kpi-note {
-    font-size: 7.3pt;
-    color: var(--muted);
+    margin-left: 16px;
     margin-top: 2px;
-    line-height: 1.32;
   }
 
-  /* Index grid — quiet monochrome */
-  .toc-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 9px;
-    margin-bottom: 14px;
-  }
-
-  .toc-card,
-  .toc-card.crimson,
-  .toc-card.azure,
-  .toc-card.gcp {
-    border: 1px solid var(--rule);
-    border-left: 2px solid var(--accent);
-    padding: 8px 11px;
-    background: #ffffff;
-  }
-
-  .toc-num {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7.2pt;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--muted);
-  }
-
-  .toc-title {
-    font-size: 9.4pt;
+  /* Títulos normales de documento */
+  h2 {
+    font-size: 13.5pt;
     font-weight: 700;
-    color: var(--ink);
-    margin: 2px 0;
-  }
-
-  .toc-desc {
-    font-size: 8pt;
-    color: var(--ink-soft);
-    line-height: 1.36;
-  }
-
-  /* ==================== SECTION TYPOGRAPHY ==================== */
-  .section-break {
-    page-break-before: always;
-    break-before: page;
-  }
-
-  .part-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding-bottom: 6px;
-    margin: 14px 0 11px 0;
-    border-bottom: 1.25px solid var(--rule-strong);
-  }
-
-  .part-title-wrap {
-    display: flex;
-    align-items: baseline;
-    gap: 9px;
-  }
-
-  .part-roman {
-    font-family: "Fraunces", Georgia, serif;
-    font-style: italic;
-    font-size: 14.5pt;
-    color: var(--accent);
-  }
-
-  .part-title {
-    font-size: 11.8pt;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: var(--ink);
-  }
-
-  .part-tag {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7.4pt;
-    color: var(--muted);
+    color: #1b4965;
+    border-bottom: 1px solid #d1d5db;
+    padding-bottom: 4px;
+    margin: 20px 0 10px 0;
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   h3 {
+    font-size: 10.8pt;
+    font-weight: 700;
+    color: #111827;
+    margin: 14px 0 5px 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h4 {
     font-size: 9.8pt;
     font-weight: 700;
-    color: var(--ink);
-    margin: 10px 0 4px 0;
+    color: #1b4965;
+    margin: 11px 0 4px 0;
     break-after: avoid;
     page-break-after: avoid;
   }
 
   p {
-    margin-bottom: 7px;
-    color: var(--ink-soft);
-  }
-
-  p strong {
-    color: var(--ink);
-    font-weight: 700;
+    margin: 0 0 8px 0;
+    text-align: left;
   }
 
   ul, ol {
-    margin: 4px 0 8px 17px;
-    color: var(--ink-soft);
+    margin: 4px 0 10px 0;
+    padding-left: 20px;
   }
 
   li {
-    margin-bottom: 4px;
+    margin-bottom: 4.5px;
   }
 
-  li strong {
-    color: var(--ink);
-    font-weight: 700;
+  strong {
+    color: #111827;
   }
 
   code {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 8pt;
-    background: #f1f4f6;
-    border: 1px solid #e4e8ec;
-    padding: 0.5px 3.5px;
-    border-radius: 2px;
-    color: var(--ink);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.8pt;
+    background: #f3f4f6;
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: #1f2937;
   }
 
-  /* Sober Callouts (no amber, no pink) */
-  .callout,
-  .callout.warn,
-  .callout.crimson {
-    background: var(--paper);
-    border: 1px solid var(--rule);
-    border-left: 2.5px solid var(--accent);
-    padding: 9px 12px;
-    margin: 9px 0;
+  /* Saltos de página limpios entre las 4 grandes partes */
+  .page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  /* Notas simples estilo Word/Docs */
+  .note {
+    background: #f4f7fa;
+    border-left: 3.5px solid #1b4965;
+    padding: 9px 13px;
+    margin: 10px 0 12px 0;
+    font-size: 9.3pt;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  .callout-title {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7.8pt;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    color: var(--ink);
-    margin-bottom: 4px;
+  .note.warn {
+    background: #fdf8ee;
+    border-left-color: #b45309;
   }
 
-  /* Academic Booktabs Tables */
+  /* Citas de guion hablado (limpias, sin parecer tarjetas) */
+  .speech {
+    margin: 6px 0 12px 0;
+    padding: 8px 14px;
+    border-left: 3px solid #2b6cb0;
+    background: #f9fbfd;
+    color: #111827;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .speech p {
+    margin: 0 0 6px 0;
+  }
+
+  .speech p:last-child {
+    margin-bottom: 0;
+  }
+
+  .time-tag {
+    font-weight: 600;
+    color: #1b4965;
+    font-size: 9.2pt;
+  }
+
+  /* Tablas normales y limpias */
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 8px 0 11px 0;
-    font-size: 8.4pt;
-    border-top: 1.5px solid var(--rule-strong);
-    border-bottom: 1px solid var(--rule-strong);
+    margin: 8px 0 14px 0;
+    font-size: 9pt;
   }
 
   th {
     text-align: left;
-    background: var(--paper);
-    color: var(--ink);
-    padding: 6px 8px;
+    background: #edf2f7;
+    color: #1b4965;
     font-weight: 700;
-    font-size: 7.7pt;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    border-bottom: 1px solid var(--rule-strong);
+    padding: 7px 9px;
+    border-top: 1.5px solid #1b4965;
+    border-bottom: 1.5px solid #cbd5e1;
   }
 
   td {
-    padding: 5.5px 7px;
-    border-bottom: 1px solid var(--rule);
+    padding: 6.5px 9px;
+    border-bottom: 1px solid #e5e7eb;
     vertical-align: top;
-    color: var(--ink-soft);
   }
 
-  tr:nth-child(even) td {
-    background: #fcfdfd;
-  }
-
-  /* 3-Cloud Grid — uniform sober architectural columns */
-  .cloud-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin: 8px 0 12px 0;
-    break-inside: avoid;
-  }
-
-  .cloud-box,
-  .cloud-box.az,
-  .cloud-box.gcp {
-    border: 1px solid var(--rule);
-    border-top: 2px solid var(--rule-strong);
-    padding: 9px 10px;
-    background: #ffffff;
-  }
-
-  .cloud-head,
-  .cloud-box.az .cloud-head,
-  .cloud-box.gcp .cloud-head {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7.5pt;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--accent);
-    margin-bottom: 5px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .cloud-box p {
-    font-size: 8.1pt;
-    line-height: 1.4;
-    margin-bottom: 4px;
-  }
-
-  /* Script blocks — calm executive framing */
-  .script-block,
-  .script-block.teal,
-  .script-block.azure,
-  .script-block.crimson {
-    border: 1px solid var(--rule);
-    border-left: 2.5px solid var(--accent);
-    background: #ffffff;
-    padding: 9px 12px;
-    margin: 7px 0;
+  tr {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  .script-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 5px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .script-who {
-    font-size: 8.5pt;
-    font-weight: 700;
-    color: var(--ink);
-  }
-
-  .script-time {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7.5pt;
-    font-weight: 600;
-    color: var(--muted);
-  }
-
-  .script-quote {
-    font-size: 8.95pt;
-    line-height: 1.46;
-    color: var(--ink);
-  }
-
-  .stand-wrap .part-header {
-    margin: 4px 0 8px 0;
-  }
-
-  .stand-wrap h3 {
-    margin: 7px 0 3px 0;
-    font-size: 9.5pt;
-  }
-
-  .stand-wrap .script-block {
-    padding: 7px 11px;
-    margin: 5px 0 7px 0;
-  }
-
-  .stand-wrap .script-quote {
-    font-size: 8.65pt;
-    line-height: 1.38;
-  }
-
-  .stand-wrap table {
-    margin: 5px 0 7px 0;
-    font-size: 8.1pt;
-  }
-
-  .stand-wrap td {
-    padding: 4.5px 6px;
-    line-height: 1.36;
-  }
-
-  .stand-wrap .callout {
-    padding: 7px 11px;
-    margin: 6px 0 0 0;
-    font-size: 8.3pt;
-    line-height: 1.38;
-  }
-
-  /* Rubric 6-criteria mini grid — sober monochrome */
-  .rubric-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin: 8px 0 6px 0;
-    break-inside: avoid;
-  }
-
-  .rubric-card,
-  .rubric-card.teal,
-  .rubric-card.azure,
-  .rubric-card.gcp,
-  .rubric-card.crimson {
-    border: 1px solid var(--rule);
-    border-left: 2px solid var(--rule-strong);
-    background: #ffffff;
-    padding: 7px 10px;
-  }
-
-  .rubric-k {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7.3pt;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--accent);
-    margin-bottom: 2px;
-  }
-
-  .rubric-v {
-    font-size: 8pt;
-    line-height: 1.37;
-    color: var(--ink-soft);
-  }
-
-  /* Q&A — clean editorial briefing layout */
-  .qa-cat {
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7.8pt;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: var(--accent);
-    margin: 11px 0 6px 0;
-    padding-bottom: 3px;
-    border-bottom: 1px solid var(--rule-strong);
-    break-after: avoid;
-    page-break-after: avoid;
-  }
-
-  .qa-item {
-    border-bottom: 1px solid var(--rule);
-    padding: 7px 2px 8px 2px;
-    margin-bottom: 3px;
-    background: #ffffff;
+  /* Bloque de pregunta/respuesta natural */
+  .qa {
+    margin: 0 0 8.5px 0;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
   .qa-q {
-    font-size: 9.15pt;
     font-weight: 700;
-    color: var(--ink);
-    margin-bottom: 4px;
-    line-height: 1.35;
+    color: #111827;
+    margin: 0 0 3px 0;
   }
 
-  .qa-badge,
-  .qa-badge.aws,
-  .qa-badge.ms,
-  .qa-badge.gcp,
-  .qa-badge.clin,
-  .qa-badge.mag {
-    display: inline-block;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 7pt;
-    font-weight: 600;
-    padding: 1px 5px;
-    margin-right: 6px;
-    background: var(--paper);
-    color: var(--accent);
-    border: 1px solid #cbd3db;
-    border-radius: 2px;
-    vertical-align: middle;
-    letter-spacing: 0.03em;
+  .qa-q span {
+    color: #1b4965;
   }
 
   .qa-a {
-    font-size: 8.7pt;
-    line-height: 1.46;
-    color: var(--ink-soft);
+    margin: 0;
+    color: #374151;
   }
 
-  .qa-a strong {
-    color: var(--ink);
+  /* Índice sencillo */
+  .toc {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    padding: 10px 14px;
+    margin: 12px 0 14px 0;
+  }
+
+  .toc-title {
     font-weight: 700;
+    color: #1b4965;
+    margin: 0 0 6px 0;
+    font-size: 9.8pt;
+  }
+
+  .toc ol {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .toc li {
+    margin-bottom: 3px;
+  }
+
+  /* Ajuste suave solo para que el guion de Pitch quede cómodo en 1 sola hoja */
+  .pitch-page p {
+    margin-bottom: 6px;
+    font-size: 9.4pt;
+    line-height: 1.44;
+  }
+
+  .pitch-page h3 {
+    margin: 10px 0 4px 0;
+    font-size: 10pt;
+  }
+
+  .pitch-page .speech {
+    margin: 4px 0 9px 0;
+    padding: 7px 12px;
+  }
+
+  .pitch-page .note {
+    margin: 8px 0 0 0;
+    padding: 8px 12px;
+    font-size: 9pt;
   }
 </style>
 </head>
 <body>
 
-  <!-- ==================== PORTADA Y RESUMEN EJECUTIVO ==================== -->
-  <div class="cover-top">
+  <!-- ==================== PORTADA Y CONTEXTO ==================== -->
+  <div class="doc-header">
     <div>
-      <div class="cover-kicker">TICS867 · IA MultiCloud · Manual Oficial del Equipo</div>
-      <div class="cover-sub">Universidad Adolfo Ibáñez · Feria de Proyectos y Examen Final (11 de Diciembre 2026)</div>
+      <h1>DermaGuard AI</h1>
+      <p class="doc-subtitle">Manual Completo de Defensa, Stand y Pitch</p>
+      <p class="doc-meta">
+        <strong>Curso:</strong> TICS867 — Inteligencia Artificial MultiCloud (Universidad Adolfo Ibáñez)<br/>
+        <strong>Equipo:</strong> Agustín Zapata · Pietroangelo Zancudi · Tomás Calquín<br/>
+        <strong>Instancia:</strong> Feria de Proyectos y Examen Final — 11 de diciembre de 2026
+      </p>
     </div>
-    <img class="uai-logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABOgAAAFNCAIAAAA1tMdEAACMwElEQVR4nO3dd1wT9xsH8MsOIWHvPV2gIDhxoyIOcG/rqHvUWld/rVVrHdW2arVarXXWvffee28FFWQoe88QyPq94OA4QwhhqFE/75d/kMvl7nJcMM99n+/zMJRKJQEAAAAAAACgq5gf+wAAAAAAAAAANEHgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOQ+AKAAAAAAAAOg2BKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDTELgCAAAAAACATkPgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOQ+AKAAAAAAAAOg2BKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDTELgCAAAAAACATkPgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOYxM6hnH06cc+BAAA0FHKoPof+xAAAADgI8CIKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDTELgCAAAAAACATkPgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOQ+AKAAAAAAAAOg2BKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDTELgCAAAAAACATkPgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOQ+AKAAAAAAAAOg2BKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDTELgCAAAAAACATkPgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOQ+AKAAAAAAAAOg2BKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDTELgCAAAAAACATkPgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOQ+AKAAAAAAAAOg2BKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDTELgCAAAAAACATkPgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOQ+AKAAAAAAAAOg2BKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDTELgCAAAAAACATkPgCgAAAAAAADoNgSsAAAAAAADoNASuAAAAAAAAoNMQuAIAAAAAAIBOQ+AKAAAAAAAAOg2BKwAAAAAAAOg0BK4AAAAAAACg0xC4AgAAAAAAgE5D4AoAAAAAAAA6DYErAAAAAAAA6DQErgAAAAAAAKDT2B/7AAAAAKCGHThw4Ntvvy27nMfjZWZm8vn8mtrRnj17mjdvXnZ5x44dX7x4UVN7USqVfD4/Pz+/7FNLly7t169fTe2IIIju3bs/ePCgUi+ZM2fO6NGja/AYQIPevXvfuXMHp+hz8uLFC319/Y99FF+En376acuWLZV6Sa9evVasWEHoBgSuAAAAn5vc3NyYmBgGg6FUKqmFHA6nefPmr1+/rqm9iEQiX19ftU81bNjw3LlzNbUjgiBcXV2VSmVsbCy1hHx3ubm5NbgXgiCSkpJiYmIq9ZKcnJyaPQbQIDk5ubK/INBx9D9T8F5lZGRU9uOTlpZG6AykCgMAAHyeLC0tnZ2dqYft27efMmVKDW6/U6dOXC5X7VPBwcE1uCOCIDw9PR0cHBgMBrWkVq1aIpGoZvcCAAA6C4ErAADA50kkEjVp0oR6KBQKzc3Na3D7QUFB5T3l5+dnZmZWg/uSSqXz5893dXUlH5qamvr6+lpYWNTgLgAAQJchcAUAAPg8ubi4mJubk8Geq6urpaVlDabkMZnMLl26VO3ZKpBKpS1bthQKheTD0aNHGxkZcTicGtwFAADoMgSuAAAAnyeJROLu7v7NN98QBNGiRQsej2diYlJTG2/WrJnmMdWazRaWyWSpqalGRkYEQdja2pqamrq4uKSnp9fgLgAAQJchcAUAAPg8PXv2zNraOjs7u379+gUFBSKRyMjIiMms9H/9bDbbw8ND+zxhUqdOnXg8XtnlVUshtrCwSE1NFQqFenp6mzdvjouLCwsLS0xMrMKmAADgU4TAFQAA4POUmpp6/vz5oKCgn3/++datW4aGhteuXevRo4dAINB+I7Vq1erevTufzxcIBN27d6fKI1UYuAqFwrZt21IPXVxcfHx8eDxey5Yt1XbQ0aBFixbDhw+3tLQMCgpas2bNvXv3WrVqdf78+UptBAAAPmlohwMAAPAZcnV1TUlJ2b1794QJE3x8fNq0acPlcs+dO7dq1ao6deqQ6zg6OgYFBYWHh5uamhYUFOzfv1+hUKhsx9PT09nZmc/nt27dOj4+npwl6+zsXHYMtqzg4ODTp0+TP0dHR//666/ffffdhg0b9u/ff/PmzbLr+/n5CYVCJpOpUChSU1OjoqJSU1MJgggICDh9+jSfz2/cuHFsbKynp+f06dNjY2OtrKxq4lQBAMAnACOuAAAAnyEWixUaGtqyZcutW7eamJi4u7s3adIkJibGyMiI6iKzYsWKlStXDh8+/PDhw0eOHBk+fPiAAQMCAwPpKb6WlpYpKSm9e/f29fXdu3cvubBbt27aHAN9VFYulzs4OHz33XcRERFPnjwxNTWlnvLy8howYEBAQMDdu3fPnDljb29/6tSpnTt3NmjQgFzBx8enYcOGr169Sk9Pl0qlhw8f5nK5w4YNq8EpuwAAoOMw4goAAPAZevXq1ZUrV2bMmMHj8ebPn9+uXTsnJydXV9cTJ040bNjQ1NQ0JSXF3t6ewWCkpKR07tw5MzNzw4YNeXl5a9eulUqlVCLu3r17TU1N9fT0nj9/LpfLtcwTJtnb23t7ez969Ih8uHTp0r179758+fLu3bvkUCpBEMbGxkOHDh0+fLhIJGrYsKGenl5sbGxeXp6jo2NGRgZBEGPHjg0MDNyyZYuPj8/Dhw9btGhha2trbGyclZUVExPzfk4eAADoHIy4AgAAfJ4WLFhgZWWVnp7esmXLV69eXbhwwdvbe/ny5X369GnVqpWDg4OPjw9BEBMmTFi0aFG7du2ePn06YsSIH3744dq1a9RGUlJS2rRp4+vrK5PJyCUikahNmzZaHgM9xL127VpOTs7ixYvv3r1LLczLy5sxY0aDBg2OHDkyfvz4devWHTt2jM/nc7ncOXPm1K9ff/To0bt27fLx8TExMUlLS7O3t09NTe3YsePp06ezsrJq7mwBAIBOQ+AKAADweXr27Fm/fv08PDxsbGyEQuHvv/8eEBAwduzY9PT0WbNmeXt7U2t+8803Xbt2XbFiRU5Ojr6+fn5+Pn07QqFw5MiR5ubm5MOAgAAul6vlMdCb4iQkJLx58+bFixf0mbQSiUShUPTp02f79u1mZmZxcXEMBoMsfdy5c+cNGzbIZLLo6GhTU9Ply5eHh4dnZmb6+Pj07dtX7SxZAAD4XCFwBQAA+Dx5eXlNmjQpLy/v7du3GzZscCjSp08fb29vsVhMtaVhMBjBwcH79u2LiooKCQmpX78+NbmUlJOTQxCEk5NTpfKESb6+vjY2NtTDsLAwe3t7+gqmpqY9evRYv369UqncsmVLeHg49RSPx2vcuLGjo2Pt2rUdHBx4PJ6FhUX37t1PnDjxxx9/dOnSBXNcAQC+HAhcAQAAPk/6+vpisTgsLKxr166nTp2SSqVr1qzR09NLTk6WSCS2trbUmuPHjz9fJC4u7sGDB0+ePKFvx8jI6H//+x+ZV8xkMrt06aL9MTAYDKqSk0AgOHnyZNu2ben9eFJTU0+cOGFsbHzo0KGTJ0/Su7zeuHEjJiYmNDS0VatWBEGYm5vPnDlz0KBB1tbWFy9eNDQ0TEtLq94ZAgCATwYCVwAAgM/TrVu34uLiGjduvHPnznXr1i1fvnzMmDFXrlwxMjLy8PCwsrKSSCTUyvPnzxcKhfn5+dnZ2SrbGT58+JEjRzIyMkQiUdOmTamc4cpmC7do0eLly5c5OTlNmjShr1BQUBATEyMSiZYvXz548GBq+a5du4yMjCIiIgIDA8m5uOfOnTM1NU1OTjY1NT1w4ECVzgoAAHySUFVYp3EYhL0el89k5CuUsRKpRFHYPQ8AAEAbCoVi27Ztenp6gYGBT58+DQ4O3rJli1gstrGxuXv37h9//GFqakoOZhIE0a5duwcPHnTv3j00NJRcoq+v37Rp0zdv3kil0levXp08ebJevXqVyhMmtW/fXiAQiMViKyurqKio3bt3N2jQoE6dOo6OjlSXV5FIdObMmWbNmtFfGB0d/ccff8yZM+fu3btPnjz56quvgoKCOBxOu3bt5syZozIRF6A8IpFIKBTi/HwAGRkZeXl5ONU6Kzg42M7OrlIv0aZl9wfz5QauHkLeROfSJnJaWv8m7UFm6f1pFTNczZwFpfUqQrLzV0UVl/uvFG8D/mgHk+YmAg8Rj1tUoIIgCJlC+SRLcjtDfCkl92RSdra8uLLFojqWRhyWhq2tjEx9kVP8vzubQaz0LJ1rVNa55JwDCcVFGn+rayVkaxqTj5VIF4Ylqyyc6GTiIeITVbU3LvNiam55z451NPEy4Gs+gLKW1rPSY2l6I0olIVUqJQplllR+LzPvZpqYOr1V4GPIH+VQQWtBhZLIVyjy5Mq4fOn1NPHTLInm/U1yMq0nKm2rqI1MqfyHF4mVegkAfH48PT3r16+/c+fOESNG+Pv7N27cODc399ChQ1OnTpXJZI8fP6YCV4Ig3N3dnz592qdPn0OHDhEE0bZt20GDBsXFxR05ckQul0dERMTFxa1fv76yx8Dn8zt27Hj9+vWcnJw7d+4YGhq2adNm+/btEydOJFcQCASnTp1SiVoLCgpiY2OPHDlibm5OTrv9999/C/+fOncuLS2tSZMm1tbWqM8E2vjpp59mzpyJc/UBjB07dt26dTjVOiugCPHJ+nIDV0cBd7xTpQPXy6m55QWullz2ojpWbCaDWpInV/wXk54lq0QI5Cni/V3ftpWpftmn2EyGj5Gej5HeeCfT1ZGpk57FkcuH2Rvb8DkatnkwPosKXFkMhuZ3LZYrqMB1pIOxCVfTFfIsS1I2buxmaRBoUdzavgpe5eSXF7iKWMw/6lkJ2aVRulKp3B6TEZUn1bzN0Y4mItqrKiRXFt4j2BGbsSYqNVde6VFud31eZS+tDKn8amruisiU8ynq33uwlaijeeXOaoJEisAVABwdHe/du8fn83/55Ze+ffvu2rVLKpWyWKz8/PzMzMxXr16pnCIWi3Xw4MEBAwbs3r27d+/eAwcOTEpK2rVrl52d3atXr5ycnDw9PatwVoODgw8fPnzw4MHCu3s+Ph07dvTx8Rk+fPitW7c4HM7p06f9/PxUXhIREfHs2TOCIKysrFq3bn3jxo1169YlJCQ4OTllZWU1btw4Lq74/0EAAPgSfLlzXDOk8jhJBQFPpQy2M6JHrQRB6LGYfa0Ntd/CRCeTu63c1EatKui7CcvJl5afQhybJ82UyWkDfcqwnHy5Uv36UoUyIb+4TR9BEKE5+XnlDzzmyxXhuR80TWuwnRE9aiVrfnxlZ1zhC1/lFMgqk2XNYjAaGur9Xs86qn2dnlYGlT3O1AJ5QiUvLSMOK8jK4Fxzl4vNna14am4WRIqlGn4XAADl2bVrl0AgmDBhwrZt29q2batUKgcMGODj4+Pp6amvr9+/f38yo5jsT6Ms+d/B39/fzc1txIgRDAbj5MmTFy5cqFevXuGtyZIyS5XVrVs3ssONnp6etbX1kiVLlErl119/7eDgMHDgwJYtWxIEkZaWVlCELLkkk8lMTExEIlGdOnVEItGBAwcmTZrk5OT0888/6+vrX7hwgd5sFgAAPntf7ojrjXSx7dkXBmyms4DbykT/r/rFCbSrI1NvpL8z6uWox11U16rCDQ6zNyJ/IGMkMogdZm+84W26Nscz2dl0xbtJvK9z848lZj/OkghZzEZGer5GempTcNvejGQzCkf5RjuYfOdaXIzxebZk9OPYkGxJ5rvjvVIlUeviKz6TUVvI+8HNvL9t8TGfS875X2hCaI5ETBtgbHk9gkEQtny2mz5vs7edY0kW9LyXiTtiM17nFpQGxOrMfZlIj2x7Whn2sSkO46+k5v4TXZpEzWUwNjV8pzuCWmMc1eTfDrU3mh+WpPmFja6GcxiFv0cnAXeTt52dXuEA9f2MvGURxcPFLAZDn8W05XN6WBl40lKRzXjs/Y0cpockLItIIbR2LiXH+uwLEw6rnoi3raE9dd7+CE9+mFU88YPHZApZTF8jvWBLA2NuaTTe1kx4t5Vbx1uR1CA5aeyT2PFPYm35HCcB5+falv5mhXN1sqTy8U9jVfb+lZ1xdUa8AeBzwufzW7dunZOTs2nTpry8vJcvX3p7e3///ffTpk27du3avn377ty5Y2ZmtnfvXhaLNXr06KtXr7Zv3z4kJKRhw4Y9e/YsTB3Ky9u5c+eZM2fIYr9VDlwtLCyaNGly69YtqVS6efNmpVJ59+7dhg0bWlhYzJgxIyoqysnJ6cGDBzY2NmFhYTdu3Jg4ceLly5dPF/Hw8NizZ8/9+/eTkpJCQkKmTZvm5eVla2vr7u4eFhZW0+cMAAB01JcbuJKyZIrHWRIFbQTyRnrujthM+joNRPwKA1dvA34DAz3y5+2xGYZsZo+isdaWJgIXATdCXKD55V0sRH96WFMPs2Xyn18m/RWZIn13mPBVu1ruQjUTHWXKwtHRRyVBEUEQyfmym+ni8nYnUSgfZ0le0kKj6LyC+5lqJtMrCSJGIouRyOjDtvcy8l7lVvCOCII4nphN36argEcFrpHiApWT/IeHtanGtORGhnoNDYvP8K7YjF7WBuTsXzd9XgtjwfXy3yxJqiTCxQXh4oKswjdSGLjGSqQqx0AQxOyXibX0uUPtjH9wN2cyCm89MBiM3+tZPcjMu1T+zFu10qTya2li+nm7nJp7LEm1VieHQfibCX90t2hdMtJup8fZ4+vQ+Gp4/rujxAqCeCuRvpVIo0oup3yFsuxb0GcxEbgCQOGtNzOzkSNHpqWl3b17Nz09vXnz5r169Ro4cOAff/yRmJhoa2vbp0+fjIyMOXPmLFu2LLGIt7f3kydPmjdvHhwcLJVKyaK+ZHCYkpIiFArbtm1b5XMbFBR069Ytmaw4r+fmzZtr165NSUnZvn37L7/8snbt2rFjxz59+lQgECxcuDA/P3/06NFcLpfMTL5169bOnTsnT578448/7tu379SpU6amppcuXRo3bhx+1wAAX4gvN1VYe69yNWXMkobZlyasnk7KPpNc2KudDHuG2hWPapaHz2Ssqm/DKAqTirf2MGZZhGrUSo6jEp+OJFrWcYVeVxQJj6UNt66LTjtbcoaLBl0rzhbW3qvcgp9eJg558JbKLmYyGJu87SoxR7YypEridHJOwK3IY4nFU4sJgqhvwJ/pWrluE5TQd4dqAeCL1bx589q1a+/Zs+fChQt8Pj8xMbFp06Z//vmnm5sbh8O5e/cu2aB1+vTpbDbb1tbWw8PD2dk5J6fwr+vx48fbtWtXu3btgoKC9PTivKGAgAAer3JV4tQ2xSGdO3du+vTpa9eu/fXXXzkcTkhICIPBaNCgQceOHdlstkAg4HIL01Xu3r0bGRk5ZsyYhw8fGhgY5Ofn3759++LFi/v27Vu5cuWUKVOqfZ4AAODTgMC1YhKFcn985htxwRtxQa66SktsBjGoJOc2rUB2MCFrZ2yGuGTNofbG78x8LWOCkym9FvHaqNSDJeWRVDzP/mRiEoVSmViZwPWtxgJLIhZzgG3xaG1SvuxKau7euNKRxv42hvx3ZxdX3864zEEP3lIPnQTc9zqMma9Q9robfYIWu45xNKnah/NVTj55rcbU6BRuAPjk2Nvbu7m5CQQCcnjT2Ng4MTExMDDw/v37BgYGP//886lTpwiCcHBwKCgovXV49epVubwwVWTAgAHz5s3r169fRkYG+VSV84RJnp6ezs7O1MNjx44FBwdTub4///wz+YNCocjNLc5wUSqVGzZssLKy2rVrl1gsHj16dHJyclZW4Z9KK6vCTCgqqAYAgM8eAletfPUwxvH8S8fzL8umehIE0dlCZFFSUGd1VKpEocyQKda/KawtQRBE0Rzawu8N5RlOGzDMksqnPo8vb8298Zk/hCb8EJpwqJzIVnfcz8grKKcElFqao6xBtLJMe+My5QRxKCGLGgY35LC6V76EUoX2xme+oA1xD6lo5LyapEpiSXhpiWY7PU5bLcp0lZVUICev1cZXX9foAQLAJyY1NXXr1q1//PHHgAEDCIIwNzc/ceLE2bNn/fz8li5d2r9//7///nvHjh1ZWVlv375dvXo1WZ/J0tKSGuo8cuQI1SuVyWR27dq1moek0gP29evXVHMdE5PitJqTJ0+eO3fu1q1b69ev/++//8aPH9+nTx8jI6O9e/dKpVJyYFZfX3/u3LkREREPHjyo5iEBAMCnAoFrBdZ72WZ1rpceWFhNsTzDaIVtqTmHO2Iz1CYSq6gj5NWnVQM6n5KTV37928dZksXhyYvDk8+mlCbK6pre96INTz5vfSOiUq/6PjTB8ORzw5PP/44qDvjLyxNeW1TVKVOm2EU/w1rUFq6CbbRdUDNs35+raeJo2nToyu7xKzujrM71sjrXW1jH8j0cHQB8Ynbv3h0UFGRjY+Pl5VV4j8/QUC6XR0dHb9q0qVevXl27dv3vv/8MDQ3v378fGhraqlUrsuqvUFhY+62goGDZsmVUkWGCIJo0aWJhYVHNQ1LJFi4sNxAbGx4eTl/SunXriIgIAwODgwcPOjk57d27d/ny5efOnWvTps2uXbv09PQMDAwcHBwuXbqUnZ197969ah4SAMCXY+bMmaaVR+XdfHQIXCsQYC4UsVkG7HJPlElhI5PiJNKnWRKqGOztjLw3JUFIXxtDAUt9Lmujd4OTU0m6G5FqSSxXZskUksq0nyFzZbNkiiyZouw4Lb0s05XU3Gcl+dKraSFugIXQWl0XmWraRSt95CrgcmnzkN8HJUHspqVA1xNVbi4Zl8EQsVkiNqvGE6cB4BM1fvx4Pp//6NGjwhbT7u5GRkYrVqyIiYmJi4tbvHjx5s2bs7OzDx486OvrW79+/cLCfsnJiYmJ5Jeb27dv0zelzXArOWarQevWrQ0N3+kSl5KSMn36dKoTj1gs5nA433zzTXJyspeX1507d+Ry+dGjRw0MDCZMmPDmzZs2bdrY2tqGhoaKxeJOnTqhlSsAgPbEYnFa5dFvYn5cX3pV4bK+tjdpbVKaomnFK6xAq8EAW0OyvC2ZxUp/al985tSiEjsiNqunleF22vBdecHJlbTKla79EtCHW1dHljbRuZ+Zdydd3MS4MA2bxWAMtjP643UlmtZUduYtm8mw4rPfaJyLW31v8kpHXG35FVx7IjZzbUkbJ3L0/n0eGgB8YkxNTW1sbPbt27d7924HB4f27duT80iNjY03btzo4OCgUCiePXvWsmXLSZMmtWzZ0tXVlRwRffHixY4dO6jtGBsb79y508Cg4hkZBw4c6NOnj4YVOBxO8+bNfXx8nj59eu/evfj4wqkxR44c2bdvX0BAgIGBwaNHj8Ri8fXr11u0aNG6devXr1+/fPny1atX0dHR5PBs27Ztd+/eTc7a7dmzJxlvAwDAlwAjrqramwvHOplS/zgVDV7Rk1T3xr8TuNLjWKrLqwqrd8cJ0yvojfrFoZdlipdIDya8c4ZXR6W+12zhAqWSqi1c1LrmvY9k0qt/cSu69vgsJv1abVPU3BUAgMRms9PT048cOULWVYqKinrx4gVBEGfOnDl//nzjxo25XO6DBw9SUlL279/v5uZGBqsDBgz4448/GjZsaGxc+EfVwsJi4MCBdevWbd68eYUn9o8//qhw0LVDhw6XLl1q3Lgxh1N4b87AwGDo0KGbN29++fIlQRAHDx58+/bt3LlzLS0tV69evWPHjqFDhyYlJZFzWUNDQ3///fc2bdo4OjqmpKRMnTq1e/fu+HUDAHwhELhWS10hjxzxIwjiGS1PmHSLli3c3kxox1czvk3vgkMQhLwwXRRKDaaVZfo3Ok2lRdDuuMzUguLaxZ4GfB/D0tnCNYLNKBxopR4WVDL/uQp4LKb2u5MqlFdTc6l/r9AIBwBo+Hy+j49PXl6ekZHRoEGD+vTpI5UW54yYm5v37dt38uTJly5dIjN1g4KCyNFLZ2fn9evXM5lMsmCvi4tLXFwcm11xflZubu6mTZvoBYrV+vrrryUSSWJi4tSpUwtLEmZlpaamHjt2rEGDBnK5PDExccSIEYVdwerXJxvetGzZskmTJuRr8/LyDhw44O/v36xZM3I6rpmZGX7nAABfCASuqlZFpgy6/4b6J9HYwZVedWnPu3nCpH0lY7BMBmOIuiFBqmsOSUCLW4DsCkOeB5lC+U+0at2mfIVyw5v09zfoaswp7d4qUyiTS4Lk94ee7htfUT+hDKm89Y0I6t9vtKLEAADR0dFKpdLR0bFTp06XLl2i10AaPXq0mZmZtbU1PQG4Xr16/fv3T01NVSqVkydP9vb2Juegdu/enWyco1lkZGSdOnUePnyoeTVjY2MzM7O2bdvu2rWLbMbTuHHjwvu2cvlPP/1kZ2dHNuMpvJHH4/n6+jKZzPnz51taFtece/HixciRI0eNGuXj4xMcHPz999/jFw0A8IXAHFdVN9PFO2kh6NzalrXLmTrIJIghJe1byf4lP7oVzmilM+eWnuFhdkaLy4QW4eJ3Bmnd9bnvexYlhT7W+/6HEquCXpYpTiKl9w2i0OtmDbI1mh4SrzIqWx1BlqVf6V7k5Fe24lQVNDYqLdb1ICPvfe8OAD5ve/futbOzmzFjBtkRh9StW7eFCxfSVzt58qSTk9PZs2f37Nmjr6/v7e0dFhb27bff2tvbb9261dTU1MXFpcJ9RUREeHh43Lp1q8Kk4kaNGu3du7dBgwZdu3Zt2LDhw4cPX79+fe3atd27d3O53KZNm+bm5gYFBYlExYUP9fX1Fy5cOH36dLKy5Z07dzZs2BAcHEy1fgUAgC8BAtcK/BWZEmghkqsLWDqYC231OGXHBstTR8RvYqR3591oJKSkRi6pm6XB+ZQq1meiH6OeFiO3+rR1xBoHlnWhLJODgLuwbmG7eQ3MeOwuFqLDiWp67VYNfUT9fuZ7DyPrCHl+JZnnVdjjmzzpscTCBr/P372oAOBL1qxZs//9738SSWFXaqFQ2LFjxz179tBXUCgUzZs3DwgIIIsP79mz586dO8+fP2exWN7e3n///be5ubmzs3OFO4qMjCycI3PrVoVrjhgxonfv3ocPH161atXYsWNjY2MfPnzIYrHILYwdO3bevHkMBuPNmzfGxsZk+Dpy5MicnJwNGzY8ffq0oKDg7Nmzffv2bdGixfXr16t3egAA4JOBxNQKrI5KC7oT3eNuYT1DFVVITC07ZngtLZeeLRxkWXyDuZp1fWoLeeyKCgm1oBVPTqooK1UzDyHvZFOnk02d5taqbpc/tWWZtKd2VLZqXATcVialYeS2mPfew2pebQtqzvPr3Pxb6eJKvfxsSk7QnejgO9EXUnKc9Dhq51QDwBfF3Nz866+/fvXqVWG9Ny53woQJe/bsISesKpXKkJCQnJwcJpM5bdq0+/fvkzNgc3NzIyIKG3HL5fL79+9v3rxZpYFNechXhYaGZmaqmThD5+bmlpubu3Llyu3bt8fGxhIEcffu3YMHD5LPktNfeTyegYHB1atXqWpPkydP7tGjh4eHB0EQqampq1evHjt2bLXPEAAAfDLw1baKDNjMntbFeaSZUvmisCQNK/9S25IsujPAxui75/H5tIzTXLnySGLWgJKUY1d93nA7o81VipHoMzCNOKw2pvoaBm9t+ewmtKzUU8nVGqW05nMCLQpDblnNNXqil2U6EJ95W2MU96O7hWHRfNSulgZmXFZKtYszG7GZ2xraUWHksyzJuZT322J3opNJP5vSzPO/IlOrNgjOZzIiO9QhCCJBIrU+W1hBFAC+WE5OTo8ePSJjv/bt28+cOZMqs5SZmZmdnS0UCmUyWe/evTds2JCXl/fPP/9MmzYtL6843aNBgwYjRowgywtXiBwvVSgUd+7c6dixo+aVg4OD37x5ExQU9O+//xb2Hnv7liCIVq1a7d2719zcnMFgHD58uEePHl26dNmwYcPIkSPJWoa//PJLQkLC8+fPCYLIzs7u37//Dz/8UO2TBAAAnwYErlXU19qQSsc9nJD1m8YOoi1M9IOtCqNcYy4ryFK0L74wn5PyW3hyXxtDVkmM9K+XXUK+7FSypjDJls+OlaiOkd5MFyflyyxK+uv85G5xIy0qT920TC6Dscm7NCp7Iy54kFmYRVZl1u9hcI+eev19SEJ4SX1mtYIsDVqaFg4gc5iMgTZGf9Ha5FSBOZd1ppmzd8n0WqVSOT2ksNnge8IiiN/qWZEtf0mh2ZJ/36hWotKSKbe0oBQAfOE4HE7t2rXJ1jj16tUzNTWlnjIyMmratOnDhw83btw4c+bMwjkmenpTpkzZtWvX7du3yXVatGixatWqLVu2aD/iSmYLVxi49u7de/r06ZMnTyYD18Iq/XXrXr58mfqP6fDhw0+fPv3pp5/I4WLKzJkzt27dKpFIDA0NWSyWkZH6VnMAAPD5QapwFVVYT5iOvgL9haSHWZK/aYEWm8nY18hxaT2rBiLV5i76LEYvK4MTTZx+dFOTkStTEttpQ7VtzYRHmjjVK1NZyseQf6CxQ0fz0pzkZRGaom5tuOtziRrV2Ki0LNPDzDzNUWvRrE6JhjOsvTpC3txaFndbuVFRa+GdhdcppzXeR6gyRz3OVBezO63c6FFrnlzR7/4bsdp51Vpts4Z/FwDw6UpLS/P09GzVqlWdOnW+/vprlWfv379/9+7dlStXXrhwgVrIZJZ+Mbh+/XqvXr0074JK5Y2KiiJ/uHXrVnJyclKSpkSk5s2bv3jxYsOGDdQSd3d3ZVHOjkKhmDhx4rJlyxo0aLBy5cpRo0bRX+jq6jpo0CAjI6PVq1c/e/bs9evXWpwGAAD4HHzRI64sguCzGH7G+j2KhkNJfa0NxXLlldTcTGlhwSKV6IEczHIWcFuWzH7MlMovpOSQy1XyUxklNwaOJ2blyxVktnCguciaxybnlFLrzwhJqK3PCyjKti0MUNnMqa7mU13NH2fmvcjJz5EruAyGJY/d2lSfX7SRvyPVjyguDk8aZGdoySsuGdXBXPi8Xa3w3Pzb6eI8uVKPxfAy0PM0eCcevpGWu6qcrTEJQsRm2vA5DQz4NiXbLExqdTYNop0xzVNzWQRhxmW7C7ltzUqn1PoY6nW2EIblFMTlSyVyJT0nljyTYxxKh1v3x2eSC5UEUTZ7lnwqlNbC1NdIr76IR1a9Is8ws7AdEeEh4rc11bcqGZH2MuD/08C2eCOMwndaR8hrYFAar5L+ikyZFZpAVAaDIDgMhp0ep6Gh+vNG7s5NwPOhZWuT0gvkve9FPytTXYlZtFl7PU47M2ETo+JrT8RmUm+h9O3TQm4A+MKFhYWNHj366NGjycnJ4eHh9erVoz974sSJ0aNHZ2dnUzWHydWoFUJCQho1aqR5F7m5uVu2bOncuXNubvHklKtXr/r7+x86dMjCotyqB0wms3Xr1lu3bqWWXLx48bvvvluxYgWTyfzzzz9Xrlw5bdq0NWvWqNSFYjAYffv23bBhw7Nnz9atW0cWnQIAgC/Blxu4drEQHW/qVHZ5D2vDHtbFhSj+F5Kw5HVpA5u2pvoX/VRbAhhyWOKunuTPfe9F09OAR9gbb/C2U1mfzWTEBdQlf/a5HPYwq/A/3XyFssfd6M0N7eizHAuDK0M9r8rEIUkF8h53og81caRi18IyGPo8N331HX1upuV2uR1V3nzQ5E51TWjtfCjkdFZtsAhCFlTY0V5FfQP+iabF30UupOS0v1k4M4ogiFr63Jf+hVltdAvqWC2oU1hP+EW2pO6lMPpTnS2E1HbonrStRf7Q7XbU8aTsjM71RCXTZSmOAq7mQtCZUvn/QhPWlmkeW6F+Noa7fB2qcN7uZ+QNfvDmZa6a4eVTzZzog+QkPotZYS1rAPiSyeXyyMjIrl27btiwITAwUO06b9++JSseEQQhkUgKCkr/BDVv3tzWVvXumAqRSDR48OAJEyZ4ehb/V5idnT1q1CiZTFZQUMDllpsDMmzYsCNHjlAPs7OzU1KK0384HI5QKMzPz2/dujU1KZdy8uRJOzu7nTt3rlmzpqITAFAoKSnp5cuXOBcfANmzCuA9+XIDV12Tp1D2v/92V2zmL7UtVQZFVSiVyoTyiwDfysjzvRK+xdve30yfmixUVnqBfEFY0srIFJlOdnD9uNIKZJvfpi8KS06VVrfIk5YeZ+b9Gp68Jy4Tvw0AqFlv3761trbOzc1VKpUq/ynk5+cbGxsLBMVJHOnp6X379qXXBO7atSt9/ZSUFBMTk4yMjKSkJDIZmJSZmdmhQ4ewsLC1a9dmZWU1aNBgYxEWi2Vra+vq6uri4uJaxMrKil+EIIiAgAAej5efX5pgsmPHDjIHmJyCGxIS8vjx41q1anE4pbdiydmwlpaWf//9N5laDFChpUVwogA+dV9u4PowM2/A/Tea13lcNBxKeZ4t0fwSlf4lF1NyNK8fWWbq5sGErIMJWY0M9bpbGXiKePVEfKOiYrm5ckV4bv79jLz7mXnX08TxGrvXxEpkHW5FWvPYQZYG3a1EtYU8fRaTxWDkyBWvcwte5uSfTs4+nZRTUNF/+SMfx/KYFTXVUd11YTcFioIgKjzJibT3EieRaVg/S6YaRj7MrOA38qCoFerwhzGckjeixyxM4rXjcyx5bDMu24zLMuGylYQypUAelpP/KrfgTHL25dTc6sTzN9LE1FHxmIU53uQ/cndmXLaQxcxXKKPzCsJzCx5nSQ4nZL2uaBLvwrDkDW/SK3UYeTrZmxcAPjAzMzNjY2MOh3P9+vWWLVvSn5JKpYMHDx45cmTnzp337dv366+/PnjwgL4CGbgWFBScO3du7969JiYmv//+u0mROnUKq5fTubq6tmvXzt/fv1GjRiYmJqZFDIsYGBgYGhoaGxunpKSMHz8+ICCgV69ehoaG7dq1O3XqFH0jf//9t4WFxdy5c+vVq7dp0yYTE5OLFy8GBATQ12nQoEFiYqKxsTHGdgAAvihfbuAany/bXVFRJRXJBfJKvSQyTxqZV7ldkO5l5t0ririqIz5ftu5N2rqqFqclCOJQwjvVj6tASRCVOmM5ckWl1k/Q7pd4oNpvpFLeSqSVvbQqdDm13M5GAAAapKSk2BS5cOECPXB9/vz51q1bU1NT//jjD6VSuXLlSpWo1cHBgcz+5XK5XYoU3hHLy3v58mVoiZCQkLCwMKlU2qRJk0ePHp0/f37Dhg0XL168e/euoaFh7RK1atWqXbu2SCSytrbeuXMntYugoCCVwJUgiJ9//lkoFE6bNs3BweG7775r1apVhw4dqJJRYWFhBgYGGzZsoAaKAQDgC/HlBq4AAABfgitXrkyZMuXbb7+NiYk5duzYuHHjCqswjBgRHx/v7Ozs5OT05MkTufydlBYGg6GSJ0zS09PzLkItkclkly5d+uqrrwoKCtq1a/frr7/q6elduHChXbt2FR5YcHDwxIkTWSyWyt5dXFykUumAAQOmTZv27Nmz27dvN2/enHxq06ZNw4cPv3HjBtnNFQAAvhxohwMAAPA5y8vL09fXVyqVp06d6ty5MznxNSurMBUlIyPj3r17y5Yt+/777y0tLcn1BQJBt27dWrdurc3GJRLJ1KlTqX6q8fHxZmZmM2fOJLevmZ2dnZeXl52dHb3v68yZM01NTSdNmjRv3jylUpmenh4ZWVzA7+3bt/b29qtXr46JianSmQAAgE8YAlcAAIDPWVxc3ObNm+fNmxcSEuLo6EgQxLp16yIiIsiCTGPGjBk7dmxeXh6ZDMxkMkePHl2rVi0N5f3okpKSzp07Rx9fDQ0NPXz4MIulWstdrW7dutna2vbt27dbt24EQVhYWHTq1OnevXt3795du3YtWX7p22+/TU0tbNtmZGTUrl27rVu3xsfHV+N8AADAJwmBKwAAwGeuZcuWZmZmrVq1Kix0l5W1adMmqbS4lt7Dhw9//fXXrKysGTNmGBkZ2dra9u/fXyQSdejQQZstu7i4WFhYuLm5UUvc3d1tbGz09Ut7d2vQs2dPiUTSt2/f6Ohoa2vrFStWrF69+vbt2w8fPqTWSUlJGTVqFNl6RyqVdunSBfWEAQC+QJjjCgAA8Jm7f//+8uXLDQwMTp48uXr16tjYWPqzR48eDQ8PP3bs2Pnz53fv3t28eXMmk2lqaqr99lUCV+1f6OvrGx0dHRUV9e+//xoZGY0dO9bAwOD8+fMqqx09evTChQs5OTmtWrXCcCsAwJcJI64AAACfuXbt2nl6eq5fv3758uXHjx8vu0JoaKilpWW9evXmzZs3Z84car5rFQLXWrVqVeq1wcHB33zzjZeXl0KhsLS0PHHiBL2XLEkul8+dO9fAwMDY2Lhu3bqV2j4AAHweMOIKAADwuaH6xxAEYWVlVa9ePalUOn/+/Pr165f3kgMHDuTn58fExGRlZf3yyy+V2p2rqyu1x0qNuBIE0adPn65duzZu3Lhp06a3b99WqTBMSUlJ8fb2zs7O7ty5865du8hZryrvFAAAPmMIXAEAAD43bHbp/+8ZGRlkRq5CocjNLbcpdGpq6n///UcQxPfff1/Z3fF4PDs7u6oFrv7+/vr6+s+KaFjt7du3ly5dunnzZq1atUxMTKjAlf5OAQDgM4b7lAAAAJ8bLpdL/SyRSLhcbkJCwqpVq968eVPha9V2cK2Qq6srQRD6+vq2traVeiGfz6e3wylPbm7u77//TvbdMTAwoJYjcAUA+EIgcAUAAPjcmJub0x+eOHFi3bp1kZGR5SXiUoyNjf38/KqwR3Kaq5ubm5Z9dOiCg4O1We3169cjR45MT0/ncDjUwkoVkQIAgE8XAleAGhZsKRrjYILTCgAfkbW1NfVz3bp19+7dO3bsWA15wpROnTpp2YJVbeBa2TxhUteuXbWZqpqYmHj9+nUWi0UPyytbRwoAAD5RCFwBatIsd/NDjR1/r2dlxcO0KwDQicCVIIhGjRpFRUXRm6PWbJ5wNQNXCwuLpk2barPmwoULXV1dGzVqRC1B4AoA8IVA4ApQM/SYjJ0+9gvqWDEYDAMO6/d6VjizAPCxCAQCQ0ND8uecnBwfH59jx46VbTOjgslkdu7cuTqBa2V74VCCgoK0WY3H4zVt2pQKXFkslpmZWdX2CAAAnxYMCgHUADs++1BjJ18jPfJhSr7sdFIOziwAfESOjo5Pnjwhg9iQkBBtQspmzZpVecqom5ubTCar2ogrOc31xx9/rHC1Tp06nT59OiwsjHxoaWmpC+1wli1btn379o99FF+KFy9efOxDgBq2Y8cOPp+P0/oBvPjEPz4IXAGqq7mx4EAjByt+cbGQbTHp3z2PTymooAIKAMB71bBhQzJw5XK5Eolk4sSJly9f1tfXZ7FYubm5d+/eLSgoqKk8YTI87tev38aNG6v2cg8PDxcXl4iICJXlPB7P0dHRwcHBzMzs2rVrtWvXtra2ptrMenp6EjogpsjHPgoo188///ztt9/iBH0AU6ZM2bJlS2VfNXbs2PdzOPC5QeAKUC0GbObhxo7mRTNao8QF457Enk7GWCsAfHy+vr7kN8jnz5+3bNnS3t7+5s2bBEHcv3/f2tp627ZtZfu1VidwJQgiLy9PKBRW+eVBQUErVqxQWdi0adMVK1bw+fw6depQC0UiEfmDl5dXlXcHXw49PT2ykRK8bzweDycZ3p+Pn2AD8EnLkim6343OkMqXv07xvPQKUSsA6AhfX1/yB4VCcfbs2Xv37pEPZTLZ7t27Fy5cqLK+nZ1dNePAKs+P1dAU5969ewsWLKDPzl28eDE1VtygQYPq7BEAAD4hGHEFqK6b6WK7s6G5ciVOJQDoDm9vbxaLRTZuDQ8PHzNmDFnHKCkp6fHjx2XX79KlSzX3WM0ttG7d2sjIKCMjg75QLBbv37//0qVLPj4+BEEolconT54kJSWRzyJwBQD4ciBwBagBiFoBQNcIBAI/P7+rV6+SDyvshVPNPGGCIJycnKrzcjabHRgYuGvXrrJPpaamnj17VmWhsbGxh4dHdfYIAACfEASuuo5BEC4Cbn0Dvj2fw2UymAxCriSyZPIMqTxdKg/LLXiTJ/3Yx/ipYhKEOZdtwWMZc4r/GXFYCoLIlMqvpYlfi1XLloCWhCymtyG/npCvz2aI5co4iTROIouXSBPzZV9yxSozLquhgZ67kMtnMjOk8uLTki9NKdD1wXoOg2hhou+uz9VnMTlMhlxJZEjlqQWy+HzZw8w8qY4f/ZctODiYClw14/F47du3Jz624OBgtYGrWh06dGCxWO/5iAAAQFd8uYFrW1P9jd52mtdZHJa87k0a+fNQO6Ofa1uqXU2pJAY/eHMrI09leT9rw8Uam3l2uR31Iie/vGdbGAtGOBj3tTY04Gj6j3l7TPqQh6rFDM83d3YWcInKuJeR1+/+G/qSR63dytv19bTcr8rslCCI2y1dyTJFap1IzJ70LI782duAf6Cxo+ZDWhOV+vvrFPLn7pai5Z42RCUNefD2RrqYejjS3nhWLQvyZwGLYcZlsxiM8l77Ojf/cELW3JdJOXJF2WfrCnnHm1YwtrDxTdqCsGTN6/gZC7b52NOXTHkWdyQxm6iSpkZ6O30dNKwwvqR2lLMe57yfS3mrheXkd7odVdm985mMgbZG4x1NGhnpMdSdWLlSeT45h9qyKYd1t3Vh40cNjiZkffs8nvzZ11BvbyNN706tH0ITdseVzo7rZC5c08C2vJWnPo8/lJBVdvm6BrYdzMstORObJ211Q7UUKsWYwxrpYDzGwcRdqL5kRYFCsSoydVpIAvmwpYngv4bvXBJl/R6evCa6+E+TBvt8HXxKWjQRBBEpLmh/M5KojD7WBv1sjALMhYbl/CkIy8mvdfFVpbYJH1JQUNCMGTO0WbNt27b6+vrarPnw4cOnT58OHTr0+vXrly5dMjY2njBhwuPHj48dO0auMGnSJAaD8ddffxEEMXz4cBsbm0WLFo0fP97ExKTCjXfu3JnNZstkMm2OpFOnTtqsBgAAn4cvN3DlMhkVhnZCdmnxKn0WU8P6G7ztGl4OL1C+M/QgYFWwC045QZOTHuefBrYBFsVVEzXTZ6mpsGXDY1c2cI2XqI7c2utxTLjqrxBnAfd4YvYuWjxAsuVzbPWKu8KUZc4r/e7LZlR8/g3ZpevraTz/5RG8e3KE7EpsxFWfN9XVvJOFqOfd6LBc1dFXNqPwJGjegpHGOw6k0Y4mKtsZ62hS5cC1wquazyy+5tga18yRqYnVNQswF272trMu6QmkFovBMKVdUUxG4aWuNsSlmHJZlTrnZRnQPsWFw0oa3/ia+jaXUnIyyrx9cy5Lw6ve/dy/Y4yDyTIPa/13j0EFl8k0pl0qXC0+GiKNGyTVE/J62xjSlzgLuI2N9O6WucWmloDF+KeB7RA7Y82r6an7+wO6o3bt2u7u7lTX0xrJE759+/a2bduGDh166dKln376ycXFZcKECffv3//pp5/IFQYNGsRisciH7dq1s7S0/Omnn/r06aNN4GpkZNSqVauLFy9qcyQBAQFaHjMAAHwGvtzA9UxyTqMr4fVEPFs+x47Pmehc3HJ9b1zmo8y8hHzZa3HB1dRcav210WlPsyXu+jxrHttDxB9k905d9Xoi/uxaFrNfJtIXbonJCMstqCviWfLY01zMjUu+gm98k/Y4S/IsS/I0W81wa5ClaKePg+ZvuhVqeT2irZm+o17h99QBtsWHGpMnXVdmlOYrO6PyBoI8L4X5mQjs+RwRmzXJ2dTi3aHUlZ4251JyVLqV+l4Jb2UqcBJwWxgLelgXf2l+nZu/8U16dJ70HK1PzL3MPK9LYfUN+LZ8tjmXPd3NnHpqzovE5AJZWG7+Zdr53xWXGSUOry3k2fA5bvrcrx2KvwD99zY9/N2o0k6PM8ZR/dejvyJTH2bmuenzrHhsL0N+P5vSX+KLbMn1dHFMntROj9PBTOhYEjl4iPhX/Fyczr/MV7wTnTzNzve8+MrHSM+Ozxlka+RpUNw4+1RS9uXU3ASJNCpPei2t9PjVErKYfUvOEqWThciGx47L12rAQcXVNHHTq+FNjAS1hdxJzoVVWEhXUnOPJmadSsp+VnLJheUWtLsR4Wuo90ttS0HJxRYlLtj4Jv1Vbv6xRDWjjhrMr205y91ccwhaVnKB3PX8S18jPRs+x4DNnFfbklmyheWvUyLFBRHiggsppdfM7Yw8z4uv6hvwrflsWz5nmus714zKxjtZCFuYqBk+OpKY7XM5rK6IZ83juOtzxzoVf/BJVnzOMg/rrx/HqrxqzJPYHbGZdnpsF0Hpid0Xl3krXRydV0C/UCkcBrHdx6Hvu6GjNi6k5npdCvMQ8az5HEc9zmSX4t0VKBTzXyUlF8hf5uRfUbdHFeOc1HwKvrY31iZwNWQzr7ZwrV9yVRf2U8mWXE3NLUz2LvocdDQXtjLVanQOPrqhQ4fOnj27wtUqNcE1JCSkW7du4eHhBEEkJCR069bt7du31LOjRo2i/hrMmDGjsm1IgoKCtAlcGzVqZG9fQW4CAAB8Tr7cwLWwl11m3v3Mwu9w9UU8KnA9GJ+5s8xAYuGgCkFcSxNfSyvMO+1hZaASuBIE8T83833xmY+zJPSXXE8XXy9KVf3a3oQKXP+LyVD7TZeMWvc1cuAyS6PWfLnieFL21piMJ1mSHFlp0uqxJk5NjQXlvbVUqXx/fGHs0cfagApcYyXS+WHFlRgp1nx2eYFrfL6M3AhBEANsDVUCV3Mee4WHzeCHpV9WCIJILJDtK3pJmr0xFbhGiqWLwtVkzD7JljzJLjxddvx3AtcFYUlqR7BuZeSR+dhtTPWpwHVHbIZKBxpLLru8wFVBEFfSxFeKfon9rA2pwPVOurjptdf0NWe6mv1a14qMo6z4nMG2Rhvfpqts7XlO/vOiTG9vQz4VuJ5LzlkaUZzeXKF+NobUHYqXOfm1i34RLAZjqL3xYnVnTBt3MvLuFJ2lukJ++5LsVlcBd1VkquTd2PtSai6XyaCiVoIgpj2PP6AuUVazma5mP5UkYJNOJmaviEx5lZOfLVcYslmNjPR+r2dlr6dmFDEyTxpZMkl7bi3LkvFgYlVUaoS6OcbUOXfQeydwLXth81kMtYFrYaJjluRh0ee0sZGeSuBKEMQIB5OdsZlnaQEzGWPvjS/8s+Ah5FGB66GErO2x75Q/pTAIYqO3HT1qFcsUW2PSN79Nj8uXieUKCy67tan+cg9rvroRS+qjUVfIowJXqYKoMPOcos9iDC0ZLL2RlutXcioG2hpNfR6f9+6VUNZkZzMqas2TK4Y8eKtyYdzJEJ8yddbyYODjGjNmzPz586n+MWrVqVPHxaXcuQMqmjRpMnXqVIIgmjVrRi1s1qxZ37596au1bduW+rl58+bm5qUfWM26d+9Obl+zUaNGablBAAD4PHzRgWuNUCqV5K1lNpOxwcuu6dXwKpefcdDj7PCxp0etO2MzJj6NS5eq2eSTLImGwFV7z4u+H1fh/Rbmg9kZ7YjNOJ5UxbzW9ySxQJZaIKOnpFaobF7sb69TfAz1+pfE/OMcTcoGrtX3tUNxaCFVKJdHpKwtmXs5ohqBK+W753EP27iTk3ht9TjfOJtSE4Yp39PuF1xKyalC1NrOVH9x3dKJ3OG5+b3uRtNTCVIK5K/FBW1N9ceVCRHfq7eVLFqmUCqp8d51Xrael15Vp1L0N86m9CTbtVGpP75IpH+QUwrkITn5s2tZ2LyfVNuBtkbUrNSZIQkX/Vw4RXcFDDmsXtaG5cXbJBGLOcWl9Je1NSaj7IURidJlnw4LC4s+ffrs2LGjpoZb7e3tjxw5EhFR7rxutds3NNQ2+8DFxaVevXohISEa1tHX1x80aJD2BwAAAJ8BBK7VtTUmY6h98TdUXyO96a7mS15XMeRYU99GSJvV+W902rgnseXNNVQ7HlUFIerSlTW4kJJbR8ijJrKubWDrcelVVuWnRL5XIdn5rUyre21viUmnAlf78ifuVlktfS41JHglNXdvXObq+jZknFlLyGthLCDH6qvsaXb+hjfp1ODz/9zM10WnZdJ+U40M9fzNiodkFUrldyU1kLTHKsoYp25k5MjkPe5EkyOiKp5X8jKrvgrztFX8E5021M6YHAB3EnB/rWs1+VmlTwjJnMv6hVbIbXtM+oSncWqD4DiJ1EbjrOAqG+9YHHlGiQuup4uvpOZSw+8j7I01B67tzPTpk9vp2dqUhCqlssPHMnHixBoMXM3NzXfv3n369GnyoYWFBdVVlf4zhcFgDB06tFLlf4OCgjQHrv379xeJtCoDAQAAnw3U1aiutdFp9EHLn2tb1NKvdP0YgiB8DPldLA2oh8cSs8aUH7WS30eJmnAxNZd77Cn32NPW17W6fS6WK354kUCfUPobbcBNR7S7EUG+qfPqvnNrKV5S+tWcGourQSNK7ncUzeDNSJPK79AiVWowtjp+epGQVTLKZ8Jlz6SNr6oMt256m/6IluWupT42hlSOdFHJ4ji1UWvRrYRKb7yanmXnc4qugfVvtBoqz5Mr5r0qnSg70cnUr6oZDVNczKjRzhtpuSMexZQ3dPsg872clqZGelQxYTKA30mLVP0LZ79ztC8qRhX0ostXKDe8SdvwJo2+ZdBZfn5+DRs2LO9ZQ0PDVq1aVWqDPB4vt4Srq6vanyk5OTlv3rxTsr5CwcHBmlcYPXp0pTYIAACfAQSu1SVXKqfShqr4LOZ6L7sqRDlf278zLXNlRKrm9Y8nZje6Et7oSjjVRaOyJjmZ3m/ldr+VWw8rQ6mS0D7DeVtMxl1aiDXG0aStbpRpYTMI8h2dauYsVRJSZeE04yqjD4W9zq3hAUMWQVAD9cn5sq0xhd/+yenBpdNfWdWNlpML5Atokz+/dTazKpmo7K7P7WVdfKMkWyafFapa3EgbQ2gzvXNk8j3qJoeTbqSLyct1yLuTot+HaS5m5GXAZjC0vwbs9bh/RqSElgTYTAZjg5ctT13MphmDIAaVDNQXfpAjUzW0Of0hNIE8LfNeqQ5SVcd4Wlb2g6Jp/NtiM1JKxkgZDAb9pklZKgkUs2tZ0Isek/IVylGPY0c9jp0ZWsW/P/CBffvtt+U9FRAQwGZXLkXlzJkzy5cvVygUc+bM8fPzmzNnjoGBgcrPdBs2bKjU9ps1a6ZhTqynpyd9ei0AAHwhELjWgDPJOcdpVVhbmepPUFfPU7Mgy9Ksp0hxwbmKhgqz5QqyuFSVc4ZbmAh8ikZmLGhdarShJIgptFidwWCs97LVq/xX/BrHIAjyHXnRhgGrhkkQ01xLq/JuflvDw0qFpYNLAuONb9PJksWb36bnlZTfErJZZQsOV8GKiFQq6tZnM2e7F1dRmuFqTg0jLwpLTiyodOYnn8noZF560Z5NzlFpB0UnUSjJy1VD4+KaMtjOiLwMKhX4W/LYUiUx4P7bHFnxPZw6Iv7cd4tOacPbgO9UUpI6RyY/qrE+c5pUTp6W6ErOyNXAhMPqX1IUKk+u2FJ06eYrlPRJ2sPsjTWcmzPJ2fTmWK76vAet3SY7m1b/Tgp8RF999ZWvr2/184RJjx8/dnJyMjY2di1haGio9meSmVnpn1NtMJlMDUc1Z86cyh4wAAB8BjDHtWZ88zSuramQqhC7uK7V0cTsN1p/GTViMx1onRv3xWVWZ6iwPFY89tSSCqVMBtFFuz6xat1IF/8bnTa6ZP6kqz5vfh3L6VUd+62OXtaGHqLiMLVGYmcOg2hsJFhQx7JdyfzPaHFBjedDfl0y5KVQKtdGFY+up0nlu2IzRpQUTP7awWRz0UhsdRQolTNCEg40diQfjnY0WRqRIpYrhpYMlkaKC5ZrXQaZro6QR9b7IZ15t7bzB0Zd2GQJ5SpswbJoLPpJtmRmSMLfJVWyZria743LJEsQa4neQuZkUo64GhWeqma4vTFVqXh3XGZaSa74mqjU6a5m5N0KJwHX30z/fIr6acBiufKH0ITNDUsbjTgJuCs8bebWstgdl3koIetiSo6GYWTQTUwmc9WqVX5+fsp3bzAxGIzOnTtXalNyuZzJZDZo0ODBgwctW7YkF166dKlly5YDBgzYtWsX+XOPHj1Onz6dl1c45h8VFZWUlGRhUYk7QcHBwZs3by67vH379irli2scs8h73QV8YJXt1gbVOdX4+MD7g8C1ZkTmSb8PjV9Vv/j7rpDN+qeBbefbUVq+vG5J6EVKKmf4y4rH9nx3TRV3MsQa6iQ5CrhLPayJGjLteXwncyEVb09xMdsTl0k2YvmQyut8UyneBvww/1pkKxpLLpveISZaXND2RkR2aR+iGmDGZQVZFd81OJGUHUW7wbE6Ko0KXFuZ6rvrc8Pe7VJbBQcTsi6l5LQtisM5TMb82pYxEimvJLaZGRKv0qJWS3Xe7aKU+FGr9VT/wjYs+aWvjU4bam/crGiCK5vJ2Oht1/hquExZldMSSxu3/DAYRRWwqYerI0tnHETlSU8mZXctmUj/tb1JeYEr2YM6XSrf5G1Hr9JkwmWPdzId72SaIZXvjctc+jr5ZbUvTviQmjVrNmLEiI0bN9IXNm7cuFLxZGEz5CNHli1b1qJFi+vXr1MLyYeZmZlUFaiEhISTJ09KJMX3fcaPH1+pHQUEBPB4vPz8d3I0OBzOX3/9Rbxn9PcFAJWytghOGrwnuKdYY/6OSrtEy+8NtBBRg1oVMqBFSoV5leWM0gSYC882d9bwj2wE+mFkyxWjn8RSD1mMwq/43E/zpiafxXTT57np85wFXCpqzZDKl4QnN736mh5Y1ojBtkZU06O/S4ZbSfcz8+jzh4drnIuove+exytKhlkG2hpOLJkDeSU1lz6xtlKo+kOkgipFv7qDunKVBDH2cays5O14G+rNpDWMrZAhrTC4pEbvd2ijvZmQast8N118r2iCK+XvqDTq557WBlSsrtaRxGy3C6+mPo8LK5PdbcRhjXY0CWlXa10D20/0I//FWrx4sbGxcTXzhBMTC6fEq3SjIR/SaxcfPHiQiloLZxOcPVupvejr6/v7+6ssnDx5ct26dSt7wAAA8HnAiGuNURLEyMexT9q4UwnDyz2sTyflaDN7UOUrf+Um52ktNk+6/k3xN1cek/G/kumOVXYmOWfDm7SRJSOEHiL+j+7mP9domZkKbYtJf10y7MNkELNrlbYhqbLQbMkPoQnnUnKq08lTA6o0zuvc/FNJqhm2q6NSN5fUsx1mZzz7RWL1o59HWZJNb9PJ3xSDwdBnM0pa4MQRNeQ9XbRamveytLjUVFczES16rIIn2ZLlESkzSqouz6llcSAhqwqzc6k/BR/MeNrs+tXv3hMhCOJUUnZEboFLUdlzPRZzoK3R2ujSULasdKl8eUTq8ojUBiJ+kJUo2NKgsZEelXHHZDBGO5rUEfICbkVKPvHbFl8Oc3PzBQsWTJw4sTqBa+vWrdesWdO8efM1a9ZQC8mHHA5HKi2900d/6OLiUtkdBQUFnTx5knpobW09d+7cym4EAAA+Gwhca1KEuOB/oQl/1bchH5pw2X/Vt+l3v+I2AOkl89BIFrT0PLrDCVkTn8bWE/IteexOFkLq2/m11NzQnPzb6eInGifjxUik9KhyhIOxJa+6PSSnPo8PMBfa6xUnDP/obrEvPvNZdr60/Do9NWtbTMbpktmVnKoGrvcz8v59k7a2ZGZjXRHfksd5T1Grr6Gel2Fxq5K10Wll97E7LnOph7Vp0TVgq8cJMBeeqonpo7NCE/vZGNIjui1v06vTjiWt4J2L9n20utUe/cIeYGtUW8iq9gYLT5djUSY8j8Xc6GXb5kaENhM7qTmlVZ5tW2W2fHZwSSZwaoFsd5kiz4rCSy71t3rFadUj7I01B66UJ9mSJ9mShWHJniLeT+4WfW0MqcperUz1R9gbr9FuO6ALxo0bt379+ocPHxZOP7Gy8vHxqewWVq9e/ffff6ssFIlECoUiKCjo+PHjEomEjFdXr15NBcn+/v4BAQGV2lFQUNCECROoh7///jt6twIAfMkQuNaw1VGpfawN2pTU9elrY9guSv9iarlzyUjPsiRypZJV8l2wm6VohromE5kyBZXsF9rWvY6o+Nv5L6+Szla+Yenu2MwuRaWMM6RVH9LLkilGP4491cyZfMhhMlZ42rS/GUm1D/2QlAQRXlRBN/XdmKpCUqXyn+i0XlYGASUFq36rZ3UoITOpktvRBr0TSV9rw0BaYV4KPer/2sGkRgLXxALZr2HJi0qa7oplih9fVKUFDuVFzjtBbxcLg+UV9XD6MPbEZQwsakhTnVFAsVw58WncsaZO5MPmJvrrveyGPYqp8IX0gdmO5iITDoseyr5Xox1M2CXlspRK4liT4oOnE9EGgZsYCzyEvPJa76r1LDt/wIO3818lXfRzMS9prTTd1RyB6yeEyWT++++/fn5+BQUFXbp0qULRmoMHDxoYGPD5/KSk4htGTZo0MTIyCgwMFAgE7dq1W7ZsWXJyclpaWlhYWGHzLXf3sLAwhaLS/9HY2dn5+Pg8ePCAHOYdPHhwZbcAAACfE8xxrWFKgvj6cayYViFpuYd1hd8L8hTK0OzSr491RPx673+26rfP490vvHK/8Gp79Urmnk7O2ViSgVx4W91MGGQpyiy/RtT7I1MS5Dtqdu11FV4+9klsbslhG3JYVKmtGsRjMuhNPpsYC9qbC8v+MysJCQiC6G4lMi3TRbNq7tJKZ8VIpAnVK6f0KreAPoeztalAVFLw6eOa8zKJvAzyqpe/ejwpez9t0HKovXEvq+LxTA2eZJWeZA6T0bekM837xmYUloymHprx2GovrSYlWeikrx2qMon6eU7+GNr8dhd9Lma6flp8fX1/++23quUJk1WX6tevT5+AKhKJ/P39Z8yYMW7cuFmzZo0dO9bKysrOzu7PP/8sLN03ZQpBEPfu3aNPedVSUFBQYRaShcX27durcKgAAPA50Ykvmp+ZCHHBDy9Kx0u9DPW6atF4RqXhygDbD/R915TDGmFvPMLeuDrdcaY+j4+hVTD60d0i42OMuFLaFaUvjrA3tqZFgBWKypP+RPvF9bUxrJFOqnQ9rQyMuZWLQrlMJj3W1R35CuXRxGzqIZfJnOhcXPNJF7AZxHA7oxH2xsO0rpFW1uRncfTcgb/q26iUpCrraXb+S9oY5rfOpiY1dN9Bs2BLA6ozsPaG2BkXzXdWdb2FS14Xj7wuHs7lZIBffTeLhIP/SXTYmTNnyi789ttv+/Xr17Fjx8pujQw+Y2JiQkNDydq/QUFBNjY269evl8sLPywpKSkrVqxgMpmZmZn0A8jJyTl16lRldxccHMzhcPbv329nZ0dfLhaXFrEDAIAvBFKF34u/IlN7Wxu2NtUnH37nWnHv9XVv0mbXsqAaMP7gZnE3I48eGLwnrU31N3oXfiG4kZZ7IqmKu8ssTBiOOVmSMNzMWGDGZUsVSnqfzw9psrNpj6KYs+PNyPj8SuTZroxM7W9rRLZCKUz8rm9zMTUnpeYShul5wovCkg4nlFvRt5WJ/h8lLV6+djD+q0yhHV2w8U0afURxUR3LSHFB2amVH0VHc+Gmok6kMoVyS1Xb4cbly356kbiyZNa6DZ/zjRbB+cY3aUtK5pHWFfHPNXfucDPyfScMTyipFF2Yu/s8/mpaudMTgi0NZtUqLsxmwWN3szQ4VOY65DOZ5N8ivXJG0S1ot4Ri8qTvaUI41IipU6eePHnS3r60MS9p8+bNI0aMePHiRaW21q5dO6VSGV2kMCWke/fk5OSePXs2adKEWic6Orp27dqenp43b94srM5w+DC5fN++fQ4ODpUdd92yZQvVLZayadMmeokpAAD4EiBwfW8Vhh/FPG7jTvZW8TcTVtgYI6VA/n1owgrP4q/IbCZjr69D1ztRGnot1oi6NZSTfCo5Z9Ob0h6kf9SzEssVhswPMdZUFlUsqrIUBDHqUcyDNm5kuxpzHnt1fZv+99/WzFHxOR3Miyc/S+SKP16nqBTlonucJfmfmzmZM+xtqNfQgP9QY+Wtj+JUcs6xxKxuJQWBGAzGfw3tXATc/2LSYyWqechsBtHQUK++iL/xbfoHOLZ6Qk0dj7W3Oir1KzujxiX3MnpqkS28MjJ1pINJrZJPVkNDvUt+Lr+GJR1OzBKXCfD0mIzmxgJDDutg+XcxKlRLn+tvVnybLLVAtioqVUNv3rDcgmmuZtQ9sq/tjcsGrhRbPidE3STYP+pZ0aqLv/f7a1Bld+/eff78+cqVK3///XeVp/T09BYsWNC0adO0tErU1ho8eDC9mLCXl9fjx4/Lrta+ffv69esPHTqUvtDAwOCbb765ceOG9rubMmXK8uXLVRYqFIqtW7cOGjRIpbUPAAB83hC4vi/h4oIfXyT8WRKIUl8TNVgZmdrMWEDWlSFrmZ5p5nwpNXfr2/T98VnZRaEvm1FYqtTTgF/ZjNPyeIhq5vs92Sw0wFxkW5RbSBXO/fD0WYzawqpXc32ek/9rWPLc2sXVifvZGO2Ny6xys1O6YfZGVC3WvXGZGqJWMhF3S0z6tJIOoiMcjB8+iyd0z7gnsTdb8qk7BVwmc1FdqwV1LM8l59xMF+fIFSyCYcljNzbS8zHUE7CZ9zPyPkzgSh8SrA4FQYx5EnuvtRtZO42nxQdZolAOe/j2XHMXqh1OfQP+Dl+HXJnicELWy9z8HJmCz2TY6XGaGgkaGPDZTMamN2nVCVzHOZpSJXY2v03XELWSNcz3xmV+VTL439lCZMlll9e1q6Ehn174jcdkNDMWzHI371hSVCxfrpj/YTtgQaVERkYSBPHPP/+MGzfO1dVV5Vk3N7cDBw4EBAQUFBQ3FavQwYMHyXFUuqVLl6osKVt2mJyq2r17d+0D1x49epTdcmH7q3nzbt++ff78+T59+mi5KQCAjyUyMnLhwoW+vr7jx4+v2hZCQkLc3Ny43A/aqkA3fbmBqxmX1d3SoK6I5yLgUmMjhemOda0G2xlFigte5OSfTMqJEBf/d+6ox+liIaoj5Lnoc+mDORu87B5k5j3PllxPE19Pf2fWzV+RqX2sDVuWJAxrY8iDt7F50uklDSSZDIa/mdDfTPiPlyK1QJ4nV9rpscnBQM06mQsbGel5iPiNjUoDSC8D/ot2tVTWtC9/XlwPKwMvA76bPtdJj0s19mhrpn+2mXNYbv7jLMmu2Ax6EaZMmWLMk9jjJYVYNTNkM3taGdQT8V0EXNeixpKUK34uz7Mlz7Pzz6bkUDVabYpyGuuKeM4Cbh3a72u9l13uu6PZekyGsJw2ns56nM6Whb9EZwGXHrE3EPH3+DrczRBfSxPfTBcvCkvuY2NIrbDJ2260Q2GroSOJWVfTin/FIhazl3Xh8XuIeC1NSn/F37mYtTHVD8vND8stuJKaG5KT72cs6GFl0MCA72dSWhenpan+Ri/b+5l5e+NUaxe3N9NvaiRQ+d2NdjBxE/DuZYovpOReqqhINZ0tnx1gLnLX57rr8xoYlL5lJwHnXDPn59mSkJz8Y4lZZQdItRQrkbW+HnGuubOrfukvhclgBFiIqBLN5eEyGD2tDchjc9PnUhVxCwN7X4fHWXnPs/Mvp+beyywud2TEZnazLFpfyKNfA4W1fMtc2Obl3Nmx4LI6W4jc9XnuQq4n7Row47IvNnd+np3/PFtyMik7ijZn+1GWZGVEqjYJ/5RbGXkBtyKPN3Uyok1w1WczB2kx4daUw+pqKXIrOi31RKVvU8BiXC7+aEhOJeW8FhcIWcwR9sZtTPXJ8uCkYEsDax7nebbkdoZYJV+jq4XIx1DPQ8SjkuHJ5I4Lfs6nkrL3x2fdePcvGEEQs2tZfF2SRkEG21Txc9Lcl0n0cwUfnVQqPXToUN++fcmH5uaF/5tkZ2cHBwffunWrbDuZNm3a7N+/v0+fPvn5FdeXZjAYasdXtefh4aHlmq1atdq+fTuzzP93Z8+eXbBgQWE5iYgIaqFcLs/PzxcI3qk9BgCgCyHrf//9J5VKr1y5Mm7cOA2F3OVy+bZt25YuXRoZGWltbf31118PGjTIwcHh7t27AwcO7N+//8KFCz/s4esihvJD9dvUEuPo0w+zoy4WogpDrO9D4n97nUL+/I2TKTXVTa3zyTkdbhXe26ZzE3CftHVXmSfW9kbEZY2xR1tT/YV1LP1o4ZBmHW5GqHxDDfOv5UYLJLRxIy23xfXS7wGFgWhgPQONdWWaXw2/RStUS9rkbTecNpOTIIhzyTkdy5yZZkZ6N1u5aT6kJeHJ/ytpCzTE1mirj+ocrQp1vBl5jjZeNM3FjJo4qtappOzOt6PIw7ve0pUaICUdT8zqdqdwWldh+q4B/2Ebd817XxGRMuV5/P5GDr3KL/LU8260SqLmo9ZuGsarr6Xmtrrxzq9Js+F2RuRUT03rPHxb5VmgJAGLMcvdYpqLWYUDknfTxU1Kaj5bctkJnepqXn93bMaAB8Wp2i2MBddaqg4ZVUimUHKOP6Me9rIy2N/YUfNLvn0WtzLynUnF+ixGaLtaKinoQx681VyR25LL/q2e1Vd2RhV2HNnwJm3U4+I6vQHmwtMl08XLMys0YVF4YVfVp21VI3bK48w87yvh9CVxHetYl3+j6kB8Zu97xU2n77dy86HdN1ErQyr/+lFMdQaKq0YZVP8D7/GTU69evY4dO/722288Hi8sLKxWreKLpGnTpkeOHLGwKJ7hTHfq1KmePXtWOPu0V69eaus51a5dOzw8nCzOpAGPx9PT0xs4cGCFb6FTp04HDhwoG4hevXq1c+fOubmF/9/9/PPPc+fOLbxv9eLF8OHDt2zZUrt27Qq3DADwgUNWauGJEyc6d+6sdn25XN65c+ezZ8+W99e1bdu2Fy9efM9H/Qn4ckdcP1zCcGjC8pKEYS1dSi2MIb0M+AHmwgBzUUsTgUqmsUSuiJVIYyWylzn5m9+mlx0n+Yi+exbX0UxIJgx/um5l5K2MTJ3iUolBti+ZWK6c9SLx9/DkXtaGwVYGHiKek947I6hJ+bIIccHdDPFv4cnEJyhXrpz0NO6wus6oGiQWyIY9ipn1IqGvjWFnC1FtfZ69HocKYpVKZayk8LRcTMlZFlF8g0xHHE/KstVjW/LUf4rTCmSnk3NmhSZEYqxVJ02aNGnixIlXr16dPXt2x44dDQ0NyQK/t2/fbtOmzcWLF62sSqcokwIDA48cOdK9e/e8PNV7kZQuXboYGhr+999/RkZGJ0+epJabmJiMHTv28OHDkZGRGl5OrTxv3rwFCxbQv8yp6Nmz565du8omxV29erVLly5k1EqOLSckJKxZs+a3336ztbVF1AoAOmLnzp3Dhg2j/soJhcLAwMAePXr4+fmV9xIWi2VhYSEQCEaOHOnl5ZWZmblo0aLU1NSXL18W3rhv0QItwb70EVcek1Fhe8xMmZyqlqnPYhiWk4BKylcoU9XNWmQQhEpTlpQCeUElTzufydBnMblFI4AShbLCCqUWXBa7km3lC5RKlfK5VrySKXrlSC6QSdW9D0M2U58Waas9YA6DMOdWcN8kW6YgZ/aSCcDGlW8ronKqK/wl0g+17BHSn2UzCIuKjj9HrsiSKYw5LL3yqyunSeWSd2ckmnNZnPJ/d+VdZuXR5rylS+XVbHlaFodBGHEKL0IGQWTJFDnqipMxi64xzdvJUyipycDaXDNlKQkintaxls9kmFTmg09nzXund0wVzhufyTBgM8ls2zSpXO1kVG3+NJGnVPNFKFUqk9/9RFty2SyGVqea5K7PbWokaGykZ8ljsxiMXLniTV7BqaSc2+nij9jtCiOuFZJIJC1btrx//35h/k7btvHx8eRXH1LdunUvXLhQNnYlCOLixYtBQUFUZEjn7+9/+fLlr776avPmzQwGg8Vi9e/fv0WLFoUFzFavbt269e7du93c3Ozs7Bo2bGhqWlzjunXr1t9++62FhcXOnTsLM89nz54/f76enl63bt327t2r9uAHDx68efNmNlv1wg4PD/f19c3KKh3hFwgEBQUFMlnhp3vhwoU//vhjxacGAOD9y83NbdSoUXp6elBQUI8ePTp06MDjVZwFmZaWFhER0ahRI+rhli1b4uLiGjRoMGTIkApTt74QX27gCgAAnxwErtqIiYlp1KiRUChs0aKFhYXFunXrcnJyFApFhbHrtWvXevTokZr6Tqr85MmT169f/913323duvXNmzfGxsaDBw9WKBRkBSYej/ftt98eO3Zs8ODBs2bNKrzpaWWVkZFhaWnZoUMHf3//BQsWWFhYXL58uX79+k2aNDlz5oypqalEIinbiWfMmDFr1qwpO6/1+fPnXbp0efOmOJWdw+EMGjSoefPmMplswYIFNjY2N27c0OZ7IQDAh5GRkWFgYFD2rxlUEwJXAAD4ZCBw1VJISMiSJUv+++8/MtJr06ZNTk7O/fv3yew1Pz+/69evq31hVFRUr169Hj58SD50cXHhcrmdO3du2bJlnz592Gy2v7//4MGD5XL56NGjZTIZg8H48ccfpVJp/fr1MzIycnJy5s2bJ5FI/P39nZycTpw4kZmZWatWrZEjRx49etTOzk4gEPz77789evQ4ffo0mcNcmMPCZs+fP/9///tf2eMJDQ318/PLyCieT96jR4+GDRseO3bs7t27ZMHkPn36mJgUlxCrEenp6fRMZoFAIBQWdzKjy8zMpCpaiUQiPT29ssvJtkNla2KRwynkcDGfzzcwKO2zVXZcRS6Xp6S8M5tAKBSWV4kqJSWFukNhaGjI4/HEYnFOTiX6mZOzoCUSCX18WwWHwxEIBFreLEhLSzt69GhMTExBQYGenh45B5s6XSpU3j59cCU/P5+6YOjrczgcI6OK696pyC1CX2JmZlZemJGamqoyhZvBYDCZTJFIVFOFXsu+OyMjo/I2npWVVXZGOoPBYLPZhoaGlQ2WMjIybt68+fjxY7FYLBKJfHx8mjVrpq9fbpkV+jVmYGDA52tqTpGXl5edXYmWaebm5mqHFiMiIm7cuPH6dWGNDHd3d39/f7W33jQru2XqAtPmY6JfRJsdlf0FaThR8fHv9IwwNTUt+3tPS0uj/qoYGxtTm1L7oSgPj8czNDQs+zeqQip/oz4uBK4AAPDJQOCqpYkTJ8bHx4eGhtIHNnk8nlQqVSqVffv23b17d3mvzcvLGz169Pbt2y0sLDp37jxq1Ki1a9eePn2abEXD4XBev37N4/FycnLq168/f/78Ro0a6evrW1tbi8ViS0tLqVQqFouZTGZWVta1a9fq1q1br169N2/ehIaG2tjYeHh4vHr1qlevXhwO59ChQ/v27TM3N9+xY0eTJk3UHsy4ceP++eefwlx9a2vyW2ZCQnHRPhaLtXXr1uTk5MmTJxM1p3nz5rdu3aIeTp48ecWKFWVX69y586lTp8ifly1b9t1335E/9+jR4/Dhw9Rq9vb2ISEhZUPfevXqhYaGEgTRp08feuJ02e/WBQUF5ubm9K+nQ4cO3bJlS9lDSkpKsrS0LC319+iRl5fXwoULf/rpJ63fPSGTyVgs1tq1ayts3eHo6NixY8cePXp06dJFbbDx7Nmz6dOnnz9/ngzRKQKBICAg4Mcff2zcuLH2gevu3bsHDBig9kj4fL6NjY23t3ePImrvFKgIDAwkL2nK+fPn/f391a7s4ODw9q2aju4MBsPc3NzFxaVr164DBw4s23FKe/Pnz58zZw59yZIlS2bOnKl25d69ex84cEDtU2w229bW1sfHZ8CAAT169NAcVyckJMyfP3/9+vUqDbEMDAxmzJgxffp0tbGWqakp1fx506ZNw4cP17CLFStWTJkyhdBaenq6ym2Ia9eu/fTTT5cvX6YvZLFYw4YNW7BggbW1poqb2geuWn5MzM3N/fz85syZ4+Pjo2G12rVrv3r1ir5k+vTpZZtpk59ulRtAY8aMIf/i0bVu3frq1avkz3v27KHqxm/dulWlXbYG3bp1O3r0qNqLX7MhQ4Zs3bqV0A0ozgQAAPBZWbVq1d9//81kMn/88cd//vknObm4KBp5l53NZmv+Kqmnp7dt27Y+ffq4ubl5enoWdvBq2TIhIeHKlSv169evW7e4GHheXt769es7dOjAYrF++OEHe/viAuaRkZHbtm2Lj49XKBQHDx50ciqsaqZUKrdv337w4MHk5OSpU6eSX/uCgoJWrFjBYrHKG38jCOK3336rV69eZGTkuXPnnj0rrRBOFiyZN2/ey5cvw8PDly9fzmLVTHvzmvX27du5c+eqbUirJQ6HExgYSL/RcPz4cblcXvb9Xrp0ifrZ0dHRy8uLeJ+io6PXF2nXrt2xY8dUBoHv3bvn7++vdrRNLBYfOnToyJEj8+fPr5HJyRKJJKLIgQMHrK2tly9f3r9/fw3rJycnnz9/XmXh4cOHywtcy6NUKpOK3Lp1a/78+b/++ut3331XtbmI9Jsd1JLyAlcNZDJZdJGDBw96eXlt3bq1fn31ldjv378fFBSkMtxHysrKmj179vXr1w8dOvRxk/CXLl06c+ZMaoCXIpfLN27cePLkyePHjzds2PCDHU9ycvLhw4fPnj175swZcpJ/WU+fPlWJWsnfptrAtax///13+PDhzZs3r4nj/QwhcAUAAPh8XL16derUqQRBKBSKRYsWde/e/dSpU/R6v4sWLdLmW1GPHj1u3749bdq0vLw8DoczatSofv36ZWVl/frrr69fv+bz+Z06dfrmm2/Ile/fv//777/LZDKRSDRq1KjZs2eTyx8/fjxz5sycnBwPD48xY8YMGTKETI2bNWtWVlZWnz592rRpo/kwDAwMLl26dPDgwbJPPXjwgMzu++uvvyIjI3fu3Kk2p/ejW7ly5bBhwxo0aFDlLQQHB9MD19TU1OvXr7du3VpD4BoUFER8KBcvXvz222///fdfaklCQkLXrl0154gqFIpZs2Y5ODiQV0VNiY+PHzBgwLVr11auXFleDLl3716VQWCCII4ePap2aF1LBQUF06ZNS0hI+O233yr72tjY2AcPHqgsvHXrVnJyMtmKuWoeP37cpEmT/fv3d+nSReWpJ0+etG3bVnNy7KlTp2bMmLFy5UriI1m8ePEPP/ygYYX4+Pg2bdrcunWrXr16H/C4Cu+8jBgx4uXLl2ovsP3795ddGBYW9uLFizp16lS4caVSOW7cuPv375etUQcIXAEAAD4fUVFRffv2paZoKhSKQ4cODRgw4Pr162Rxo65du06fPl3LrTVt2tTT0zMyMtLR0XH79u3Lli0LCwtbsmTJDz/8oFAozpw5M2nSJA6HI5fLvb29yTHPnJycDRs2vHr1SigUenh4uLq6kt/jQ0JCZs6cyWQy8/Pzra2tZ8yYof28xJUrV547d44eBfH5/IKCAvrX7mPHjrVp04aspaxrZDLZuHHjrl+/XuW6oF26dGGz2fRY68iRI5oD1+7duxM1Z8yYMR4eHtTD+Pj4s2fP0s/2pk2bFi5cSHUJXrt2bVJSEvWsqalphw4dBAJBbm7uyZMn6b/KiRMn+vv729hUrmtghVatWmVqavrzzz+rfZYsc60iMjLy6dOn5Y1Paun33393c3MbM2ZMpV519OjRsqVSFQrFsWPHRowYUZ3jkUgkvXv3vnbtmq+vL7VQLpcPGTKE/vFhMBiBgYGWlpZPnjyhh9B///13YGBg2bj3Azh8+DBZ7I1Sv359X1/f9PT048ePU5+F7OzsoKCgO3fuUMXMa4StrS19uDszM/PAgQOPHj2iloSFhR09ejQ4OLjsa/ft26d2m0eOHNEmcCVvK6xYsWLatGmEbvAsyrvREYjmAQAAPgcFBQXt2rVLTEykL1QqlTt37qxbt26tWrXy8vK2bNlSqfBJX1/f09MzISFh4MCBI0eO5HA4UVFRhw4dEolErVu3DgwMLCgoYLPZcrn85s2bKSkpDg4O3377LZmWzOPxZDLZpUuXcnNzycg2Pz+fy+VWNn6zs7ObP38+Pb05Pz+/7Bf9x48fE7rq5s2b//77b2XjGYqRkVHr1q0vXLhALTly5Mgff/xBXycpKYmcNEuWZSpvKHv16tWap+epzbju1q2byhDu7Nmz3dzcqERTuVy+d+/eiRMnkoE6ffTV39//8OHD1GB4bGzsuHHjjh07Rj7Mzs4+fvz46NGjiUoSCATUvN/w8PBdu3YtWLCAXkJp8eLFX3/9tYODg8oL3759W15lssOHD1cYuHp6elKly3Jzcy9fvvzjjz8+f/6cWmHq1KmBgYFl91upPGFquTaB6/Dhw8kTLpPJbt++/dtvv504cYJ6ViKRTJ06lT5HdOPGjU+flrbwcHR03LdvH9WFZevWrSNGjCDPpFwunzhx4suXL2uqBhV514CcPqAWOT9ZIpFMmjSJniE8bdq0JUuWkBdnaGjosGHDyPJsZN2mBQsWLF++vKaOkKzUpTJzfvLkyS4uLtTkXoIgrl+/XjZwffHiBf1iqHLu99y5c/v160fNv9BS7dq1N2/eXN6zxsbG5A9//vknVe5ORVRU1NChQ+nV6YKDg6uQsv7+IHAFAAD4HLx48SIqKqrscpFIFBoayufzx44dW4X6q2SHG6lUyuFw/v33X7KvYEZGxrx588hSJenp6efPn2/SpImpqemjR482btzYokULd3f3+Pj4Cxcu+Pn5GRkZ7d69Ozc3d8CAAe7u7lU4gEmTJm3duvXFixdKpVIsFjMYDH19fZVEx+okVX4A//vf/3r27Fnlg+zevTs9cC2beUgfbu3cuTOHw1G7nbp16zZr1oyoNoFA4OvrS8WfZC0o8od79+7FxcVRy7t27UpP4ba1td2/f3/Hjh0tLS07F6lCeVgSlUtZp06dn3/+2cnJiR7m5efnr1q1qmzi7u7du6m7Hv7+/iq3A7Sp0EPt19DQMDg4uG3btj4+PmTBWzKa/emnn8iC3trIycm5ePEi+XPTpk3v379PDSeePXs2Ly9Pwwxwej1h8sDatGnTqlWrnj17HjlyhFrhypUr9+7do4em9Jf/8ccf1FMEQXz11VfXrl1bt24d+TAqKmrHjh2aKzBVSoMGDSrM7P3vv/9iYmKoh/b29osWLaJuqdStW/fs2bO1a9embtKtWbNm9uzZNVtdXIWhoaGvr+/Zs2epJSoVrcrmCatcXbdu3UpKSqKyEjTLzc2dPHmy2ikSGujr62vz6S5v4FcsFo8bN44etdarV2/btm061UIW/YUAAAA+B7Vr13Zzcyu7/Pjx4/Xq1ZNIJCtWrPDz8ytvQEAzMhAKDAxs2LBhrVq1evfuvWTJkt69e0dGRjIYjKVLlw4YMKBjx45ff/31qlWr7O3tnz59yuFwli1b1rdv344dO06dOnXkyJFVnrXFYrHIUihisZggiCZNmowfP15lbPCjJDRqLz09vTq5f2XHdlSG6eiBq9oMxhqnUraHarCh0p9j1apVKoPhXC738uXLe/bsGTFiRJWj1rKGDRtGz2cmCIIeNqjNE547dy59UEsl5NaSgYGBSri7d+/e9PR0LV9+6tQp6tT169ePHniIxeJz585V9niYTObWrVtr166t9lQkJCTQB5zd3Nz69OmjsgWVJfRo7cNQ2ePo0aNVhnwNDQ3pKQD5+flU0d33R6VGlMoZLpsnvGrVKvpnhMz91n53hw4dIosAfzAjRoygf1SNjY0PHz6sTY3uDwmBKwAAwOeAx+Nt2bJFZXzGyMiI7MgyduxYW1vbO3fu+Pj4zJ8/v2xxGm3Y29sHBwdLpdK1a9cmJCQ4OzsPHjy4S5cuYrH48OHDGzduPHv2rFwub9my5YgRIwIDAyUSya1bt8gBLhsbG2dn5yrsND4+vnPnzitXriQbb3I4nN69e+fk5OzatYsaOnBxcVm8eDGhSxgMhsroytatW+nhZaU4OTmpZLHSh9TogSuHw+ncuTPxnqWkpKh01DAzM1PJSCRFRkb6+Pj07Nnz33//JcfM39MhMRiMnj170pc8evRIpRvtq1evqDmcBgYGfn5+9CBNqVRWLVTo3r07/TaKRCLRPkSh/x47FSnvWe0ZGBiQGfsUKlX4wIED9ABMbd64So+ZK1euEB+WShSqtrDZhzxIhUJx9OhRKjmZnGZftv5ZREQElXdAFmAPCAjQ/rcZEBCgcmvvm2++IW/VfQCLFy/es2cP9ZDFYu3atUvtndCPC4ErAADAZ8LPz+/atWv0dNyOHTteu3atefPmL168aNq0KZlxN2fOnMaNG1NT9SrL29t73LhxcXFxZ86cOXfu3NatW+fNm6enp+fl5ZWbm/vdd9+tXr36zJkzx44dO336tJeXV3Uyzfbs2ePp6Xnq1Ckul7tkyZINGzbMnz//4sWLoaGhEyZMILue1KlT5/Lly7qWKqxUKss2OB0/frzaDENtqNRbIqvOlp3g2rp1aw0J4b1797ZUZ/369dofiVKpnDx5skqqNpVN2rBhQ319ffpTZJGwMWPG1K1b18TEpF+/fnv37n0f38hVoj65XE6fzKky3Orv789ms6mWmNUJFI2NjVV60mpZJ0wul1PzUe3s7Dw8PFTewrFjx6oW6vfv358+SkkFVPTpr+XV3VH5KMXExFRhILo8YrE4Rx3qVlp0dLTKRH21qcUqB3n79u2aOkKymJw9DZkTTt0EYTAYK1eutLW11TDcSv4eVa4uMve7vJ0+ePBApXlydHT0vHnztD/sJ0+eqP10VzhX9uTJkyqlsBYvXqwSdesIBK4AAACfDx8fnwcPHlBd6QMDA18XuXz5sp+fX3Jy8p9//unp6fno0aMmTZqQbWmqvKOAgAA9PT0jI6NffvklICDA19e3R48eK1eu9Pb2jo2Nbd26dY8ePSqcoVeehw8f9uzZs3///mRBlP79+y9ZsmTkyJFXr14lm5S2aNFi586dZNseOzs7Qvc0a9Zs7Nix9CUvXryoQrsUtQnA9MxD7fOE09PTk9TRHEbOmzevM427u7tKYd7u3btTw2IcDofqk1RWRkbG3r17+/XrZ2dnV7UoUYOy44fkKD1l165dKqFFs2bN6F/rL1y4oPKSqu2auo+g2bVr11JTU8mfyTjB19eXGrsmM3urFpKZmJjQG/lSb0qlcavKuCVJpSUv2dmVqCGNGzcWqUPNDlVJNSfn2Fd4kDV4hARBSKXSGBr6PZrWrVtfvXpVbTmxsoFrcHAwPVtYc+53SkrKzJkzVcp6LVu2TKV/tQYymUztp1vlRoCKsLCwQYMG0cfhhwwZon3x+Q8MgSsAAMBnRSgUbtmyZdu2bSKRaPz48T///HNSUlJQUJCTk9OZM2fGjRtnYWHx8OFDa2vrRYsW2dvbT5s27e3bt1XbV4sWLYKCghQKRWZmplgszsvLi4yMrF+//ogRIwwMDKq2zStXrgQGBvr4+Bw6dIjBYMyaNcve3t7FxcXb25ucspuRkfH3338fPXp06NChBw4cqPKOPoDFixerfO1euHAhVcinUho1aqTSNoaa5vq+J7jev3//FI3K8Tdp0kSl3s/s2bMrLMCTnp7eo0cPldrI1VT2Lgl9fPvRo0cvXrygHgYGBpKjZ/RsYYlEopICrSWVQWaJRKLNq+ihO3k8TCazY8eO5a1T5UOiKu6ohIVaTjvX8u3UCGrGb6UOsuyr3pPw8PCwsLCyy9+8eUPlEgsEglatWpFzcSuVLayvr7969Wr6EplMNn78+PeXYJ+dnd2jRw96keFGjRrRq4LrGgSuAAAAn6HBgwc/evSIDPbs7Oy+//578rY6mcI6f/78CxcusNlssVi8bNkyFxeXwYMHVzl5WCAQGBoaCgQCPT09Z2fnKkeSJ06caNWqVZs2bU6fPm1paUnO6ly4cGFmZub9+/d/+OEHkUjk7OwcFRUlEomOHz8+a9Ysnap4WZahoeGff/5JXyKRSMi2MZXFYDBUptWdPXuWjCiowLVBgwYaeo28Dz/99NOlS5dUKrgIBIJ79+4tXbpU86xmpVL5448/PnnypKYOpuxgKX28iz5KXKtWLepE1Ui2ML05bdk4tjzUvlgsVocOHcifa2Saq8ohUWnDKrE9vYEQhV5XllReker3oWyYqs1B0itXv1dxcXEjRowo23WGXk+4bdu21IWncnVVmPvdrVu3Xr160Zdcu3atyn+ZNVMqlV999VVISAi1xMrK6tChQ3w+n9BVaIcDAADweXJxcbl27drs2bN///33KVOmjBs3bsOGDdbW1u3atcvNzRUIBObm5pMmTXr27Nnu3bt3FPH39582bVpgYCCT+eFubScmJu7evXvjxo30mpZGRkZTpkx58+ZNdHT0iRMnTp48mZeXt2DBgjdv3jx79uzhw4eVapX5EfXv33/z5s2nTp2ilpw+fVptu9QKBQcH//PPPyqZh02aNKESUyscbp02bZraaqh+fn4aXuXq6mpoaEj+HBsbS888ZDKZarPB9fT0pk6dOmXKlGvXrp0+ffrMmTMPHjxQqctKhh/Tpk2rqbq1VOGlsvGMUqmk5wk3aNCAmv6qr69vYmJCteg8fvy4XC6v7C+IamlDUqlvrFZISEh4eDj5c61atcis1LLpu8+fP3/9+rWrq2uljictLY3+aaLOg0rPGJV4m6Qye1ntUHaVubu7q9SjJlETs8vuKycnp2xcqnLkKiXBqn+Q9CQCiURy5cqVxYsXUxn1I0aMMDQ0pBcDoweuderUoa4uZ2dnJpNJXflk7rfmpjUrV648e/Ys/Q1qOSHcwcFBbT+n8i7mefPm0YuTc7nc/fv3l527q1MQuAIAAHy2OBzO4sWLBw4cOGXKlJUrVxIEsWHDhjlz5rRp08bd3T0/P9/AwGDnzp0zZ87My8s7ffr0hSKWlpa9evXq27dvmzZt3l8Em5WVdeDAgR07dly4cKHsoMrLly/nz58fHBy8ZcsWb29vLy+vs2fP3r9/f+nSpTWbX6pCZQhX7WiP5peU9ffff3t4eNDrsmiz2bLat28vFArpccWRI0foX2pVCjiV1bVr13bt2lV2v8uXL6cGe8kZqtRTa9eu/eGHH8obomEyma2LLFy4MD09/ebNm3v27Pnvv//og06XL19WG5lUgUrRZjabTc28vXHjxps3b6in9hVRu5GUlJQbN26QqZ5aevLkycuXL+lLfH19K3wVfSg1NDRUbe1cas3vvvtO++MhCOLgwYP0yuHU8TRt2pRegJc+2kahJ1ST4+cVVvfR3qFDhzSnkTs7O/N4PHrq74sXL8pOc1Vp69W0adOaOkLyLatssE2bNk5OTlTtAIIglixZQgWucXFxN27coJ5aVqS8jR85ckRz4Gpra7tgwQJ6XWgtU4XNzMzUTr5V69ChQ7/88gt9yerVqzXfwNIFSBUGAAD4zHl5eV28eHHfvn3Ozs5jx449c+YMuXzgwIFk/uTvv//esWNHBweHmTNnkkOga9as8ff3t7GxmTBhwsmTJ2uq9kleXt7Zs2cXLFjQrl07CwuLESNGnD171sjIKCAgYPXq1WSSJI/HI78RRkVF9e3b18TE5OHDh2fPng0ODn7+/PnXX39NvE8qMVh0dLTa1ehfJdWOINE5OzvPnj27+sfG4/FUpswdO3aMGuuztbXVJl6qpqCgIGr0lSxovGPHDg31Y6mHxsbGXbp02bx584YNG+irSaVSekhZHSqVbxo1akSl7NKHWytU2ezcjRs30h8KhcJu3bpV+CqVTrw1siZl06ZN9Idt2rQhf+jRowd9uUrVZbUxYZMmTT5kqjCPx1O5jNW2nlY5cpX39T6oRJu3b9+OjY0lfz5w4ID201C1+W1OmjSpUaNGxHsTEhIydOhQ+jFPnDhx1KhRhM5D4AoAAPBF6N27d2ho6MyZM3k83vbt2wUCwZgxY8iBgj59+uTk5Jw7d27ZsmUMBmPx4sXkV1Uygu3SpYuJiYmPj8+QIUM2bNgQFxeXViQ9PV3D7pRKJblaWlpaSkrKtm3b+vfvX7t27YCAgNmzZ1+6dCk/P9/a2rpfv35z58719vZ+8uQJWRcnPz//4MGD5Ea2b9+elZXl6+t79uzZw4cPq1Qneh9UJuiqjD6pDWi1mRI2ffp0bdJHK6SSDBwfH0/lNHbr1u0DzPjl8/m9e/emL6FP4hWLxWfOnJk1a1aLFi2MjIz+/vvvslto27atypIKI39tREdHX79+nb6EmjUql8vpPSprNnB99uyZSkGdQYMGVTiAnJiYeOfOHS13cf36dSqTWRubN28u71Q0a9bM0tKSWn7v3r2yV/iBAwfoD1u2bEl8WCp7pGfhkp49e0ZPhLazs3uvYV55QT6VQ1H2CDUICQmpsDwbk8n8559/qjahoEIZGRk9evSgpyK3bdtWZSq+zkKqMAAAwJeCx+P9+OOPY8aMWbZs2erVq/v37y8UCrlc7qxZs8j4RyaTBQYGWlhYsFgsmUw2bty4R48eubi4bN++/WGR7du30zfYsWPHli1blk0nlslk58+fv3btWtljYDKZfn5+vr6+V69e9fHxcXZ2njx5MpmoxmAwVAYuyD6x/fr1+2BFmNq2bUsfEgkPD798+TI1YEXas2cPPTW0YcOGFW6Ww+H8888/rVq1qmaB0G7durFYLHqmMVWRqMI84ZoyZMgQ+hjj06dPz58/3759ezLvt0uXLtRTv/3229ChQ1XyPM+fP09/aG5u7uLiUs1DOnfu3JgxY+hzaPX19SdNmkT+fOHChaSkJO239urVqxcvXtSpU6fCNV+/fj18+HB6Uq6xsfH8+fMrfOGxY8fKzvgtj0wmO3HixJAhQypcUywWr1279vvvv6cv7NKlC1nnjPz0BQUFUW17ZTLZtGnTDh8+TJVEOn36tMrHVqW80AfQr18/eteoixcvXrhwwd/fn3wok8mmTp1K/wgEBwe/778PiYmJM2bMoC9hsVhkL9mkpKSrV69Wamva5H77+PhMmjRpxYoVRI1SKBQDBw6kF0Z2cnLau3evlvWlP7pP4ygBAACgppiZmS1atGjGjBn//vvvunXrlEplRETEoUOHCILw9vb29fUlK3aamZkFBQW9evUqOTmZei2TyQwMDHz58iU5aHC2iDY79fDwMDQ0vHHjhpeX14wZM3744QdPT8+9e/c+f/587ty5Mpns9OnTw4YNo8p1Ojg4fP/996NHj/6QaYpk+KfyndLf3799+/Z9+/a1tLRMTU3977//6HMpHR0dydLNFWrRosWoUaOq2WrC1NTUz8+v7BdloVBIfbPXYNCgQZrHh1+/fl3hrOY2bdrY2dmRlYRIy5cvJwPXjh07uru7U1+LU1NTvby8Jk2a5O3tzefzxWLx0aNHt2zZonJIVYg6pFIpmX2dk5Nz4cKFsqWJ58+fTw0t0usJs1is+/fvly183adPH3ptpyNHjqgNXBMTE8n9SqXSyMjIAwcO0KNWBoOxZs0aCwuLCo+ffnNkx44dZSc9zps3j36iDh8+XF7g+uDBg9mzZ8vl8pSUlP3796uMzRoYGKjMCR85ciQVuJKlvL28vL7//ntLS8tbt24tWrSIvnKnTp00TL6dMWPGvHnz1D41f/58bSJttXx9fdu1a0evd9WlS5dZs2Y1adIkISFh8eLFKqPENT59ICEhgcrtz83NffTo0fXr1+mtlci+u2TO/KFDh6go2snJ6cKFC2U3uGTJEnpZtcOHD2szaXnBggX79++nf9A0e/bsmYY63h06dPj333+XL19OLxRHDsA2btxYw2Z79eq1dOlSQjcgcAUAAPgSGRsbz5w5c8aMGefOnVu7di2Z++rg4LBkyZI1a9YQBFG3bt0///xz3bp15HBNixYtbt68qVAovvrqqwkTJpAZetOmTfv111+XLl2anp6+bds2U1PTIUOGJCYmzps374cfftizZ8+UKVN+/vnniIgIY2Pjbt26PX369OHDh+Hh4W3btuXz+SwWKyEhoXv37gcOHPDw8IiNjWUwGB07dpwwYQI5tPjhT4uzs3OrVq3okaFCodAQn1dqnHPJkiWHDx+u1OhfWcHBwWUD14CAAG0SbhMSEjSvoM2AMJPJHDhw4O+//04tOXHiRFhYmLu7O5vNXrx4MT2XOCkpac6cOeVtyszMbO7cuUTlSaXSBQsWlPfsuHHjqMAgPz+fnvvatm1bLy+vsi/p37+/SuBKzvdWkZycrGG/ixYt6t+/f4UHn5eXR03HNTU17du3b9nxrqFDh9ID19OnTxcUFFBdbegeF1G7Iw6Hs2/fvrp169IXNmvWTCUsDAkJGTZsWNmXc7lc+m+5rJQiap+q5qz4pUuXNm3alOp5k5+fX95V1KlTpxqf2p2YmKjht0yiCjXRq3xNnjxZbejYoUMHeuBK5n6rVHguSygUrly5UqU7jgYFBQVRUVGaP/uRkZEqyzOKaNhsNf9e1SzMcQUAAPhykYHi/v3737x588svvzx69EgoFL569UomkwUEBNy9e/fUqVMCgYAslUQmN9aqVYtMT01JSVEoFElJSWKxeMmSJW3bto2IiLC2tp43b55CocjMzDQxMVm9ejVZesfc3FwsFm/ZsoXBYDx69CgrKyspKcnHx2fRokU2NjZcLveff/4xMzN79erV6dOnu3fv/lGiVtLu3bvd3Ny0WdPIyOh///uf9ls2Njau/tiF2lD5g+UJk1QG05RKJZXT2KtXr4EDB2qzEQaDsXr16pptZCIUCtcUoZacPHkyMzOzwsRXleU3b96kJxpUSCAQbNq0ScuL4ezZs9T0yJ49e6rN0mzTpg195DY7O1ul406FPD09b9261bFjx7JP7dy5s8L8djabvXbtWirH+ANr2LDhkSNHKmyH26hRI3rfmg+mT58+5B2KtLQ06vdiYGBQXn2j5s2bl8391mZHPXv2rLDH1RcFgSsAAAAUdo+cPXt2VFTUhQsXDA0NGzduPG/ePHNz81mzZpGDKmQJTR6P5+npqXK+9PX1N23aVK9ePQ6H065du7Vr1zo6Ol66dGnUqFHr168nG656eHisXLnSzMxs9uzZERER9evX9/DwOH/+/PXr1zMzM7ds2RITE7N06VItI8b3ytra+vbt22PHjtWcNOvn53fx4kWVrpsVGjJkCFUpp2rc3d1VslhZLFbXrl2JD6hBgwYqIc3mzZupcZv//vvvjz/+oDpzqmVubr5u3Tp6Z52qYTAYenp61tbWgwcP3r59e3R09Lhx4+gr0OsJs1is8savnJ2d6QN3CoXi2LFjmnfN5XINDQ07dOiwZs2aiIiI4cOHa3nM9Dzh8gLpsodaYTVaFoslFAo9PDymT59+4cKFhw8f+vj4qF3T0tLyypUrc+bMKZsyTfLy8rp8+fKIESOIjycwMPDu3bv0Xql0ZmZmCxcuvHTpEjnR9ANgMpl2dnatWrVauXLlzp07yfz2w4cPU7nio0aNEolEal9ra2ur0lJI+0rRq1atqjCA/3KoVkH46BhH1RTmBgAAKBzYCfo4t/+/TKmpqadPnz5+/Pjp06dTU1PJhfb29kePHm3VqlVBQYG9vf3EiRO/++67NWvWjB8/fvHixTdv3jx06BCXyxWJRFwud8aMGX/99VejRo0ePHiwaNGiYcOG2draWllZPXjwwNfXt3ORhg0bfrDCS5UVGxt75syZ06dPv3r1Ki8vT6FQ6Onp2dvbBwYGdunSpbzpZNQ3Kw3vS5t1NKN/f9O8kUp906M2pc32VbassppMJrt9+/a5c+cuX76cnJxcUFAgEAicnZ1bFGncuHFlB9XVvhFtTqD2Z7u8d11219W8aLU8pPd9PGlpaRs2bLh06dLr168ZDIajo6OPj0/Xrl1btGih5VFV6kKq2nE+ePBgx44d169fT01N1dPTa9CgQcuWLYcMGVKz4VyFb6rCT0HVri4tP8jl7UWp9ae7vN+I9i/UBQhcAQDgk4HA9aNQKBTPnz8PDQ19UeLVq1e5ublt27a1s7M7f/58hw4dLl68KBKJ4uPj+/fvHxISEh0dbWtr6+HhsXv37uzsbCsrq1q1arkXqVOnTps2bTQPxwEAAKhA4AoAAJ8MBK46QqlUxsTEkBFsZmZmfhGJRCKXy7lcLq+Inp6ek5OTu7u7m5tbeRl0AAAAWkLgCgAAnwwErgAAAF8mFGcCAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAANBpCFwBAAAAAABApyFwBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAANBpCFwBAAAAAABApyFwBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAANBpCFwBAAAAAABApyFwBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAANBpCFwBAAAAAABApyFwBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAANBpCFwBAAAAAABApyFwBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQylUvmxjwEAAAAAAACgXBhxBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAANBpCFwBAAAAAABApyFwBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAANBpCFwBAAAAAABApyFwBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAANBpCFwBAAAAAABApyFwBQAAAAAAAJ2GwBUAAAAAAAB0GgJXAAAAAAAA0GkIXAEAAAAAAECnIXAFAAAAAAAAnYbAFQAAAAAAAHQaAlcAAAAAAADQaQhcAQAAAAAAQKchcAUAAAAAAACdhsAVAAAAAAAAdBoCVwAAAAAAACB02f8BfSWaIokQot8AAAAASUVORK5CYII=" alt="UAI FIC" />
+    <img class="uai-logo" src="data:image/png;base64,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" alt="Universidad Adolfo Ibáñez — FIC" />
   </div>
 
-  <h1 class="doc-title">DermaGuard <em>AI</em></h1>
-  <p class="doc-lead">
-    <strong>Guía completa del proyecto, guion llamativo para el stand, pitch seguro de 1:35–1:45 y 16 preguntas difíciles de jurado con respuestas respaldadas en evidencia real.</strong><br/>
-    Equipo: <strong>Agustín Zapata · Pietroangelo Zancudi · Tomás Calquín</strong>
+  <p>
+    Este documento reúne todo lo necesario para presentar y defender <strong>DermaGuard AI</strong> en la feria y en el pitch finalista: una explicación completa del proyecto de punta a punta, un guion atractivo para conversar con visitantes y jurados en el stand, el guion cronometrado del pitch (calibrado a <strong>1:35–1:45</strong> para dejar margen seguro bajo el límite de 2 minutos) y una ronda de <strong>16 preguntas difíciles con respuestas respaldadas</strong> en evidencia real.
   </p>
 
-  <div class="kpi-strip">
-    <div class="kpi-cell">
-      <div class="kpi-num teal">0 fotos</div>
-      <div class="kpi-lbl">Enviadas a la nube</div>
-      <div class="kpi-note">Visión local y redacción de RUT (100%) en el borde · Ley 20.584.</div>
-    </div>
-    <div class="kpi-cell">
-      <div class="kpi-num crimson">86.7%</div>
-      <div class="kpi-lbl">Exactitud 320 × 3*</div>
-      <div class="kpi-note">960 corridas (85.9%–87.2%) · Sens. N1 94.6% · κ = 0.85.</div>
-    </div>
-    <div class="kpi-cell">
-      <div class="kpi-num azure">33 IaC</div>
-      <div class="kpi-lbl">Recursos Terraform</div>
-      <div class="kpi-note">8 Azure + 25 GCP Santiago · Google ADK 2.16.0 · 52 tests.</div>
-    </div>
-    <div class="kpi-cell">
-      <div class="kpi-num">&lt; $7 CLP</div>
-      <div class="kpi-lbl">Costo proyectado</div>
-      <div class="kpi-note">~$6.90 USD / 1k nube · $0 tokens en GPU local (FinOps).</div>
-    </div>
+  <div class="toc">
+    <p class="toc-title">Contenido del documento</p>
+    <ol>
+      <li><strong>Explicación completa del proyecto:</strong> problema clínico, arquitectura híbrida Multi-Cloud, orquestación con Google ADK, los 8 casos borde, evaluación 320 × 3 y mapa frente a los 6 criterios del jurado.</li>
+      <li><strong>Guion llamativo para el stand:</strong> gancho de 15 segundos, explicación express de 60 segundos (ideal para visitas rápidas y fichas) y coreografía de demo en vivo de 3 minutos.</li>
+      <li><strong>Guion del pitch finalista (1:35 – 1:45):</strong> texto exacto dividido en 3 bloques (uno por integrante) más un Plan B de emergencia si el tiempo se acorta.</li>
+      <li><strong>Ronda de 16 preguntas y respuestas:</strong> respuestas concretas para jurados de AWS, Microsoft, Accenture, Cencosud y criterios de Magíster.</li>
+    </ol>
   </div>
 
-  <div class="toc-grid">
-    <div class="toc-card">
-      <div class="toc-num">Parte I</div>
-      <div class="toc-title">Explicación Completa del Proyecto</div>
-      <div class="toc-desc">Problema en Chile, flujo médico vs. modo técnico, arquitectura Híbrida Multi-Cloud, 8 casos borde, IaC, observabilidad y resultados 320 × 3.</div>
-    </div>
-    <div class="toc-card gcp">
-      <div class="toc-num">Parte II</div>
-      <div class="toc-title">Guion Llamativo para el Stand</div>
-      <div class="toc-desc">Gancho de 15 segundos para frenar visitantes, explicación express de 60 segundos (ideal para fichas) y demo guiada de 3 minutos paso a paso.</div>
-    </div>
-    <div class="toc-card crimson">
-      <div class="toc-num">Parte III</div>
-      <div class="toc-title">Guion Pitch Seguro (1:35 – 1:45)</div>
-      <div class="toc-desc">Texto exacto dividido entre los 3 integrantes con 15–25 segundos de colchón, plan B de recorte rápido y qué frases evitar ante el jurado.</div>
-    </div>
-    <div class="toc-card azure">
-      <div class="toc-num">Parte IV</div>
-      <div class="toc-title">Ronda de 16 Preguntas y Respuestas</div>
-      <div class="toc-desc">Respuestas directas para jueces de AWS, Microsoft, Accenture, Cencosud y criterios de Magíster (Cloud Logging, Retries, Secret Manager, NSG).</div>
-    </div>
+  <div class="note warn">
+    <strong>Regla importante de alcance y honestidad:</strong> Frente al profesor y al jurado siempre describir DermaGuard AI como una <em>herramienta de apoyo cuantitativo y priorización</em>, evaluada mediante <em>validación técnica controlada sobre 320 casos sintéticos</em>, con <em>proyecciones de capacidad de cómputo y cuotas cloud</em>. Nunca afirmar que está validado clínicamente en pacientes reales ni que reemplaza al dermatólogo.
   </div>
 
-  <div class="callout warn">
-    <div class="callout-title">Regla de oro del equipo (nunca olvidar frente al profesor ni al jurado)</div>
-    Siempre hablar de <strong>"herramienta de apoyo cuantitativo y priorización"</strong>, <strong>"validación técnica controlada sobre 320 casos sintéticos"</strong> y <strong>"proyección de capacidad de cómputo y cuotas cloud"</strong>. <strong>Nunca</strong> afirmar que el sistema ya está validado clínicamente en pacientes reales ni que reemplaza al dermatólogo.
-  </div>
+  <!-- ==================== SECCIÓN 1 ==================== -->
+  <h2>1. Explicación Completa del Proyecto</h2>
 
-  <!-- ==================== PARTE I: EXPLICACIÓN COMPLETA ==================== -->
-  <div class="part-header">
-    <div class="part-title-wrap">
-      <span class="part-roman">I.</span>
-      <h2 class="part-title">Explicación Completa del Proyecto</h2>
-    </div>
-    <span class="part-tag">Dominio técnico y clínico de punta a punta</span>
-  </div>
-
-  <h3>1. ¿Qué problema real resuelve DermaGuard AI?</h3>
+  <h3>1.1 ¿Qué problema real resuelve DermaGuard AI?</h3>
   <p>
-    En Chile, detectar un <strong>melanoma cutáneo</strong> en etapa temprana cambia radicalmente el pronóstico de sobrevida. Sin embargo, en la atención primaria (<strong>CESFAM y postas rurales</strong>) existe una brecha severa de dermatólogos y listas de espera prolongadas. Comparar un lunar entre dos controles fotográficos (<strong>T0 basal vs. T1 actual</strong>) a simple vista es subjetivo y difícil cuando hay vello, reflejos, distinta iluminación o fototipos oscuros.
+    En Chile, detectar un <strong>melanoma cutáneo</strong> en etapa temprana cambia drásticamente el pronóstico de sobrevida. Sin embargo, en la atención primaria (<strong>CESFAM y postas rurales</strong>) existe una brecha importante de dermatólogos y listas de espera prolongadas. Comparar la evolución de un lunar entre dos controles fotográficos (<strong>T0 basal vs. T1 actual</strong>) a simple vista es subjetivo y difícil cuando hay vello, reflejos de flash o gel, distinta iluminación o fototipos cutáneos oscuros.
   </p>
   <p>
-    Además, una solución ingenua que subiera fotografías clínicas a una API de IA en Estados Unidos chocaría de frente con la <strong>Ley 20.584 de derechos y deberes del paciente</strong>, expondría datos biométricos y RUT, dependería de un solo proveedor (<em>vendor lock-in</em>) y fallaría en zonas sin conectividad estable.
+    Al mismo tiempo, una solución simple que enviara fotografías médicas a una API de IA en Estados Unidos chocaría con la <strong>Ley 20.584 de derechos y deberes del paciente</strong>, expondría datos biométricos y RUT, generaría dependencia total de un solo proveedor (<em>vendor lock-in</em>) y dejaría de funcionar en postas con internet inestable.
   </p>
 
-  <h3>2. Arquitectura Híbrida &amp; Multi-Cloud con Propósito (3 Capas)</h3>
-  <div class="cloud-grid">
-    <div class="cloud-box">
-      <div class="cloud-head">01 · En la Clínica (Edge + GPU)</div>
-      <p><strong>Privacidad Ley 20.584:</strong> 0 fotografías y 0 RUT salen del recinto.</p>
-      <p><strong>Visión OpenCV (&lt; 0,2 s, $0):</strong> DullRazor (vello), reflejos de flash/gel, viñeteo, segmentación relativa CIE L*a*b* ΔE76 y ángulo <code>ITA°</code> (Fitzpatrick I–VI).</p>
-      <p><strong>FinOps GPU + Offline:</strong> Resuelve casos benignos N4 Verde en GPU local (LM Studio / Ollama) a <strong>$0 cloud</strong> y opera sin internet.</p>
-    </div>
-    <div class="cloud-box az">
-      <div class="cloud-head">02 · Microsoft Azure (Stateless)</div>
-      <p><strong>Azure AI Foundry (<code>gpt-5.5</code>):</strong> Síntesis clínica primaria en lenguaje médico puro (sin jerga de software), calificación <strong>5.0/5.0</strong> en evaluación cruzada.</p>
-      <p><strong>Azure AI Search (RAG Híbrido):</strong> HNSW vectorial + BM25 sobre <strong>KB1</strong> (515 fragmentos MINSAL / Consenso Melanoma) y <strong>KB2</strong> (9 protocolos de triage).</p>
-      <p><strong>Zero Retention:</strong> Procesa métricas anónimas al vuelo sin guardar fichas.</p>
-    </div>
-    <div class="cloud-box gcp">
-      <div class="cloud-head">03 · Google Cloud Santiago</div>
-      <p><strong>Vertex AI (<code>gemini-3-flash</code>):</strong> <strong>Segunda lectura independiente</strong> solo en Nivel 1 Rojo (elimina sesgo de un solo modelo) y <strong>failover activo</strong> 37% más rápido y 4.5× más barato.</p>
-      <p><strong>Custodia en Chile (<code>southamerica-west1</code>):</strong> Sellos <code>SHA-256</code> en Firestore + archivo interoperable <strong>HL7 FHIR R4</strong> en GCS WORM cifrado con Cloud KMS.</p>
-      <p><strong>Gobernanza:</strong> Cloud Logging real + Secret Manager + SA mínimo privilegio.</p>
-    </div>
-  </div>
-
-  <h3>3. Orquestación Multi-Agente y Resiliencia en 4 Anillos</h3>
-  <ul>
-    <li><strong>SDK oficial <code>google-adk 2.16.0</code>:</strong> Jerarquía nativa de <strong>3 niveles y 10 agentes diferenciados</strong> (1 Orquestador L1 → 4 Coordinadores L2 → 5 Workers L3, con 12 <code>FunctionTool</code> y traza completa de delegación consultable en <code>GET /api/observability-logs/{trace_id}</code>).</li>
-    <li><strong>Degradación controlada en 4 anillos:</strong> (1) <strong>Azure GPT-5.5</strong> con reintentos y backoff exponencial ante timeout/429/503 → (2) <strong>GCP Vertex AI Gemini 3 Flash</strong> → (3) <strong>GPU Local On-Premise</strong> (LM Studio <code>:1234</code> / Ollama <code>:11434</code>) → (4) <strong>Reporte Matemático Determinista</strong>. El médico <strong>nunca recibe un error 500</strong>.</li>
-    <li><strong>Infraestructura como Código (Terraform):</strong> <strong>33 recursos reales</strong> en 2 stacks desacoplados (<code>infra/terraform/azure/</code> 8 recursos + <code>infra/terraform/gcp/</code> 25 recursos) para aislar el <em>blast-radius</em>, con <code>nsg-dermaguard-zerotrust</code> (reglas P100/P110/P200) y 0 secretos en Git.</li>
-  </ul>
-
-  <h3>4. Los 8 Casos Borde Estrella Implementados y Probados (52/52 Tests)</h3>
+  <h3>1.2 Cifras clave verificadas</h3>
   <table>
     <thead>
       <tr>
-        <th style="width:28%;">Caso Borde</th>
-        <th>Cómo lo resuelve DermaGuard AI en el código real</th>
+        <th style="width: 30%;">Indicador</th>
+        <th>Resultado real y alcance</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><strong>1. Imagen equivocada / Ceja + Lunar</strong></td>
-        <td><strong>Guardrail de Visión Edge (<code>HTTP 422</code>):</strong> Prioriza contornos compactos (ignora cejas alargadas junto al lunar) y bloquea en &lt;10 ms fotos que no son piel, sombras gigantes, orientaciones incompatibles o saltos implausibles (&gt;+400%) antes de gastar nube, con opción de override bajo criterio médico.</td>
+        <td><strong>Privacidad en el borde</strong></td>
+        <td><strong>0 fotografías</strong> y <strong>0 RUT</strong> salen de la clínica (visión local en &lt; 0,2 s y redacción automática de RUT Módulo 11 al 100%, Ley 20.584).</td>
       </tr>
       <tr>
-        <td><strong>2. Vello, reflejo y equidad Fitzpatrick I–VI</strong></td>
-        <td>Filtro morfológico <strong>DullRazor</strong> (Black-Hat + Telea Inpainting), compensación de reflejo especular de gel/flash, detección de viñeteo y segmentación relativa en CIE L*a*b* + ángulo <code>ITA°</code> para no discriminar pieles oscuras.</td>
+        <td><strong>Evaluación técnica (320 × 3)</strong></td>
+        <td><strong>86,67% ± 0,65%</strong> de exactitud en 960 corridas sintéticas controladas (86,88% / 85,94% / 87,19%), <strong>κ<sub>w</sub> = 0,85</strong>, Macro-F1 = 0,78 y <strong>94,56%</strong> de sensibilidad en Nivel 1 Rojo.</td>
       </tr>
       <tr>
-        <td><strong>3. Regresión tumoral (-100%)</strong></td>
-        <td>Si la lesión desaparece o se reduce &ge;30% sin cirugía previa, <strong>jamás se marca como curación</strong>: dispara alerta <strong>Nivel 1 Rojo (&le;48–72h)</strong> por posible regresión inmunológica de melanoma.</td>
+        <td><strong>Ingeniería e Infraestructura</strong></td>
+        <td><strong>33 recursos reales en Terraform</strong> (8 Azure + 25 GCP Santiago), <strong>Google ADK 2.16.0</strong> (10 agentes en 3 niveles), Cloud Logging vivo, Secret Manager y <strong>52/52 tests</strong> en verde.</td>
       </tr>
       <tr>
-        <td><strong>4. Dialecto chileno APS + adversativas</strong></td>
-        <td>Normaliza modismos reales con typos (<em>"antes no me picaba, <strong>pero</strong> ahora pika kaleta y manchó la polera"</em>) hacia la <strong>Escala de 7 Puntos de Glasgow</strong>, excluyendo negaciones pasadas e hipérboles benignas (<em>"igualito hace mil años"</em>).</td>
-      </tr>
-      <tr>
-        <td><strong>5. Contradicción clínica paciente vs. visión</strong></td>
-        <td>Detecta falsa tranquilidad (ej. paciente dice <em>"se achicó solito, se está sanando"</em> mientras morfometría mide &minus;38%) y eleva la alerta automáticamente.</td>
-      </tr>
-      <tr>
-        <td><strong>6. Anonimización de RUT (Ley 20.584)</strong></td>
-        <td>Valida dígito verificador Módulo 11 y reemplaza cualquier RUT chileno por <code>[RUT_ANONIMIZADO_LEY_20584]</code> en el nodo Edge antes de que salga un solo token a la nube (<strong>100% de redacción</strong>).</td>
-      </tr>
-      <tr>
-        <td><strong>7. Prompt Injection &amp; Triage inmutable</strong></td>
-        <td>Bloquea ataques en español/inglés, JSON spoofing y leetspeak (<strong>100% bloqueo</strong>). Además, el nivel de urgencia lo decide un motor determinista (<code>PROT-DERMA-2026-V2</code>) que el LLM <strong>nunca puede degradar</strong>.</td>
-      </tr>
-      <tr>
-        <td><strong>8. Alteración de fichas (Tamper Test)</strong></td>
-        <td>Firma <code>SHA-256</code> completa contrastada bit-a-bit contra <strong>GCP Firestore Santiago</strong> + respaldo inmutable WORM. Cualquier edición local dispara alerta forense roja instantánea.</td>
+        <td><strong>Costo proyectado (FinOps)</strong></td>
+        <td><strong>&lt; $7 CLP por consulta cloud</strong> (~$6,90 USD por 1.000 casos en escenario 100% nube) y <strong>$0 en tokens cloud</strong> para controles benignos N4 resueltos en GPU local.</td>
       </tr>
     </tbody>
   </table>
 
-  <h3>5. Evaluación Rigurosa y Honesta (Golden Set 320 × 3 + Cross-Cloud Judge)</h3>
+  <h3>1.3 Arquitectura Híbrida y Multi-Cloud con Propósito</h3>
+  <p>
+    En lugar de usar varias nubes por moda, cada capa de DermaGuard AI cumple un rol específico que otra capa no puede cubrir igual de bien:
+  </p>
   <ul>
-    <li><strong>Golden Set de 320 casos × 3 corridas independientes (960 evaluaciones, 10 categorías):</strong> Incorpora simuladores benignos atípicos (queratosis seborreica pigmentada, angioma trombosado, nevo de Spitz) y ruido inter-operador de ROI (&sigma;<sub>ΔÁrea</sub> = 1.45%, &sigma;<sub>circ</sub> = 0.015). Resultado: <strong>86.88% / 85.94% / 87.19%</strong> (media <strong>86.67% &plusmn; 0.65%</strong>, estrictamente &lt;95% y 3 valores distintos), <strong>Kappa ponderado &kappa;<sub>w</sub> = 0.85</strong>, <strong>Macro-F1 = 0.78</strong>, <strong>Sensibilidad N1 Rojo = 94.56%</strong> y <strong>0% de casos N1 sub-triados a N3/N4</strong>. El 8.44% de sobre-triaje conservador es intencional en screening oncológico.</li>
-    <li><strong>LLM-as-a-Judge Cruzado (cero <em>self-preference bias</em>):</strong> GCP Gemini evalúa a <strong>Azure GPT-5.5</strong> (<strong>5.0/5.0</strong> global, 15.7s p50, $6.50/1k) y Azure evalúa a <strong>GCP Gemini 3 Flash</strong> (<strong>4.55/5.0</strong> global, 9.8s p50 —37% más rápido— y $1.45/1k —4.5× más económico—).</li>
+    <li><strong>Capa 1 — En la Clínica (Edge + GPU Local):</strong> Ejecuta visión computacional con OpenCV en menos de 0,2 segundos a costo cero (filtro de vello DullRazor, compensación de reflejos y viñeteo, segmentación relativa CIE L*a*b* ΔE76 y ángulo <code>ITA°</code> para equidad en fototipos I–VI). Además redacta RUT chilenos, bloquea fotos equivocadas, resuelve casos benignos N4 Verde en GPU local (LM Studio / Ollama) a $0 cloud y permite operar 100% sin internet.</li>
+    <li><strong>Capa 2 — Microsoft Azure (Stateless):</strong> Recibe exclusivamente métricas anónimas (nunca imágenes ni RUT). Ejecuta <strong>Azure AI Foundry (<code>gpt-5.5</code>)</strong> —calificado <strong>5.0/5.0</strong> en evaluación cruzada— junto a <strong>Azure AI Search (RAG híbrido HNSW + BM25)</strong> sobre 515 fragmentos de guías MINSAL / Consenso Melanoma (KB1) y 9 protocolos de triage (KB2). Opera con cero retención de fichas.</li>
+    <li><strong>Capa 3 — Google Cloud Santiago (<code>southamerica-west1</code>):</strong> Ejecuta <strong>Vertex AI (<code>gemini-3-flash</code>)</strong> para dos funciones críticas: <strong>segunda lectura independiente</strong> solo en casos Nivel 1 Rojo (evita el sesgo de un solo modelo) y <strong>failover activo</strong> si cae Azure (37% más rápido y 4,5× más barato). Además resguarda en Chile los sellos criptográficos <code>SHA-256</code> en Firestore, los reportes interoperables <strong>HL7 FHIR R4</strong> en Cloud Storage WORM cifrado con Cloud KMS, Cloud Logging real y Secret Manager.</li>
   </ul>
 
-  <h3>6. Mapa Rápido: Los 6 Criterios Oficiales del Jurado en la Feria</h3>
-  <div class="rubric-grid">
-    <div class="rubric-card azure">
-      <div class="rubric-k">1. Dificultad de implementación</div>
-      <div class="rubric-v">Orquestación nativa en <strong>Google ADK 2.16.0</strong> (10 agentes, 3 niveles), <strong>33 recursos Terraform</strong> reales en 2 clouds, Cloud Logging live, Secret Manager y Vision OpenCV local.</div>
-    </div>
-    <div class="rubric-card crimson">
-      <div class="rubric-k">2. Casos borde</div>
-      <div class="rubric-v"><strong>8 casos borde probados (52/52 tests):</strong> guardrail <code>422</code> foto equivocada/ceja, dialecto chileno + adversativas, RUT Ley 20.584, regresión &minus;100%, Fitzpatrick I–VI y Prompt Injection.</div>
-    </div>
-    <div class="rubric-card teal">
-      <div class="rubric-k">3. Sistema de evaluación</div>
-      <div class="rubric-v"><strong>Golden Set 320 × 3 corridas</strong> (960 evals, 86.7% &plusmn; 0.65%, &kappa;<sub>w</sub> = 0.85, 94.6% sens. N1) + <strong>LLM-as-a-Judge cruzado</strong> Azure ↔ GCP sin sesgo de auto-evaluación.</div>
-    </div>
-    <div class="rubric-card gcp">
-      <div class="rubric-k">4. Justificación Multi-Cloud</div>
-      <div class="rubric-v">Separación con propósito: <strong>Edge</strong> (privacidad + FinOps $0), <strong>Azure</strong> (síntesis stateless + RAG MINSAL) y <strong>GCP Santiago</strong> (doble lectura N1, failover activo y custodia WORM/SHA-256 en Chile).</div>
-    </div>
-    <div class="rubric-card">
-      <div class="rubric-k">5. Aplicabilidad y escalamiento</div>
-      <div class="rubric-v">Estándar <strong>HL7 FHIR R4</strong> compatible con SIDRA/HIS, proyección <strong>&lt;$7 CLP/consulta</strong> (~$6.90/1k nube; $0 GPU local N4) y modo 100% offline para postas rurales sin internet.</div>
-    </div>
-    <div class="rubric-card teal">
-      <div class="rubric-k">6. Producto funcional mínimo</div>
-      <div class="rubric-v">App clínica limpia lista para consulta real (stepper 4 pasos, historial filtrable, impresión con pie de firma) + <strong>Modo Examen (<code>Ctrl+Shift+D</code>)</strong> para auditar Chaos Mode, Tamper y Waterfall en vivo.</div>
-    </div>
-  </div>
+  <h3>1.4 Orquestación Multi-Agente y Resiliencia en 4 Anillos</h3>
+  <ul>
+    <li><strong>Google ADK oficial (<code>google-adk 2.16.0</code>):</strong> Jerarquía de <strong>3 niveles y 10 agentes diferenciados</strong> (1 Orquestador L1 → 4 Coordinadores L2 → 5 Workers L3, con 12 <code>FunctionTool</code>). Cada corrida persiste su árbol completo de delegación consultable vía <code>GET /api/observability-logs/{trace_id}</code>.</li>
+    <li><strong>Resiliencia en 4 anillos (el médico nunca ve un error 500):</strong> (1) Azure GPT-5.5 con reintentos y backoff exponencial ante timeout/429/503 → (2) GCP Vertex AI Gemini 3 Flash → (3) GPU local On-Premise (LM Studio <code>:1234</code> / Ollama <code>:11434</code>) + ChromaDB local → (4) Reporte Matemático Determinista.</li>
+    <li><strong>Terraform en 2 stacks desacoplados:</strong> <code>infra/terraform/azure/</code> (8 recursos, incluyendo <code>nsg-dermaguard-zerotrust</code> con reglas P100/P110/P200) e <code>infra/terraform/gcp/</code> (25 recursos), aislando el radio de impacto y manteniendo 0 secretos en Git.</li>
+  </ul>
 
-  <!-- ==================== PARTE II: GUION LLAMATIVO PARA EL STAND ==================== -->
-  <div class="section-break"></div>
-  <div class="stand-wrap">
-  <div class="part-header">
-    <div class="part-title-wrap">
-      <span class="part-roman">II.</span>
-      <h2 class="part-title">Guion Llamativo para Visitantes y Jurados en el Stand</h2>
-    </div>
-    <span class="part-tag">Cómo enganchar, enamorar y ganar las 5 fichas</span>
-  </div>
+  <h3>1.5 Los 8 casos borde implementados y probados</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 28%;">Caso borde</th>
+        <th>Solución implementada en el código real</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1. Imagen equivocada / Ceja junto al lunar</strong></td>
+        <td><strong>Guardrail de Visión Edge (<code>HTTP 422</code>):</strong> Prioriza contornos compactos (ignora cejas alargadas junto a la lesión) y bloquea en &lt;10 ms imágenes que no son piel, sombras gigantes, orientaciones incompatibles o saltos implausibles (&gt;+400%) antes de gastar nube, con opción de override bajo criterio médico.</td>
+      </tr>
+      <tr>
+        <td><strong>2. Vello, reflejo y equidad Fitzpatrick I–VI</strong></td>
+        <td>Filtro morfológico <strong>DullRazor</strong> (Black-Hat + Telea Inpainting), compensación de reflejo especular de gel/flash, detección de viñeteo y segmentación relativa CIE L*a*b* + ángulo <code>ITA°</code> para no discriminar pieles oscuras.</td>
+      </tr>
+      <tr>
+        <td><strong>3. Regresión tumoral (&minus;100%)</strong></td>
+        <td>Si una lesión desaparece o se reduce &ge;30% sin cirugía previa, nunca se marca como curada: dispara <strong>Nivel 1 Rojo (&le;48–72 h)</strong> por sospecha de regresión inmunológica de melanoma.</td>
+      </tr>
+      <tr>
+        <td><strong>4. Dialecto chileno APS y adversativas</strong></td>
+        <td>Interpreta expresiones reales con errores de tipeo (<em>"antes no me picaba, pero ahora pika kaleta y manchó la polera"</em>) hacia la <strong>Escala de 7 Puntos de Glasgow</strong>, excluyendo negaciones pasadas e hipérboles benignas (<em>"igualito hace mil años"</em>).</td>
+      </tr>
+      <tr>
+        <td><strong>5. Contradicción paciente vs. visión</strong></td>
+        <td>Detecta falsa tranquilidad (ej. paciente dice <em>"se achicó solito, se está sanando"</em> mientras la morfometría mide &minus;38%) y eleva la prioridad automáticamente.</td>
+      </tr>
+      <tr>
+        <td><strong>6. Anonimización de RUT (Ley 20.584)</strong></td>
+        <td>Valida dígito verificador Módulo 11 y reemplaza cualquier RUT chileno por <code>[RUT_ANONIMIZADO_LEY_20584]</code> en el borde antes de llamar a la nube (<strong>100% de redacción</strong>).</td>
+      </tr>
+      <tr>
+        <td><strong>7. Prompt Injection y triage inmutable</strong></td>
+        <td>Bloquea ataques en español/inglés, JSON spoofing y leetspeak (<strong>100% bloqueo</strong>). El nivel de urgencia lo decide el motor determinista <code>PROT-DERMA-2026-V2</code>, que el LLM jamás puede degradar.</td>
+      </tr>
+      <tr>
+        <td><strong>8. Alteración de fichas (Tamper Test)</strong></td>
+        <td>Firma <code>SHA-256</code> contrastada bit-a-bit contra <strong>GCP Firestore Santiago</strong> + respaldo inmutable WORM. Cualquier modificación local levanta alerta forense roja instantánea.</td>
+      </tr>
+    </tbody>
+  </table>
 
-  <h3>A. El Gancho de 15 Segundos (cuando alguien pasa caminando frente al póster)</h3>
-  <div class="script-block teal">
-    <div class="script-meta">
-      <span class="script-who">Frase rompe-hielo mirando a los ojos</span>
-      <span class="script-time">0:00 – 0:15</span>
-    </div>
-    <p class="script-quote">
-      «¿Te imaginas usar IA de frontera para detectar señales de melanoma en un CESFAM, <strong>sin que una sola foto ni el RUT del paciente salgan jamás de la clínica</strong>? Acércate 60 segundos y te muestro qué pasa cuando desconectamos Microsoft Azure en vivo o cuando intentas hackear el informe.»
+  <h3>1.6 Evaluación rigurosa (Golden Set 320 × 3 + Cross-Cloud Judge)</h3>
+  <ul>
+    <li><strong>Golden Set de 320 casos × 3 corridas independientes (960 evaluaciones en 10 categorías):</strong> Incluye 12 simuladores benignos atípicos (queratosis seborreica pigmentada, angioma trombosado, nevo de Spitz) y ruido real de recuadro ROI (&sigma;<sub>ΔÁrea</sub> = 1,45%, &sigma;<sub>circ</sub> = 0,015). Resultado: <strong>86,88% / 85,94% / 87,19%</strong> (media <strong>86,67% ± 0,65%</strong>, tres corridas distintas y &lt;95%), <strong>Kappa ponderado κ<sub>w</sub> = 0,85</strong>, <strong>Macro-F1 = 0,78</strong>, <strong>Sensibilidad N1 = 94,56%</strong> y <strong>0% de casos críticos degradados a N3/N4</strong>. El 8,44% de sobre-triaje conservador es deliberado en screening oncológico.</li>
+    <li><strong>LLM-as-a-Judge cruzado (sin sesgo de auto-evaluación):</strong> GCP Gemini evalúa a <strong>Azure GPT-5.5</strong> (<strong>5.0/5.0</strong> global, 15,7 s p50, $6,50/1k) y Azure evalúa a <strong>GCP Gemini 3 Flash</strong> (<strong>4.55/5.0</strong> global, 9,8 s p50 —37% más rápido— y $1,45/1k —4,5× más barato—).</li>
+  </ul>
+
+  <h3>1.7 Cómo responde DermaGuard AI a los 6 criterios oficiales del jurado</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 28%;">Criterio del jurado</th>
+        <th>Evidencia concreta que mostramos en el stand</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1. Dificultad técnica</strong></td>
+        <td>Google ADK 2.16.0 (10 agentes en 3 niveles), 33 recursos Terraform reales en 2 clouds, Cloud Logging consultable, Secret Manager y visión OpenCV local.</td>
+      </tr>
+      <tr>
+        <td><strong>2. Casos borde</strong></td>
+        <td>8 casos borde probados (52/52 tests): guardrail <code>422</code> de foto equivocada/ceja, dialecto chileno + adversativas, RUT Ley 20.584, regresión &minus;100%, Fitzpatrick I–VI y Prompt Injection.</td>
+      </tr>
+      <tr>
+        <td><strong>3. Sistema de evaluación</strong></td>
+        <td>Golden Set 320 × 3 corridas (86,7% ± 0,65%, κ<sub>w</sub> = 0,85, 94,6% sensibilidad N1) + evaluación cruzada Azure ↔ GCP.</td>
+      </tr>
+      <tr>
+        <td><strong>4. Justificación Multi-Cloud</strong></td>
+        <td>Edge (privacidad y FinOps $0), Azure (síntesis clínica stateless + RAG MINSAL) y GCP Santiago (doble lectura N1, failover vivo y custodia SHA-256/WORM en Chile).</td>
+      </tr>
+      <tr>
+        <td><strong>5. Aplicabilidad y escala</strong></td>
+        <td>Exportación estándar <strong>HL7 FHIR R4</strong> compatible con SIDRA/HIS, proyección &lt;$7 CLP/consulta ($0 en GPU local N4) y operación 100% offline en postas rurales.</td>
+      </tr>
+      <tr>
+        <td><strong>6. Producto funcional</strong></td>
+        <td>App clínica limpia lista para consulta (stepper de 4 pasos, historial filtrable, impresión con pie de firma) + Modo Examen (<code>Ctrl+Shift+D</code>) para pruebas técnicas en vivo.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ==================== SECCIÓN 2: STAND ==================== -->
+  <div class="page-break"></div>
+  <h2>2. Guion Llamativo para Visitantes y Jurados en el Stand</h2>
+
+  <h3>2.1 Gancho de 15 segundos (cuando alguien pasa mirando el póster)</h3>
+  <p class="time-tag">Duración aproximada: 10–15 segundos · Hablar mirando a los ojos y señalando la pantalla</p>
+  <div class="speech">
+    <p>
+      «¿Te imaginas usar IA de frontera para detectar señales de melanoma en un CESFAM, <strong>sin que una sola foto ni el RUT del paciente salgan jamás de la clínica</strong>? Acércate un minuto y te muestro qué pasa cuando desconectamos Microsoft Azure en vivo o cuando intentas hackear el informe.»
     </p>
   </div>
 
-  <h3>B. Versión Express de 60 Segundos (para compañeros que reparten fichas o visitas rápidas)</h3>
-  <div class="script-block">
-    <div class="script-meta">
-      <span class="script-who">Explicación ágil, visual y memorable</span>
-      <span class="script-time">~60 segundos</span>
-    </div>
-    <p class="script-quote">
-      «En Chile cuesta meses conseguir hora con dermatólogo. <strong>DermaGuard AI</strong> compara dos fotos de un lunar en el tiempo para priorizar urgencias. Lo choro es cómo resolvimos privacidad y costos usando <strong>GPU local + dos nubes</strong>:
-      <br/><br/>
-      1) En el computador de la clínica limpiamos vello y reflejos, borramos el RUT automáticamente y medimos cambios ABCDE en menos de 0,2 segundos. <strong>Cero fotos salen a internet.</strong> Y si es un control benigno, se resuelve en GPU local a <strong>costo cero en nube</strong>.<br/>
-      2) Para casos complejos, solo métricas anónimas van a <strong>Microsoft Azure (GPT-5.5)</strong> con guías MINSAL, sin guardar fichas.<br/>
-      3) Y en <strong>Google Cloud Santiago</strong>, <strong>Gemini 3 Flash</strong> hace una segunda opinión en casos críticos, toma el relevo si cae Azure y guarda sellos criptográficos SHA-256 en Chile.<br/><br/>
+  <h3>2.2 Explicación express de 60 segundos (ideal para visitas rápidas y las 5 fichas)</h3>
+  <p class="time-tag">Duración aproximada: 55–60 segundos · Tono cercano, claro y directo</p>
+  <div class="speech">
+    <p>
+      «En Chile cuesta meses conseguir hora con dermatólogo. <strong>DermaGuard AI</strong> compara dos fotos de un lunar en el tiempo para priorizar urgencias. Lo más interesante es cómo resolvimos privacidad y costos combinando <strong>GPU local + dos nubes</strong>:
+    </p>
+    <p>
+      <strong>1) En el computador de la clínica</strong> limpiamos vello y reflejos, borramos el RUT automáticamente y medimos cambios ABCDE en menos de 0,2 segundos. <strong>Cero fotos salen a internet.</strong> Y si es un control benigno, se resuelve en GPU local a <strong>costo cero en nube</strong>.
+    </p>
+    <p>
+      <strong>2) En Microsoft Azure</strong>, solo métricas anónimas pasan por <strong>GPT-5.5</strong> con guías MINSAL, sin guardar fichas.
+    </p>
+    <p>
+      <strong>3) En Google Cloud Santiago</strong>, <strong>Gemini 3 Flash</strong> hace una segunda opinión en casos críticos, toma el relevo si cae Azure y guarda sellos criptográficos SHA-256 en Chile.
+    </p>
+    <p>
       ¿Quieres ver cómo reacciona si le subimos una foto equivocada o si le cortamos Azure ahora mismo?»
     </p>
   </div>
 
-  <h3>C. Demo Guiada de 3 Minutos para Jurados (Coreografía de 3 Actos)</h3>
+  <h3>2.3 Demo guiada de 3 minutos para jurados (coreografía en 3 actos)</h3>
   <table>
     <thead>
       <tr>
-        <th style="width:18%;">Acto y Tiempo</th>
-        <th style="width:32%;">Qué mostrar en pantalla</th>
-        <th>Qué decir mientras haces clic</th>
+        <th style="width: 19%;">Acto y tiempo</th>
+        <th style="width: 31%;">Qué mostrar en pantalla</th>
+        <th>Qué explicar mientras haces clic</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><strong>Acto 1<br/>0:00 – 0:50</strong><br/><em>Producto Clínico</em></td>
-        <td>App abierta en <strong>Vista Clínica limpia</strong> (<code>http://localhost:5173</code>). Cargar <strong>Caso A o C</strong> (o subir una foto cualquiera para disparar el guardrail <code>422</code>).</td>
-        <td><em>«Así lo ve un médico real: cero jerga cloud. Si por error sube una foto que no es piel o mal encuadrada, el borde la bloquea en milisegundos sin gastar nube. Con una captura válida, corre el stepper de 4 pasos y entrega un informe dermatológico MINSAL listo para imprimir con firma médica y exportación HL7 FHIR.»</em></td>
+        <td><strong>Acto 1</strong><br/>0:00 – 0:50<br/><em>Producto Clínico</em></td>
+        <td>App abierta en <strong>Vista Clínica limpia</strong> (<code>http://localhost:5173</code>). Probar primero una foto equivocada (dispara guardrail <code>422</code>) o cargar <strong>Caso A / C</strong>.</td>
+        <td>«Así lo ve un médico real: cero jerga técnica. Si por error sube una foto que no es piel o mal encuadrada, el borde la detiene en milisegundos sin gastar nube. Con una captura válida corre el stepper de 4 pasos y emite un informe dermatológico MINSAL listo para imprimir con firma médica y exportación HL7 FHIR.»</td>
       </tr>
       <tr>
-        <td><strong>Acto 2<br/>0:50 – 1:55</strong><br/><em>Ingeniería, Casos Borde &amp; FinOps</em></td>
-        <td>Presionar <strong><code>Ctrl + Shift + D</code></strong> (Modo Examen). Mostrar <strong>Waterfall de latencias + costo (&lt;$7 CLP)</strong>, toggle <strong>FinOps Híbrido GPU</strong>, y el <strong>Probador de Casos Borde</strong> (Preset dialecto chileno + RUT + Prompt Injection).</td>
-        <td><em>«Ahora levantamos el capó: Google ADK oficial con 10 agentes en 3 niveles y 33 recursos Terraform. Mira este caso chileno: redactó el RUT antes de salir a la nube, entendió 'pika kaleta y manchó la polera' pese a la negación previa, neutralizó el Prompt Injection y mantuvo Nivel 1 Rojo inmutable. Y con FinOps Híbrido, los controles benignos N4 corren en GPU local a $0 cloud.»</em></td>
+        <td><strong>Acto 2</strong><br/>0:50 – 1:55<br/><em>Ingeniería, Casos Borde y FinOps</em></td>
+        <td>Presionar <strong><code>Ctrl + Shift + D</code></strong> (Modo Examen). Mostrar <strong>Waterfall de latencias + costo (&lt;$7 CLP)</strong>, toggle <strong>FinOps Híbrido GPU</strong> y el <strong>Probador de Casos Borde</strong> (preset dialecto chileno + RUT + Prompt Injection).</td>
+        <td>«Ahora levantamos el capó: Google ADK oficial con 10 agentes en 3 niveles y 33 recursos Terraform. Mira este caso chileno: redactó el RUT antes de salir a la nube, entendió "pika kaleta y manchó la polera" pese a la negación previa, neutralizó el Prompt Injection y mantuvo Nivel 1 Rojo inmutable. Y con FinOps Híbrido, los casos benignos N4 corren en GPU local a $0 cloud.»</td>
       </tr>
       <tr>
-        <td><strong>Acto 3<br/>1:55 – 3:00</strong><br/><em>Dos Golpes de Gracia Multi-Cloud</em></td>
-        <td>1) En <strong>Chaos Mode</strong>, elegir <em>Caída Azure → GCP</em> y ejecutar.<br/>2) En <strong>Historial</strong>, pulsar <strong>Simular Alteración</strong> → <strong>Verificar SHA-256</strong> → <strong>Restaurar</strong>.<br/>3) Cerrar mostrando pestaña <strong>Evaluador 320 × 3 (86.7%)</strong>.</td>
-        <td><em>«Primero cortamos Microsoft Azure en vivo: en segundos, Google Cloud Vertex AI toma el relevo sin botar al médico. Segundo, simulamos a alguien manipulando una ficha local en SQLite: al verificar el hash SHA-256 contra Firestore Santiago salta la alerta forense roja —ahí justificas físicamente por qué existe GCP Chile. Y acá ves nuestra evaluación honesta de 320 casos × 3 corridas con 86.7% y κ = 0.85.»</em></td>
+        <td><strong>Acto 3</strong><br/>1:55 – 3:00<br/><em>Dos golpes de gracia Multi-Cloud</em></td>
+        <td>1) En <strong>Chaos Mode</strong>, elegir <em>Caída Azure → GCP</em> y ejecutar.<br/>2) En <strong>Historial</strong>, pulsar <strong>Simular Alteración</strong> → <strong>Verificar SHA-256</strong> → <strong>Restaurar</strong>.<br/>3) Cerrar mostrando la pestaña <strong>Evaluador 320 × 3 (86,7%)</strong>.</td>
+        <td>«Primero cortamos Microsoft Azure en vivo: en segundos, Google Cloud Vertex AI toma el relevo sin botar al médico. Segundo, simulamos a alguien alterando una ficha local en SQLite: al verificar el hash SHA-256 contra Firestore Santiago salta la alerta forense roja —ahí justificas físicamente por qué existe GCP Chile. Y acá ves nuestra evaluación honesta de 320 casos × 3 corridas con 86,7% y κ = 0,85.»</td>
       </tr>
     </tbody>
   </table>
 
-  <div class="callout">
-    <div class="callout-title">Tip de logística para el stand (15:00 hrs)</div>
-    Dejen la app levantada con <code>.\iniciar_proyecto.bat</code> 15 minutos antes, prueben una consulta previa para calentar cachés y dejen en una segunda pestaña del navegador el documento <code>docs/evidencia_ejecucion_integral.md</code> por si algún juez pregunta por logs de Cloud Logging, Secret Manager o NSG.
-  </div>
+  <div class="note">
+    <strong>Checklist logístico antes de las 15:00 hrs:</strong> Levantar la aplicación con <code>.\iniciar_proyecto.bat</code> 15 minutos antes, correr una consulta de prueba para calentar cachés y dejar abierta en una segunda pestaña el archivo <code>docs/evidencia_ejecucion_integral.md</code> por si algún juez pide ver los registros reales de Cloud Logging, Secret Manager o NSG.
   </div>
 
-  <!-- ==================== PARTE III: GUION PITCH 1:35 - 1:45 ==================== -->
-  <div class="section-break"></div>
-  <div class="part-header">
-    <div class="part-title-wrap">
-      <span class="part-roman">III.</span>
-      <h2 class="part-title">Guion Pitch Finalista — Versión Segura (1:35 – 1:45)</h2>
-    </div>
-    <span class="part-tag">~235 palabras · 15–25 seg de colchón bajo los 2:00</span>
-  </div>
-
-  <p>
-    Este guion está calibrado a <strong>~140 palabras por minuto</strong> para durar <strong>1 minuto 38 segundos</strong> hablando con calma y buena dicción. Así, incluso si se demoran 10–15 segundos pasando el micrófono o en una pausa, <strong>siempre terminan antes del límite de 2:00</strong> con un cierre elegante y sin que les corten la palabra. Proyectar en pantalla únicamente <code>docs/lamina_pitch_dermaguard.pdf</code> (o el PNG 4K en PowerPoint).
-  </p>
-
-  <div class="script-block teal">
-    <div class="script-meta">
-      <span class="script-who">BLOQUE 1 · Integrante 1 — El Problema y la Promesa (72 palabras)</span>
-      <span class="script-time">0:00 – 0:30</span>
-    </div>
-    <p class="script-quote">
-      «En Chile, detectar un melanoma a tiempo salva vidas, pero en atención primaria faltan dermatólogos y comparar un lunar entre dos controles a simple vista es difícil y subjetivo.
-      <br/><br/>
-      Subir fotos médicas a una IA pública choca con la <strong>Ley 20.584</strong> y crea dependencia de un solo proveedor.
-      <br/><br/>
-      Por eso creamos <strong>DermaGuard AI</strong>: apoyo dermatoscópico bi-temporal híbrido y Multi-Cloud, <strong>sin que una sola foto ni el RUT del paciente salgan de la clínica</strong>.»
+  <!-- ==================== SECCIÓN 3: PITCH 1:35 - 1:45 ==================== -->
+  <div class="page-break"></div>
+  <div class="pitch-page">
+    <h2>3. Guion del Pitch Finalista — Versión Segura (1:35 – 1:45)</h2>
+    <p>
+      Este guion suma <strong>236 palabras</strong>, calibradas a ~140 palabras por minuto para durar <strong>1 minuto 38 segundos</strong> hablando con calma y buena dicción. Así, incluso si pierden 10–15 segundos pasando el micrófono o en una pausa, <strong>siempre terminan antes del límite de 2:00</strong> sin que les corten la palabra. Proyectar en pantalla únicamente <code>docs/lamina_pitch_dermaguard.pdf</code> (o el PNG 4K en PowerPoint).
     </p>
-  </div>
 
-  <div class="script-block azure">
-    <div class="script-meta">
-      <span class="script-who">BLOQUE 2 · Integrante 2 — Arquitectura Híbrida con Propósito (86 palabras)</span>
-      <span class="script-time">0:30 – 1:06</span>
+    <h3>Bloque 1 · Integrante 1 — El problema y la promesa <span class="time-tag">(0:00 – 0:30 · 72 palabras)</span></h3>
+    <div class="speech">
+      <p>«En Chile, detectar un melanoma a tiempo salva vidas, pero en atención primaria faltan dermatólogos y comparar un lunar entre dos controles a simple vista es difícil y subjetivo.</p>
+      <p>Subir fotos médicas a una IA pública choca con la <strong>Ley 20.584</strong> y crea dependencia de un solo proveedor.</p>
+      <p>Por eso creamos <strong>DermaGuard AI</strong>: apoyo dermatoscópico bi-temporal híbrido y Multi-Cloud, <strong>sin que una sola foto ni el RUT del paciente salgan de la clínica</strong>.»</p>
     </div>
-    <p class="script-quote">
-      «Cada capa cumple un rol preciso. Primero, <strong>en la clínica</strong>, visión local limpia vello y reflejos en todos los fototipos, redacta el RUT, interpreta modismos chilenos para la escala de Glasgow y resuelve controles benignos en <strong>GPU local a costo cero en nube</strong>, incluso offline.
-      <br/><br/>
-      Segundo, solo métricas anónimas viajan a <strong>Microsoft Azure</strong>, donde <strong>GPT-5.5</strong> consulta guías MINSAL sin guardar fichas.
-      <br/><br/>
-      Y tercero, orquestado con <strong>Google ADK</strong>, en <strong>Google Cloud Santiago</strong> <strong>Gemini 3 Flash</strong> audita casos críticos, releva a Azure si cae y custodia sellos <strong>SHA-256</strong> en Chile.»
-    </p>
-  </div>
 
-  <div class="script-block crimson">
-    <div class="script-meta">
-      <span class="script-who">BLOQUE 3 · Integrante 3 — Evidencia Real, Costo y Cierre (78 palabras)</span>
-      <span class="script-time">1:06 – 1:38</span>
+    <h3>Bloque 2 · Integrante 2 — Arquitectura híbrida con propósito <span class="time-tag">(0:30 – 1:06 · 86 palabras)</span></h3>
+    <div class="speech">
+      <p>«Cada capa cumple un rol preciso. Primero, <strong>en la clínica</strong>, visión local limpia vello y reflejos en todos los fototipos, redacta el RUT, interpreta modismos chilenos para la escala de Glasgow y resuelve controles benignos en <strong>GPU local a costo cero en nube</strong>, incluso offline.</p>
+      <p>Segundo, solo métricas anónimas viajan a <strong>Microsoft Azure</strong>, donde <strong>GPT-5.5</strong> consulta guías MINSAL sin guardar fichas.</p>
+      <p>Y tercero, orquestado con <strong>Google ADK</strong>, en <strong>Google Cloud Santiago</strong> <strong>Gemini 3 Flash</strong> audita casos críticos, releva a Azure si cae y custodia sellos <strong>SHA-256</strong> en Chile.»</p>
     </div>
-    <p class="script-quote">
-      «No es una maqueta: desplegamos <strong>33 recursos reales con Terraform</strong>, <strong>Cloud Logging</strong> consultable, <strong>Secret Manager</strong> con mínimo privilegio y bloqueo automático si alguien sube una foto equivocada.
-      <br/><br/>
-      En nuestra evaluación técnica controlada de <strong>320 casos por 3 corridas</strong> —960 ejecuciones con ruido real y simuladores benignos— logramos <strong>86,7% de exactitud</strong>, <strong>94,6% de sensibilidad crítica</strong> y <strong>100% de protección de RUT y Prompt Injection</strong>, proyectando menos de <strong>7 pesos chilenos</strong> por caso cloud.
-      <br/><br/>
-      Los esperamos en el stand para cortar Azure en vivo. Muchas gracias.»
-    </p>
-  </div>
 
-  <div class="callout crimson">
-    <div class="callout-title">Plan B de Emergencia (si el cronómetro va apretado al empezar el Bloque 3)</div>
-    <ul>
-      <li><strong>Si Integrante 3 recibe el micrófono pasado el <code>1:25</code>:</strong> omitir la lista de Terraform/Logging/Secret Manager e ir directo a: <em>«Desplegamos 33 recursos reales en Azure y GCP. En 320 casos por 3 corridas logramos 86,7% de exactitud, 94,6% de sensibilidad crítica y menos de 7 pesos proyectados por consulta. Los esperamos en el stand para cortar Azure en vivo. Muchas gracias.»</em> (15 segundos limpios).</li>
-      <li><strong>Qué NO decir nunca en el escenario:</strong> nunca decir <em>"100% de precisión clínica"</em>, nunca decir <em>"reemplaza al dermatólogo"</em> ni leer la lámina de espaldas al jurado.</li>
-    </ul>
-  </div>
-
-  <!-- ==================== PARTE IV: 16 PREGUNTAS Y RESPUESTAS ==================== -->
-  <div class="section-break"></div>
-  <div class="part-header">
-    <div class="part-title-wrap">
-      <span class="part-roman">IV.</span>
-      <h2 class="part-title">Ronda Completa de Preguntas y Respuestas (16 Q&amp;A)</h2>
+    <h3>Bloque 3 · Integrante 3 — Evidencia real, costo y cierre <span class="time-tag">(1:06 – 1:38 · 78 palabras)</span></h3>
+    <div class="speech">
+      <p>«No es una maqueta: desplegamos <strong>33 recursos reales con Terraform</strong>, <strong>Cloud Logging</strong> consultable, <strong>Secret Manager</strong> con mínimo privilegio y bloqueo automático si alguien sube una foto equivocada.</p>
+      <p>En nuestra evaluación técnica controlada de <strong>320 casos por 3 corridas</strong> —960 ejecuciones con ruido real y simuladores benignos— logramos <strong>86,7% de exactitud</strong>, <strong>94,6% de sensibilidad crítica</strong> y <strong>100% de protección de RUT y Prompt Injection</strong>, proyectando menos de <strong>7 pesos chilenos</strong> por caso cloud.</p>
+      <p>Los esperamos en el stand para cortar Azure en vivo. Muchas gracias.»</p>
     </div>
-    <span class="part-tag">Jurado AWS · Microsoft · Accenture · Cencosud · Magíster</span>
+
+    <div class="note warn">
+      <strong>Plan B de emergencia (si el cronómetro llega apretado al Bloque 3):</strong>
+      <ul>
+        <li><strong>Si Integrante 3 toma el micrófono pasado el <code>1:25</code>:</strong> omitir la lista de Terraform/Logging/Secret Manager y decir directo (15 segundos limpios): <em>«Desplegamos 33 recursos reales en Azure y GCP. En 320 casos por 3 corridas logramos 86,7% de exactitud, 94,6% de sensibilidad crítica y menos de 7 pesos proyectados por consulta. Los esperamos en el stand para cortar Azure en vivo. Muchas gracias.»</em></li>
+        <li><strong>Qué evitar siempre en el escenario:</strong> nunca decir <em>"100% de precisión clínica"</em>, nunca decir <em>"reemplaza al dermatólogo"</em> ni leer la lámina dándole la espalda al jurado.</li>
+      </ul>
+    </div>
   </div>
 
-  <div class="qa-cat">A. Estrategia Multi-Cloud, Nubes y Negocio</div>
+  <!-- ==================== SECCIÓN 4: 16 PREGUNTAS Y RESPUESTAS ==================== -->
+  <div class="page-break"></div>
+  <h2>4. Ronda Completa de Preguntas y Respuestas (16 Q&amp;A)</h2>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge">01</span>¿Por qué Multi-Cloud + GPU local y no todo en una sola nube?</div>
-    <div class="qa-a">Por cuatro razones técnicas medibles, no por capricho: (1) <strong>Privacidad y FinOps en el borde:</strong> procesar imágenes y casos benignos N4 en local reduce el costo a <strong>$0 en tokens cloud</strong> y cumple la Ley 20.584; (2) <strong>Calidad RAG en Azure:</strong> en nuestra evaluación cruzada, <strong>Azure GPT-5.5</strong> obtuvo <strong>5.0/5.0</strong> en seguridad y fidelidad RAG con Azure AI Search; (3) <strong>Independencia y velocidad en GCP:</strong> <strong>Gemini 3 Flash</strong> es <strong>37% más rápido</strong> (9.8s) y <strong>4.5× más económico</strong> para failover activo y <strong>elimina el <em>single-model bias</em></strong> haciendo doble lectura solo en Nivel 1 Rojo; (4) <strong>Soberanía en Chile:</strong> GCP tiene región física en <strong>Santiago (<code>southamerica-west1</code>)</strong> para sellos SHA-256, HL7 FHIR WORM y Cloud KMS.</div>
+  <h3>4.1 Estrategia Multi-Cloud, Nubes y Negocio</h3>
+
+  <div class="qa">
+    <p class="qa-q"><span>1. Multi-Cloud —</span> ¿Por qué Multi-Cloud + GPU local y no todo en una sola nube?</p>
+    <p class="qa-a">Por cuatro razones técnicas medibles, no por capricho: (1) <strong>Privacidad y FinOps en el borde:</strong> procesar imágenes y casos benignos N4 en local reduce el costo a <strong>$0 en tokens cloud</strong> y cumple la Ley 20.584; (2) <strong>Calidad RAG en Azure:</strong> en nuestra evaluación cruzada, Azure GPT-5.5 obtuvo <strong>5.0/5.0</strong> en seguridad y fidelidad RAG con Azure AI Search; (3) <strong>Independencia y velocidad en GCP:</strong> Gemini 3 Flash es <strong>37% más rápido</strong> (9,8 s) y <strong>4,5× más barato</strong> para failover activo y elimina el <em>single-model bias</em> haciendo doble lectura solo en Nivel 1 Rojo; (4) <strong>Soberanía en Chile:</strong> GCP tiene región física en <strong>Santiago (<code>southamerica-west1</code>)</strong> para sellos SHA-256, HL7 FHIR WORM y Cloud KMS.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge aws">02 · AWS</span>¿Por qué no usaron AWS? ¿Qué tan difícil sería integrarlo?</div>
-    <div class="qa-a">Priorizamos <strong>GCP <code>southamerica-west1</code></strong> porque ofrece región física completa en Santiago de Chile para Firestore/KMS/WORM con latencia local, y <strong>Azure</strong> por AI Foundry (<code>gpt-5.5</code>) + AI Search Free Tier. Sin embargo, diseñamos nuestra capa de inferencia (<code>llm_client.py</code>) y Terraform de forma desacoplada y agnóstica: sumar <strong>AWS Bedrock (Claude)</strong> como anillo adicional o respaldo en <code>sa-east-1</code> toma un módulo Terraform nuevo y ~40 líneas de adaptador HTTP sin tocar la lógica clínica ni el frontend.</div>
+  <div class="qa">
+    <p class="qa-q"><span>2. Jurado AWS —</span> ¿Por qué no usaron AWS? ¿Qué tan difícil sería integrarlo?</p>
+    <p class="qa-a">Priorizamos <strong>GCP <code>southamerica-west1</code></strong> porque ofrece región física completa en Santiago de Chile para Firestore/KMS/WORM con latencia local, y <strong>Azure</strong> por AI Foundry (<code>gpt-5.5</code>) + AI Search Free Tier. Sin embargo, diseñamos nuestra capa de inferencia (<code>llm_client.py</code>) y Terraform de forma desacoplada: sumar <strong>AWS Bedrock (Claude)</strong> como anillo adicional o respaldo en <code>sa-east-1</code> toma un módulo Terraform nuevo y ~40 líneas de adaptador HTTP sin tocar la lógica clínica ni el frontend.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge ms">03 · MICROSOFT</span>Si ya tienen GPT-5.5 en Azure AI Foundry con 5.0/5, ¿para qué necesitan Gemini en GCP?</div>
-    <div class="qa-a">Por dos exigencias críticas en salud: primero, <strong>resiliencia real ante un incidente regional de Azure</strong> sin degradar de golpe a un modelo local pequeño; segundo, <strong>auditoría clínica independiente</strong> en Nivel 1 Rojo: nunca conviene que el mismo modelo evalúe sus propias posibles alucinaciones numéricas. Además, al disparar la doble lectura <strong>solo en Nivel 1 Rojo</strong> (~20–25% de casos), mantenemos el costo extra en apenas ~$0.35 USD cada 1.000 consultas.</div>
+  <div class="qa">
+    <p class="qa-q"><span>3. Jurado Microsoft —</span> Si ya tienen GPT-5.5 en Azure AI Foundry con 5.0/5, ¿para qué necesitan Gemini en GCP?</p>
+    <p class="qa-a">Por dos exigencias críticas en salud: primero, <strong>resiliencia real ante un incidente regional de Azure</strong> sin caer de golpe a un modelo local pequeño; segundo, <strong>auditoría clínica independiente</strong> en Nivel 1 Rojo: nunca conviene que el mismo modelo evalúe sus propias posibles alucinaciones numéricas. Además, al disparar la doble lectura solo en Nivel 1 Rojo (~20–25% de casos), el costo adicional es de apenas ~$0,35 USD cada 1.000 consultas.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge">04 · FINOPS</span>¿Cuánto cuesta operar esto para 1 clínica, 10 clínicas y 500 CESFAM?</div>
-    <div class="qa-a">Son <strong>proyecciones de capacidad y cuotas de cómputo</strong> (distintas de validación operacional): la visión OpenCV cuesta <strong>$0 en nube</strong> y bajo <strong>FinOps Híbrido</strong> el ~65% de casos benignos N4 se resuelve en GPU local a <strong>$0 en tokens</strong>. Incluso en el escenario 100% cloud (sin GPU local): <strong>1 clínica (1.000 casos/mes) ≈ $6.90 USD/mes</strong> (&lt;$7 CLP/caso: $6.50 Azure + $0.35 doble lectura GCP + &lt;$0.05 Firestore/WORM + AI Search Free); <strong>10.000 casos/mes ≈ $70 USD/mes</strong>; y <strong>500 CESFAM (100.000 casos/mes) ≈ $765 USD/mes</strong> ($690 tokens + AI Search Basic $75). Con FinOps GPU local, el costo en tokens cae ~60%.</div>
+  <div class="qa">
+    <p class="qa-q"><span>4. FinOps y costos —</span> ¿Cuánto cuesta operar esto para 1 clínica, 10 clínicas y 500 CESFAM?</p>
+    <p class="qa-a">Son <strong>proyecciones de capacidad y cuotas de cómputo</strong> (distintas de validación operacional): la visión OpenCV cuesta <strong>$0 en nube</strong> y bajo <strong>FinOps Híbrido</strong> el ~65% de los controles benignos N4 se resuelve en GPU local a <strong>$0 en tokens</strong>. Incluso en el escenario 100% cloud (sin GPU local): <strong>1 clínica (1.000 casos/mes) ≈ $6,90 USD/mes</strong> (&lt;$7 CLP/caso: $6,50 Azure + $0,35 doble lectura GCP + &lt;$0,05 Firestore/WORM + AI Search Free); <strong>10.000 casos/mes ≈ $70 USD/mes</strong>; y <strong>500 CESFAM (100.000 casos/mes) ≈ $765 USD/mes</strong> ($690 tokens + AI Search Basic $75). Con FinOps GPU local, el gasto en tokens cae ~60%.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge">05 · ESCALA</span>¿Cómo escalan esto de 1 computador a una red nacional de 500 CESFAM?</div>
-    <div class="qa-a">El escalamiento es naturalmente horizontal porque la carga pesada (visión OpenCV, DullRazor, anonimización y GPU local N4) corre <strong>distribuida en cada recinto clínico</strong>. La capa cloud es 100% <strong>stateless y serverless/gestionada</strong> (Azure GlobalStandard, Vertex AI autoscaling, Firestore Native y GCS). Actualizar una guía MINSAL en Azure AI Search actualiza los 500 centros en un solo despliegue, y todo el entorno está empaquetado en <strong>Docker Compose + Terraform</strong>.</div>
+  <div class="qa">
+    <p class="qa-q"><span>5. Escalamiento —</span> ¿Cómo escalan esto de 1 computador a una red nacional de 500 CESFAM?</p>
+    <p class="qa-a">El escalamiento es naturalmente horizontal porque la carga pesada (visión OpenCV, DullRazor, anonimización y GPU local N4) corre <strong>distribuida en cada recinto clínico</strong>. La capa cloud es 100% stateless y gestionada/serverless (Azure GlobalStandard, Vertex AI autoscaling, Firestore Native y GCS). Actualizar una guía MINSAL en Azure AI Search actualiza los 500 centros en un solo despliegue, y todo el entorno está empaquetado en <strong>Docker Compose + Terraform</strong>.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge">06 · HIS</span>¿Cómo se integra DermaGuard con las fichas clínicas reales de un hospital o CESFAM (MINSAL / Rayen)?</div>
-    <div class="qa-a">No reinventamos un formato propietario: cada evaluación se exporta en el estándar internacional de interoperabilidad <strong>HL7 FHIR R4 (<code>DiagnosticReport</code>)</strong> con observaciones estructuradas ABCDE, Glasgow, prioridad y trazabilidad (<code>GET /api/clinical-records/{id}/fhir</code>). Eso permite enchufarlo directamente a un bus FHIR hospitalario o a Hospital Digital/Rayen sin cambiar el núcleo.</div>
+  <div class="qa">
+    <p class="qa-q"><span>6. Interoperabilidad HIS —</span> ¿Cómo se integra con las fichas clínicas reales de un hospital o CESFAM (MINSAL / Rayen)?</p>
+    <p class="qa-a">No reinventamos un formato propietario: cada evaluación se exporta en el estándar internacional de interoperabilidad <strong>HL7 FHIR R4 (<code>DiagnosticReport</code>)</strong> con observaciones estructuradas ABCDE, Glasgow, prioridad y trazabilidad (<code>GET /api/clinical-records/{id}/fhir</code>). Eso permite enchufarlo directamente a un bus FHIR hospitalario o a Hospital Digital / Rayen sin alterar el núcleo.</p>
   </div>
 
-  <div class="qa-cat">B. Clínica, Privacidad, Casos Borde y Evaluación</div>
+  <h3>4.2 Clínica, Privacidad, Casos Borde y Evaluación</h3>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge clin">07 · CLÍNICA</span>¿Por qué sacaron 86.7% en el evaluador y no 99% o 100%? ¿No es bajo para salud?</div>
-    <div class="qa-a">Al contrario: un 100% sobre un banco sintético sería una trampa tautológica. Incluimos a propósito <strong>variabilidad real inter-operador al dibujar el recuadro ROI</strong> (&sigma; = 1.45%) y <strong>12 simuladores benignos atípicos</strong> (queratosis seborreica pigmentada, angioma trombosado, nevo de Spitz) que ópticamente imitan melanoma. Por eso el sistema logra <strong>86.67% &plusmn; 0.65%</strong> (con 3 corridas distintas: 86.88%, 85.94%, 87.19%), <strong>Kappa ponderado &kappa;<sub>w</sub> = 0.85</strong> y <strong>94.56% de sensibilidad en Nivel 1 Rojo</strong>: la mayor parte de los "errores" (8.44%) son <strong>sobre-triaje conservador</strong> —en screening oncológico preferimos derivar un simulador benigno a dermatólogo antes que dejar pasar un melanoma real.</div>
+  <div class="qa">
+    <p class="qa-q"><span>7. Evaluación 86,7% —</span> ¿Por qué sacaron 86,7% en el evaluador y no 99% o 100%? ¿No es bajo para salud?</p>
+    <p class="qa-a">Al contrario: un 100% en un banco sintético sería una trampa tautológica. Incorporamos deliberadamente <strong>variabilidad real inter-operador</strong> al dibujar el recuadro ROI (&sigma; = 1,45%) y <strong>12 simuladores benignos atípicos</strong> (queratosis seborreica pigmentada, angioma trombosado, nevo de Spitz) que ópticamente imitan melanoma. Por eso logramos <strong>86,67% ± 0,65%</strong> (tres corridas distintas: 86,88%, 85,94%, 87,19%), <strong>Kappa ponderado κ<sub>w</sub> = 0,85</strong> y <strong>94,56% de sensibilidad en Nivel 1 Rojo</strong>: la mayoría de los "errores" (8,44%) son <strong>sobre-triaje conservador</strong> —en screening oncológico preferimos derivar un simulador benigno antes que dejar pasar un melanoma real.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge clin">08 · ALCANCE</span>¿Esto ya está validado clínicamente para diagnosticar pacientes reales?</div>
-    <div class="qa-a"><strong>No, y somos muy estrictos en declararlo:</strong> DermaGuard AI es un prototipo de <strong>apoyo cuantitativo y priorización</strong> evaluado técnicamente sobre casos e imágenes sintéticas controladas. No reemplaza la dermatoscopia presencial ni el criterio médico. Para uso clínico real se requeriría un estudio retrospectivo/prospectivo con comité de ética, dermatólogos y certificación como Software como Dispositivo Médico (SaMD) ante el ISP/MINSAL.</div>
+  <div class="qa">
+    <p class="qa-q"><span>8. Honestidad de alcance —</span> ¿Esto ya está validado clínicamente para diagnosticar pacientes reales?</p>
+    <p class="qa-a"><strong>No, y somos muy estrictos en declararlo:</strong> DermaGuard AI es un prototipo de apoyo cuantitativo y priorización evaluado técnicamente sobre casos e imágenes sintéticas controladas. No reemplaza la dermatoscopia presencial ni el criterio médico. Para uso clínico real se requeriría un estudio retrospectivo/prospectivo con comité de ética, dermatólogos y certificación como Software como Dispositivo Médico (SaMD) ante el ISP/MINSAL.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge clin">09 · LEY 20.584</span>¿Qué pasa si un médico escribe el RUT o nombre del paciente en las notas clínicas?</div>
-    <div class="qa-a">Aplicamos defensa en profundidad en el nodo Edge: primero, las fotografías <strong>nunca salen de la clínica</strong>; segundo, el guardrail valida Módulo 11 y reemplaza automáticamente cualquier <strong>RUT chileno</strong> por <code>[RUT_ANONIMIZADO_LEY_20584]</code> antes de construir el prompt (<strong>100% de eficacia en 320 × 3 corridas</strong>); tercero, Azure es <em>stateless</em> (cero retención) y los sellos de auditoría permanecen cifrados con <strong>Cloud KMS en Santiago de Chile</strong>.</div>
+  <div class="qa">
+    <p class="qa-q"><span>9. Ley 20.584 y RUT —</span> ¿Qué pasa si un médico escribe el RUT o datos identificables en las notas clínicas?</p>
+    <p class="qa-a">Aplicamos defensa en profundidad en el nodo Edge: primero, las fotografías <strong>nunca salen de la clínica</strong>; segundo, el guardrail valida Módulo 11 y reemplaza automáticamente cualquier RUT chileno por <code>[RUT_ANONIMIZADO_LEY_20584]</code> antes de construir el prompt (<strong>100% de eficacia en 320 × 3 corridas</strong>); tercero, Azure es stateless (cero retención) y los sellos de auditoría quedan cifrados con Cloud KMS en Santiago de Chile.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge clin">10 · ERROR HUMANO</span>¿Qué pasa si alguien se equivoca de foto, sube un objeto o el recuadro agarra una ceja?</div>
-    <div class="qa-a">Lo probamos en la práctica y construimos un <strong>Guardrail Perimetral de Calidad de Imágenes (<code>HTTP 422</code>)</strong> en <code>vision.py</code> que actúa en &lt;10 ms en el borde: (1) el selector de contornos prioriza lesiones compactas e ignora franjas alargadas pegadas al borde como cejas; (2) bloquea fotos que no contienen proporción compatible de piel (calibrado para Fitzpatrick I–VI), sombras gigantes, orientaciones incompatibles (ej. horizontal vs. vertical) o saltos implausibles (&gt;+400%). Detiene el flujo antes de gastar nube o ensuciar Firestore, muestra exactamente cómo corregirlo y deja un botón de override bajo criterio médico.</div>
+  <div class="qa">
+    <p class="qa-q"><span>10. Error humano en captura —</span> ¿Qué pasa si alguien se equivoca de foto, sube un objeto o el recuadro agarra una ceja?</p>
+    <p class="qa-a">Lo probamos en la práctica y construimos un <strong>Guardrail Perimetral de Calidad de Imágenes (<code>HTTP 422</code>)</strong> en <code>vision.py</code> que actúa en &lt;10 ms en el borde: (1) el selector de contornos prioriza lesiones compactas e ignora franjas alargadas pegadas al borde como cejas; (2) bloquea fotos sin proporción compatible de piel (calibrado para Fitzpatrick I–VI), sombras gigantes, orientaciones incompatibles (horizontal vs. vertical) o saltos implausibles (&gt;+400%). Detiene el flujo antes de gastar nube o ensuciar Firestore, explica cómo corregirlo y deja un botón de override bajo criterio médico.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge clin">11 · EQUIDAD</span>¿Cómo aseguran que la visión no falle en pieles oscuras (Fitzpatrick V–VI)?</div>
-    <div class="qa-a">Nunca usamos umbrales RGB fijos calibrados en piel clara. Muestreamos un <strong>anillo de piel sana circundante del propio paciente</strong>, segmentamos por distancia perceptual relativa <strong>CIE L*a*b* ΔE<sub>76</sub></strong> y calculamos el <strong>Individual Typology Angle (<code>ITA°</code>)</strong> para auditar la clasificación de fototipo I–VI, además de limpiar vello (DullRazor) y reflejos de gel/flash antes de medir.</div>
+  <div class="qa">
+    <p class="qa-q"><span>11. Equidad dermatológica —</span> ¿Cómo aseguran que la visión no falle en pieles oscuras (Fitzpatrick V–VI)?</p>
+    <p class="qa-a">Nunca usamos umbrales RGB fijos calibrados en piel clara. Muestreamos un <strong>anillo de piel sana circundante del propio paciente</strong>, segmentamos por distancia perceptual relativa <strong>CIE L*a*b* ΔE76</strong> y calculamos el <strong>Individual Typology Angle (<code>ITA°</code>)</strong> para auditar la clasificación de fototipo I–VI, además de limpiar vello (DullRazor) y reflejos de gel/flash antes de medir.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge clin">12 · SEGURIDAD IA</span>¿Cómo evitan alucinaciones de urgencia y ataques de Prompt Injection?</div>
-    <div class="qa-a">Con separación de poderes: el <strong>nivel de prioridad (N1–N4)</strong> lo calcula un motor <strong>100% determinista</strong> (<code>triage.py</code>) basado en ABCDE + Escala de Glasgow, antes de llamar al LLM. El modelo generativo solo redacta el informe y <strong>no puede rebajar la urgencia</strong>. Además, <code>guardrails.py</code> neutraliza inyecciones clásicas, JSON spoofing y leetspeak antes de la nube (<strong>100% bloqueo</strong>) y GCP Gemini audita los informes Nivel 1 Rojo contra las cifras reales.</div>
+  <div class="qa">
+    <p class="qa-q"><span>12. Alucinaciones y Prompt Injection —</span> ¿Cómo evitan que el modelo invente una prioridad o caiga en inyecciones?</p>
+    <p class="qa-a">Con separación de poderes: el nivel de prioridad (N1–N4) lo calcula un motor <strong>100% determinista (<code>triage.py</code>)</strong> basado en ABCDE + Escala de Glasgow antes de llamar al LLM. El modelo generativo solo redacta el informe y <strong>no puede rebajar la urgencia</strong>. Además, <code>guardrails.py</code> neutraliza inyecciones clásicas, JSON spoofing y leetspeak antes de la nube (<strong>100% bloqueo</strong>) y GCP Gemini audita los informes Nivel 1 Rojo contra las cifras reales.</p>
   </div>
 
-  <div class="qa-cat">C. Ingeniería Cloud, Resiliencia y Criterios de Magíster</div>
+  <h3>4.3 Ingeniería Cloud, Resiliencia y Criterios de Magíster</h3>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge mag">13 · OFFLINE</span>¿Qué pasa si se corta internet en una posta rural o se cae Azure en plena consulta?</div>
-    <div class="qa-a">Opera nuestra <strong>resiliencia de 4 anillos</strong>: si falla Azure GPT-5.5 tras 3 reintentos con backoff exponencial, conmuta automáticamente a <strong>GCP Vertex AI Gemini 3 Flash</strong> (Anillo 2); si tampoco hay internet (WAN Off), cae al espejo local <strong>ChromaDB + GPU On-Premise LM Studio/Ollama</strong> (Anillo 3); y en fallo extremo emite un <strong>Reporte Matemático Determinista</strong> (Anillo 4). Todo demostrable en vivo con <strong>Chaos Mode</strong>.</div>
+  <div class="qa">
+    <p class="qa-q"><span>13. Offline y caída cloud —</span> ¿Qué pasa si se corta internet en una posta rural o se cae Azure en plena consulta?</p>
+    <p class="qa-a">Opera nuestra resiliencia de 4 anillos: si falla Azure GPT-5.5 tras 3 reintentos con backoff exponencial, conmuta automáticamente a <strong>GCP Vertex AI Gemini 3 Flash</strong> (Anillo 2); si tampoco hay internet (WAN Off), cae al espejo local <strong>ChromaDB + GPU On-Premise LM Studio/Ollama</strong> (Anillo 3); y en fallo extremo emite un <strong>Reporte Matemático Determinista</strong> (Anillo 4). Todo demostrable en vivo con Chaos Mode.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge mag">14 · LOGS &amp; RETRIES</span>¿Tienen observabilidad real en la nube y reintentos probados ante no-respuesta?</div>
-    <div class="qa-a">Sí, verificado en vivo (ver <code>docs/evidencia_ejecucion_integral.md</code>): <code>cloud_logging.py</code> envía trazas estructuradas (<code>INFO</code>, <code>WARNING</code>, <code>ERROR</code>) a <strong>Google Cloud Logging</strong> mediante <code>roles/logging.logWriter</code>, con <strong>21 entradas reales consultadas vía <code>gcloud logging read</code></strong> (12 INFO, 5 WARNING, 4 ERROR). Además probamos con timestamps reales: (a) <code>httpx.ReadTimeout</code> ×2 (no-respuesta) → backoff real 0.8s + 1.6s → recuperación en intento 3; y (b) HTTP 429 (<code>Retry-After: 1s</code>) + HTTP 503 + <code>ConnectTimeout</code> → failover en vivo a GCP Gemini 3 Flash.</div>
+  <div class="qa">
+    <p class="qa-q"><span>14. Logs reales y retries —</span> ¿Tienen observabilidad real en la nube y reintentos probados ante no-respuesta?</p>
+    <p class="qa-a">Sí, verificado en vivo (ver <code>docs/evidencia_ejecucion_integral.md</code>): <code>cloud_logging.py</code> envía trazas estructuradas (<code>INFO</code>, <code>WARNING</code>, <code>ERROR</code>) a <strong>Google Cloud Logging</strong> mediante <code>roles/logging.logWriter</code>, con <strong>21 entradas reales consultadas vía <code>gcloud logging read</code></strong> (12 INFO, 5 WARNING, 4 ERROR). Además probamos con timestamps reales: (a) <code>httpx.ReadTimeout</code> ×2 (no-respuesta) → backoff real 0,8 s + 1,6 s → recuperación en intento 3; y (b) HTTP 429 (<code>Retry-After: 1s</code>) + HTTP 503 + <code>ConnectTimeout</code> → failover en vivo a GCP Gemini 3 Flash.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge mag">15 · SECRETOS &amp; IAM</span>¿Cómo gestionan los secretos y comprueban mínimo privilegio?</div>
-    <div class="qa-a">Aprovisionamos 3 secretos en <strong>GCP Secret Manager (Santiago)</strong> y la Service Account <code>dermaguard-edge-sync</code> con solo 3 roles acotados (<code>aiplatform.user</code>, <code>datastore.user</code>, <code>logging.logWriter</code>, sin Owner ni Editor). En runtime, <code>config.py</code> resuelve <code>AZURE_OPENAI_API_KEY</code> directo desde Secret Manager (<strong>HTTP 200 OK</strong> en <code>dermaguard-azure-openai-key</code> y <code>dermaguard-edge-api-key</code>) y demostramos en vivo <strong>HTTP 403 PERMISSION_DENIED</strong> al intentar leer <code>dermaguard-admin-restricted</code> fuera de su alcance IAM.</div>
+  <div class="qa">
+    <p class="qa-q"><span>15. Secretos y mínimo privilegio —</span> ¿Cómo gestionan los secretos y comprueban acceso restringido?</p>
+    <p class="qa-a">Aprovisionamos 3 secretos en <strong>GCP Secret Manager (Santiago)</strong> y la Service Account <code>dermaguard-edge-sync</code> con solo 3 roles acotados (<code>aiplatform.user</code>, <code>datastore.user</code>, <code>logging.logWriter</code>, sin Owner ni Editor). En runtime, <code>config.py</code> resuelve <code>AZURE_OPENAI_API_KEY</code> directo desde Secret Manager (<strong>HTTP 200 OK</strong> en <code>dermaguard-azure-openai-key</code> y <code>dermaguard-edge-api-key</code>) y demostramos en vivo <strong>HTTP 403 PERMISSION_DENIED</strong> al intentar leer <code>dermaguard-admin-restricted</code> fuera de su alcance IAM.</p>
   </div>
 
-  <div class="qa-item">
-    <div class="qa-q"><span class="qa-badge mag">16 · ADK &amp; NSG</span>¿Cómo comprueban la jerarquía ADK de 3 niveles, las redes NSG y las limitaciones reales?</div>
-    <div class="qa-a"><strong>ADK:</strong> usamos el SDK oficial <code>google-adk 2.16.0</code> con 10 agentes en 3 niveles y 12 <code>FunctionTool</code>; cada corrida persiste su árbol completo <code>parent_agent</code> (<code>L1 → L2 → L3</code>) consultable en <code>GET /api/observability-logs/{trace_id}</code> (10/10 nodos comprobados en <code>adk-a2c9d6d8</code>). <strong>NSG:</strong> <code>az network nsg show</code> confirma <code>nsg-dermaguard-zerotrust</code> desplegado en <code>eastus2</code> con reglas P100 (Allow Clinic :443), P110 (Outbound :443) y P200 (Deny Internet Inbound). <strong>Próximos pasos a producción:</strong> Private Endpoints + Cloud VPN/ExpressRoute sobre las subredes <code>10.10.0.0/16</code> y <code>10.20.0.0/16</code>, SSO institucional OIDC/SAML y validación clínica formal ISP/MINSAL.</div>
+  <div class="qa">
+    <p class="qa-q"><span>16. ADK, NSG y próximos pasos —</span> ¿Cómo comprueban la jerarquía ADK de 3 niveles, las redes NSG y las limitaciones reales?</p>
+    <p class="qa-a"><strong>ADK:</strong> usamos el SDK oficial <code>google-adk 2.16.0</code> con 10 agentes en 3 niveles y 12 <code>FunctionTool</code>; cada corrida persiste su árbol completo <code>parent_agent</code> (L1 → L2 → L3) consultable en <code>GET /api/observability-logs/{trace_id}</code> (10/10 nodos comprobados en <code>adk-a2c9d6d8</code>). <strong>NSG:</strong> <code>az network nsg show</code> confirma <code>nsg-dermaguard-zerotrust</code> desplegado en <code>eastus2</code> con reglas P100 (Allow Clinic :443), P110 (Outbound :443) y P200 (Deny InternetInbound). <strong>Próximos pasos a producción:</strong> Private Endpoints + Cloud VPN/ExpressRoute sobre las subredes <code>10.10.0.0/16</code> y <code>10.20.0.0/16</code>, SSO institucional OIDC/SAML y validación clínica formal ISP/MINSAL.</p>
   </div>
 
 </body>
