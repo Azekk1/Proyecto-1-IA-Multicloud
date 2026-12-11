@@ -54,7 +54,7 @@ interface Box {
 
 type ActiveTab = 'evaluate' | 'history' | 'multicloud' | 'evaluator';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 const API_KEY = import.meta.env.VITE_API_KEY || '';
 
 const TRIAGE_THEME: Record<
@@ -398,18 +398,25 @@ export default function App() {
 
   const fetchEvaluation = useCallback(async () => {
     setEvalError(null);
-    try {
-      const [r100, r300] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/evaluation-summary`, { headers: buildAuthHeaders() }),
-        fetch(`${API_BASE_URL}/api/evaluation-golden-300`, { headers: buildAuthHeaders() }),
-      ]);
-      if (r100.ok) setEvalSummary(await r100.json());
-      if (r300.ok) setGolden300(await r300.json());
-      if (!r100.ok && !r300.ok) {
-        setEvalError('Aún no se generan los reportes del evaluador. Ejecuta scripts/evaluar_golden_set_300.py.');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const [r100, r300] = await Promise.all([
+          fetch(`${API_BASE_URL}/api/evaluation-summary`, { headers: buildAuthHeaders() }),
+          fetch(`${API_BASE_URL}/api/evaluation-golden-300`, { headers: buildAuthHeaders() }),
+        ]);
+        if (r100.ok) setEvalSummary(await r100.json());
+        if (r300.ok) setGolden300(await r300.json());
+        if (!r100.ok && !r300.ok) {
+          setEvalError('Aún no se generan los reportes del evaluador. Ejecuta scripts/evaluar_golden_set_300.py.');
+        }
+        return;
+      } catch {
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 700));
+        } else {
+          setEvalError('No fue posible conectar con el backend para leer los reportes del evaluador.');
+        }
       }
-    } catch {
-      setEvalError('No fue posible conectar con el backend para leer los reportes del evaluador.');
     }
   }, []);
 
@@ -831,7 +838,7 @@ export default function App() {
                   onClick={() => handleSelectTab('evaluator')}
                 >
                   <BarChart3 size={15} />
-                  Evaluador de Modelos (100 Casos)
+                  Evaluador de Modelos (320 × 3)
                 </button>
               </>
             )}
@@ -2579,8 +2586,26 @@ export default function App() {
           <div className="results-stack">
             {evalError && (
               <div className="section-card">
-                <div className="section-pad" style={{ color: '#991b1b', fontSize: '0.88rem' }}>
-                  {evalError}
+                <div
+                  className="section-pad"
+                  style={{
+                    color: '#991b1b',
+                    fontSize: '0.88rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                  }}
+                >
+                  <span>{evalError}</span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+                    onClick={() => void fetchEvaluation()}
+                  >
+                    Reintentar
+                  </button>
                 </div>
               </div>
             )}
